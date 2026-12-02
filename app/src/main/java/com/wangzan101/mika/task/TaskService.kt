@@ -233,12 +233,17 @@ class TaskService : Service() {
                 }
                 return START_NOT_STICKY
             }
-            ACTION_START_MCP -> intent.getStringExtra(EXTRA_MCP_ID)?.let { id ->
-                if ((application as com.wangzan101.mika.MikaApp).remoteTasks.claimStart(id)) {
+            ACTION_START_MCP -> {
+                val id = intent.getStringExtra(EXTRA_MCP_ID)
+                if (id != null && (application as com.wangzan101.mika.MikaApp).remoteTasks.claimStart(id)) {
                     begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION),
                         provenance = RunProvenance(RunOrigin.Mcp,
                             Attendance.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_ATTENDANCE) } ?: Attendance.Unattended),
                         mcpExternalId = id)
+                } else {
+                    // 认领不到(重复、已取消或没有编号)就没有任务可开始;这次仍是 startForegroundService 起的,
+                    // 5 秒内不 startForeground 系统会杀掉进程,所以在这里兑现前台约定
+                    settleForegroundStart()
                 }
             }
             ACTION_START_CHANNEL -> {

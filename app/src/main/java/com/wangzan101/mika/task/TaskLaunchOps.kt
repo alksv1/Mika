@@ -74,6 +74,7 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
         if (provenance.origin == RunOrigin.Ui) {
             android.widget.Toast.makeText(this, tr(R.string.teach_blocked_task), android.widget.Toast.LENGTH_LONG).show()
         }
+        settleForegroundStart()
         return
     }
     // 同一对话里正在执行或排队的任务收到新原话时，交给它的 Inbox。
@@ -128,6 +129,7 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
         else if (provenance.origin == RunOrigin.Ui) {
             android.widget.Toast.makeText(this, tr(R.string.teach_blocked_task), android.widget.Toast.LENGTH_LONG).show()
         }
+        settleForegroundStart()
         return
     }
     // 任务总数到了上限时不丢:登记处让它排在后面,有任务收尾时放出来。
@@ -137,7 +139,10 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
     val queueHere = provenance.origin == RunOrigin.Trigger || provenance.origin == RunOrigin.Mcp || provenance.origin == RunOrigin.Channel
     when (val r = center.tryStart(conversationId, newGoal, queueInConversation = queueHere,
         channelPeer = channelPeer, channelMessageId = channelMessageId, followUp = followUp)) {
-        StartResult.DuplicateChannelMessage -> acknowledgeChannel(channelPeer, channelMessageId)
+        StartResult.DuplicateChannelMessage -> {
+            acknowledgeChannel(channelPeer, channelMessageId)
+            settleForegroundStart()
+        }
         StartResult.DuplicateFollowUp -> keepForeground()
         StartResult.AlreadyRunningInConversation -> keepForeground()
         is StartResult.Queued -> {
@@ -230,6 +235,19 @@ internal fun TaskService.keepForeground() {
     val fg = foreground
     if (fg != null) startInForeground(fg, progressNotification(fg, fg.state.value))
     else startInForeground(null, preparingNotification())
+}
+
+/**
+ * 早退分支也要兑现前台约定:服务可能由 startForegroundService 启动,系统要求 5 秒内调用 startForeground,
+ * 否则以 "Context.startForegroundService() did not then call Service.startForeground()" 杀掉进程。
+ * 有任务在前台时保持它的进度通知;没有时短暂进前台再撤下,不让「准备中」通知闪一下又消失(同 [finishPausedStart])。
+ */
+internal fun TaskService.settleForegroundStart() {
+    if (foreground != null || taskState._busy.value) keepForeground()
+    else {
+        startInForeground(null, preparingNotification())
+        stopForeground(android.app.Service.STOP_FOREGROUND_REMOVE)
+    }
 }
 
 internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
