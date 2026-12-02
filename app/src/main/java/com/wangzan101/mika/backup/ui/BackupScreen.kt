@@ -220,7 +220,7 @@ fun BackupScreen(onBack: () -> Unit) {
             confirmButton = {
                 TextButton({
                     importedManifest = null
-                    MikaQuit.quit(context)
+                    MikaQuit.restartForImport(context)
                 }) { Text(stringResource(R.string.backup_close_app)) }
             },
             dismissButton = {

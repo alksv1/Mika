@@ -50,6 +50,20 @@ object MikaQuit {
     }
 
     /**
+     * 导入备份后重开。导入已经把盘上的 shared_prefs 整份换成了备份里的那份,而进程里还留着导入前的旧 map;
+     * 这时不能走 [quit]:[FeatureFlags.setQuitRequested] 会把旧 map 整份 commit 回去,把刚恢复的设置
+     * 又覆盖掉。所以这里只结束界面和最近任务,随即直接结束进程:不写任何 SharedPreferences,不定时、不停服务,
+     * 免得任何一次旧 map 的 flush 再落到盘上。
+     */
+    fun restartForImport(context: Context) {
+        val app = context.applicationContext
+        (context as? Activity)?.finishAndRemoveTask()
+        // 小应用各占一格任务:留在最近任务里的话,进程结束后它顶到最前,系统会为它把 Mika 又拉起来
+        runCatching { closeAllTasks(app.getSystemService(ActivityManager::class.java).appTasks) { it.finishAndRemoveTask() } }
+        Process.killProcess(Process.myPid())
+    }
+
+    /**
      * 定时任务跑完、手上没别的事时自动退出(设置在定时任务页,默认关,#962)。和 [quit] 一样停掉服务、结束进程,
      * 但定时任务的闹钟照排,下一个到点时由 [resumeForSchedule] 自己恢复;任务结果的通知也留着。
      */
