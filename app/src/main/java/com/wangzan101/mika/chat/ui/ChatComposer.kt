@@ -120,6 +120,8 @@ internal fun Composer(
     /** 输入栏后面那层内容的画面;为 null 时输入栏不做模糊、用不透明底。 */
     backdrop: GlassBackdrop? = null,
     reduceMotion: Boolean = false,
+    /** 输入框聚焦状态变化:空对话的建议栏跟它同步进退,不等收键盘的动画放完。 */
+    onFieldFocusChanged: (Boolean) -> Unit = {},
     /** 按住说话从这里开会话;null 时输入框只能打字。 */
     voice: VoiceSource? = null,
     /** 说完的字;调用方把它接在已有的字后面,不自动发送。 */
@@ -251,7 +253,7 @@ internal fun Composer(
                             { v -> fieldValue = v; if (v.text != text) onText(v.text) },
                             Modifier.fillMaxWidth().testTag("composer-field").focusRequester(field)
                                 .alpha(if (converting) 0f else 1f)
-                                .onFocusChanged { fieldFocused = it.isFocused },
+                                .onFocusChanged { fieldFocused = it.isFocused; onFieldFocusChanged(it.isFocused) },
                             textStyle = MikaType.Body.copy(color = c.ink, textDirection = TextDirection.Content),
                             cursorBrush = SolidColor(c.accent),
                             maxLines = 5,
