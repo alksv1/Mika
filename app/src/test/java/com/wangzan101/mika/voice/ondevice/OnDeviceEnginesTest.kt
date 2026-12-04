@@ -6,6 +6,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -13,6 +14,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
@@ -125,8 +127,23 @@ class OnDeviceEnginesTest {
         } finally {
             stuck.countDown()
         }
-        // 超时后晚到的加载结果留着用,不重复加载
-        val late = withContext(Dispatchers.IO) { engines.engine(pack()) }
+        // 超时后晚到的加载结果留着用,不重复加载:
+        // countDown 后加载线程完成 slot.ready 与这里并发,完成前命中快路径会短暂报 Timeout,等它装上即可
+        val late = withContext(Dispatchers.IO) {
+            withTimeout(5_000) {
+                var ready: OnDeviceSttEngine? = null
+                while (ready == null) {
+                    ready = try {
+                        engines.engine(pack())
+                    } catch (e: OnDeviceSttException) {
+                        if (e.kind != OnDeviceSttException.Kind.Timeout) throw e
+                        delay(1)
+                        null
+                    }
+                }
+                ready
+            }
+        }
         assertEquals("hello", late.transcribe(ShortArray(1), null))
         assertEquals(1, backend.loads.size)
     }
