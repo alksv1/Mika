@@ -252,6 +252,51 @@ class ChatViewModelTest {
         assertEquals("draft B", vm.ui.value.input)
     }
 
+    /** 在 A 编辑一条已发送的消息时切到 B:结束 A 的编辑、保留两边草稿,取消或仅保存都不会拿 A 的编辑状态动 B。 */
+    @Test fun switchingConversationsEndsThePreviousEditAndKeepsBothDrafts() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        val a = store.newConversation()
+        val b = store.newConversation()
+        store.append(a, Turn("问题 A", "回答 A", "succeeded"))
+        store.append(b, Turn("问题 B", "回答 B", "succeeded"))
+        val vm = vm(store)
+        vm.openConversation(a)
+        vm.input("草稿 A")
+        vm.openConversation(b)
+        vm.input("草稿 B")
+        vm.openConversation(a)
+        runCurrent()
+        assertEquals("草稿 A", vm.ui.value.input)
+
+        // 在 A 进入编辑,再改一点编辑框里的字
+        assertTrue(vm.startEditMessage(0))
+        assertEquals(0, vm.ui.value.editing?.turnIndex)
+        vm.input("改了一半")
+
+        vm.openConversation(b)
+        runCurrent()
+
+        // 切到 B:A 的编辑结束,B 自己的草稿还在,旧编辑横条不再挂在 B 上
+        assertEquals(b, vm.ui.value.conversationId)
+        assertNull(vm.ui.value.editing)
+        assertEquals("草稿 B", vm.ui.value.input)
+        // 仅保存不会因 A 的旧编辑状态写 B 的历史
+        assertFalse(vm.saveEditOnly())
+        assertEquals(listOf("问题 B"), store.turns(b).map { it.userText })
+        // 取消也不会把 A 编辑前的草稿套进 B
+        vm.cancelEditMessage()
+        assertNull(vm.ui.value.editing)
+        assertEquals("草稿 B", vm.ui.value.input)
+
+        // 切回 A:仍取回编辑前的草稿,而不是编辑时输入的文字
+        vm.openConversation(a)
+        runCurrent()
+        assertEquals(a, vm.ui.value.conversationId)
+        assertNull(vm.ui.value.editing)
+        assertEquals("草稿 A", vm.ui.value.input)
+        assertEquals(listOf("问题 A"), store.turns(a).map { it.userText })
+    }
+
     @Test fun unsentNewConversationCanBeReopenedAndDeleted() = runTest {
         val vm = vm()
         vm.input("\nnot sent yet")

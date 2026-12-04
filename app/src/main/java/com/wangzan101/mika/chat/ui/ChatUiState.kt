@@ -319,6 +319,7 @@ data class EditingMessage(
 /**
  * 换对话时统一重建界面:任务和输入内容属于各自对话,附件按钮能力属于设备,不随对话重建丢掉。
  * 每条切换路径都从这里走,再恢复目标对话自己的草稿。系统分享可以显式填入它自己的文字和附件。
+ * 原地编辑也属于原对话:切换时结束编辑,编辑前的草稿已由 [ChatSession.keepDraft] 留在原对话。
  */
 internal fun ChatUi.rebuildForConversation(
     conversationId: String?,
@@ -346,4 +347,5 @@ internal fun ChatUi.rebuildForConversation(
     sharedDraft = sharedDraft,
     pendingSharedDraft = null,
     quote = null,
+    editing = null,
 )
