@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -63,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.settings.RecommendedTask
 import com.wangzan101.mika.ui.components.keepsKeyboard
 import com.wangzan101.mika.ui.theme.MikaIcons
+import com.wangzan101.mika.ui.theme.MikaMotion
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.Dispatchers
@@ -92,12 +92,12 @@ internal fun EmptyState(
     val ideas by produceState<EmptyIdeas?>(null, seed) {
         value = withContext(Dispatchers.IO) { loadEmptyIdeas(context, kotlin.random.Random(seed)) }
     }
-    // 看键盘实际占的高度,弹起来就当用户要开始打字了
     val density = LocalDensity.current
-    val typing = WindowInsets.ime.getBottom(density) > 0
     // 键盘动画的目标高度:开始收起时它先变 0(焦点还在),建议栏跟着这一刻退,和收键盘的动画一起放
     val keyboardStaying = WindowInsets.imeAnimationTarget.getBottom(density) > 0
-    val dim by animateFloatAsState(if (typing) 0.32f else 1f, if (reduceMotion) snap() else tween(450), label = "nebula-dim")
+    // 正在输入:有焦点且键盘没在收。星云变暗和建议栏用同一个信号,退出聚焦时一起动,不等键盘收完
+    val active = fieldFocused && keyboardStaying
+    val dim by animateFloatAsState(if (active) 0.32f else 1f, if (reduceMotion) snap() else tween(360, easing = MikaMotion.Decelerate), label = "nebula-dim")
     var linked by remember(conversation) { mutableStateOf<Linked?>(null) }
     Column(modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth().graphicsLayer { alpha = dim }) {
@@ -106,7 +106,7 @@ internal fun EmptyState(
                 val enter = remember(all) { Animatable(if (reduceMotion) 1f else 0f) }
                 LaunchedEffect(all) { enter.animateTo(1f, tween(520)) }
                 AppNebula(
-                    all.apps, all.promos, paused = typing, reduceMotion = reduceMotion,
+                    all.apps, all.promos, paused = active, reduceMotion = reduceMotion,
                     onShow = { idea, promo, tint -> linked = Linked(idea, promo) },
                     onTap = { app -> app.idea?.let { onPick(it.task) } },
                     modifier = Modifier.fillMaxSize().graphicsLayer {
