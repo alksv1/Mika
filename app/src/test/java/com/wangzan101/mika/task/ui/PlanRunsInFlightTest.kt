@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task.ui
 
+import com.wangzan101.mika.core.trigger.ExecutionWindow
 import com.wangzan101.mika.core.trigger.TriggerDefinition
 import com.wangzan101.mika.core.trigger.TriggerSnapshot
 import com.wangzan101.mika.core.trigger.TriggerWindow
@@ -7,6 +8,7 @@ import com.wangzan101.mika.core.trigger.TriggerWindowState
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 
 /**
  * 计划页开着时，有计划的最近一次还在跑（列表写「执行中」）就要隔一会儿重读，跑完（比如小应用关着时立刻失败）才会换成结果；
@@ -29,6 +31,25 @@ class PlanRunsInFlightTest {
     @Test fun disabledOverduePlanNeedsNoRefresh() {
         val plan = TriggerDefinition(id = "p1", threadId = "t1", goal = "test", nextAtMs = 2_000L, enabled = false)
         assertFalse(PlanRunsInFlight().check(TriggerSnapshot(listOf(plan), emptyList()), 2_001L))
+    }
+
+    @Test fun duePlanOutsideExecutionWindowWaitsUntilWindowOpens() {
+        fun at(text: String) = Instant.parse(text).toEpochMilli()
+        val plan = TriggerDefinition(
+            id = "p1",
+            threadId = "t1",
+            goal = "test",
+            nextAtMs = at("2026-11-06T08:00:00Z"),
+            executionWindowZone = "UTC",
+            executionWindows = listOf(ExecutionWindow(9 * 60, 10 * 60)),
+        )
+        val snapshot = TriggerSnapshot(listOf(plan), emptyList())
+        val runs = PlanRunsInFlight()
+        assertFalse(runs.check(snapshot, at("2026-11-06T08:00:00Z")))
+        assertFalse(runs.check(snapshot, at("2026-11-06T08:59:59Z")))
+        assertTrue(runs.check(snapshot, at("2026-11-06T09:00:00Z")))
+        assertTrue(runs.check(snapshot, at("2026-11-06T09:30:00Z")))
+        assertFalse(runs.check(snapshot, at("2026-11-06T10:00:00Z")))
     }
 
     @Test fun latestWindowStillRunningNeedsARefresh() {

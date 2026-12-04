@@ -395,7 +395,7 @@ internal fun failedReason(w: TriggerWindow): String? =
     w.reason?.takeIf { w.state == TriggerWindowState.Failed }?.trim()?.replace(Regex("\\s*\\n\\s*"), " ")?.ifBlank { null }
 
 /**
- * 已启用计划到点时重读。计划的最近一次（和列表的「上次」同一次）还没有定下来时也接着重读。
+ * 已启用计划到点且进入可执行窗口时重读。计划的最近一次（和列表的「上次」同一次）还没有定下来时也接着重读。
  * 只有送达、跳过、失败不会再变（和 `TriggerStore.mark` 一样）。
  * 「结果待确认」有两种：任务服务在结果存下后先停了，判完结局几秒内就改成送达或失败，要接着重读；
  * 派发前进程重启、派发出错记的那种永远定不下来。分不出是哪种，就从页面头一次看到它待确认算起，最多再重读 [pendingMaxMs]，过了当它定下了。
@@ -413,7 +413,7 @@ internal class PlanRunsInFlight(private val pendingMaxMs: Long = PENDING_POLL_MA
                 TriggerWindowState.Unknown -> nowMs - pendingSince.getOrPut(w.key) { nowMs } < pendingMaxMs
                 else -> true
             }
-        } || snapshot.triggers.any { it.enabled && it.nextAtMs <= nowMs }
+        } || snapshot.triggers.any { it.enabled && it.nextAtMs <= nowMs && it.executionAtOrAfter(nowMs) <= nowMs }
     }
 }
 
