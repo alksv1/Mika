@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task.ui
 
+import com.wangzan101.mika.core.trigger.TriggerDefinition
 import com.wangzan101.mika.core.trigger.TriggerSnapshot
 import com.wangzan101.mika.core.trigger.TriggerWindow
 import com.wangzan101.mika.core.trigger.TriggerWindowState
@@ -15,6 +16,20 @@ class PlanRunsInFlightTest {
     private fun w(id: String, due: Long, state: TriggerWindowState) = TriggerWindow(triggerId = id, dueAtMs = due, claimedAtMs = due, state = state)
     private fun snap(vararg windows: TriggerWindow) = TriggerSnapshot(emptyList(), windows.toList())
     private fun planRunsInFlight(snapshot: TriggerSnapshot) = PlanRunsInFlight().check(snapshot, 0L)
+
+    @Test fun enabledPlanNeedsARefreshWhenItBecomesDue() {
+        val plan = TriggerDefinition(id = "p1", threadId = "t1", goal = "test", nextAtMs = 2_000L)
+        val snapshot = TriggerSnapshot(listOf(plan), emptyList())
+        val runs = PlanRunsInFlight()
+        assertFalse(runs.check(snapshot, 1_999L))
+        assertTrue(runs.check(snapshot, 2_000L))
+        assertTrue(runs.check(snapshot, 2_001L))
+    }
+
+    @Test fun disabledOverduePlanNeedsNoRefresh() {
+        val plan = TriggerDefinition(id = "p1", threadId = "t1", goal = "test", nextAtMs = 2_000L, enabled = false)
+        assertFalse(PlanRunsInFlight().check(TriggerSnapshot(listOf(plan), emptyList()), 2_001L))
+    }
 
     @Test fun latestWindowStillRunningNeedsARefresh() {
         assertTrue(planRunsInFlight(snap(w("p1", 1, TriggerWindowState.Delivered), w("p1", 2, TriggerWindowState.Claimed))))

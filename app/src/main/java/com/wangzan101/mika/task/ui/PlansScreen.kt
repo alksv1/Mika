@@ -96,8 +96,7 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
         onPauseOrDispose {}
     }
     fun refresh() { snapshot = TriggerRuntime.snapshot(context) }
-    // 计划的结果由任务服务在后台写回,列表不会自己知道:有计划的结果还没定下来(「执行中」「结果待确认」)时隔一会儿重读,
-    // 定下来(比如一开始就失败、判完结局送达)就换成结果,不用退出再进
+    // 任务服务在后台写回执行状态。计划到点时重读，之后跟进「执行中」和「结果待确认」的窗口。
     LaunchedEffect(Unit) {
         val runs = PlanRunsInFlight()
         while (true) {
@@ -396,7 +395,7 @@ internal fun failedReason(w: TriggerWindow): String? =
     w.reason?.takeIf { w.state == TriggerWindowState.Failed }?.trim()?.replace(Regex("\\s*\\n\\s*"), " ")?.ifBlank { null }
 
 /**
- * 计划页要不要接着重读：有计划的最近一次（和列表的「上次」同一次）还没有定下来——领到了、交出去了、动作已发出，或「结果待确认」。
+ * 已启用计划到点时重读。计划的最近一次（和列表的「上次」同一次）还没有定下来时也接着重读。
  * 只有送达、跳过、失败不会再变（和 `TriggerStore.mark` 一样）。
  * 「结果待确认」有两种：任务服务在结果存下后先停了，判完结局几秒内就改成送达或失败，要接着重读；
  * 派发前进程重启、派发出错记的那种永远定不下来。分不出是哪种，就从页面头一次看到它待确认算起，最多再重读 [pendingMaxMs]，过了当它定下了。
@@ -414,7 +413,7 @@ internal class PlanRunsInFlight(private val pendingMaxMs: Long = PENDING_POLL_MA
                 TriggerWindowState.Unknown -> nowMs - pendingSince.getOrPut(w.key) { nowMs } < pendingMaxMs
                 else -> true
             }
-        }
+        } || snapshot.triggers.any { it.enabled && it.nextAtMs <= nowMs }
     }
 }
 
