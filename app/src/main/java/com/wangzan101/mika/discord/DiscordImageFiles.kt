@@ -73,8 +73,10 @@ class StoredDiscordImages(
                 if (bytes.isEmpty() || bytes.size.toLong() > limit) continue
                 val prepared = prepare(bytes, inboundImageExtension(att.contentType, att.filename))
                 currentCoroutineContext().ensureActive()
-                val safeName = "discord_${message.id}_${withInboundExtension(sanitizeFilename(att.filename, index), prepared.extension)}"
-                val staged = File(batch, safeName).apply { writeBytes(prepared.bytes) }
+                val safeName = "discord_${sanitizeMessageId(message.id)}_${withInboundExtension(sanitizeFilename(att.filename, index), prepared.extension)}"
+                // 暂存文件只用批内序号命名,与原始 ID / 文件名的字符和长度彻底隔离,避免同名覆盖或超长写不进去。
+                // 工作区命名仍用 safeName 交给 withTaskFiles 编号。
+                val staged = File(batch, "img_$index").apply { writeBytes(prepared.bytes) }
                 sources += safeName to staged
             }
             if (sources.isEmpty()) return@withContext emptyList()
@@ -118,6 +120,12 @@ class StoredDiscordImages(
     private fun sanitizeFilename(raw: String, index: Int): String {
         val clean = raw.replace(Regex("[^A-Za-z0-9._-]"), "_").trimStart('.')
         return if (clean.isBlank()) "img_$index.jpg" else clean.takeLast(64)
+    }
+
+    /** 消息 ID 只用来区分不同消息:去掉路径分隔符等字符并限长,避免拼进文件名后带路径或超长。 */
+    private fun sanitizeMessageId(raw: String): String {
+        val clean = raw.replace(Regex("[^A-Za-z0-9._-]"), "_").trimStart('.')
+        return clean.ifBlank { "unknown" }.take(32)
     }
 }
 

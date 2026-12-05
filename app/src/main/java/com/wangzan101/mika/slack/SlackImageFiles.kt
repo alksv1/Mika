@@ -75,7 +75,9 @@ class StoredSlackImages(
                 val prepared = prepare(bytes, inboundImageExtension(f.mimetype, f.name))
                 currentCoroutineContext().ensureActive()
                 val safeName = "slack_${withInboundExtension(sanitizeFilename(f.id.ifBlank { index.toString() }, f.name), prepared.extension)}"
-                val staged = File(batch, safeName).apply { writeBytes(prepared.bytes) }
+                // 暂存文件只用批内序号命名,与 file.id / 文件名的字符和长度彻底隔离,避免同名覆盖或超长写不进去。
+                // 工作区命名仍用 safeName 交给 withTaskFiles 编号。
+                val staged = File(batch, "img_$index").apply { writeBytes(prepared.bytes) }
                 sources += safeName to staged
             }
             if (sources.isEmpty()) return@withContext emptyList()
@@ -116,8 +118,13 @@ class StoredSlackImages(
     }
 
     private fun sanitizeFilename(prefix: String, raw: String): String {
-        val clean = raw.replace(Regex("[^A-Za-z0-9._-]"), "_").trimStart('.')
-        return "${prefix}_${clean.ifBlank { "img.jpg" }}".takeLast(64)
+        // 前缀同样清洗并限长:正常的 Slack file.id 很短,截到 32 字符既保留区分度,又保证整串不超长、不带路径分隔符。
+        val safePrefix = prefix.replace(Regex("[^A-Za-z0-9._-]"), "_").trimStart('.')
+            .ifBlank { "file" }.take(32)
+        val clean = raw.replace(Regex("[^A-Za-z0-9._-]"), "_").trimStart('.').ifBlank { "img.jpg" }
+        // 只截清洗后的文件名本身,并给唯一前缀留出位置;截断整串会把 file.id 前缀丢掉,导致同名文件相互覆盖。
+        val room = (64 - safePrefix.length - 1).coerceAtLeast(1)
+        return "${safePrefix}_${clean.takeLast(room)}"
     }
 }
 

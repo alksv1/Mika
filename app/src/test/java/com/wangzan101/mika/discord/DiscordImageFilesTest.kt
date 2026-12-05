@@ -60,6 +60,56 @@ class DiscordImageFilesTest {
         assertEquals(0, staging.listFiles()!!.size)
     }
 
+    @Test fun sameNamedImagesInOneMessageAreBothKept() = runBlocking {
+        val workspace = tmp.newFolder()
+        val staging = tmp.newFolder()
+        val first = bytes(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + ByteArray(128) { 1.toByte() }
+        val second = bytes(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + ByteArray(128) { 2.toByte() }
+        val downloads = mapOf("https://cdn.test/one" to first, "https://cdn.test/two" to second)
+        val images = StoredDiscordImages(
+            staging, { workspace }, JVM_GATE, SandboxTree(), { url, _ -> downloads.getValue(url) }, { limit }, { true }, { null },
+            prepare = { bytes, _ -> PreparedInboundImage(bytes, "png") },
+        )
+        val saved = images.saveIncoming(
+            message(
+                DiscordAttachment("1", "image.png", url = "https://cdn.test/one", contentType = "image/png"),
+                DiscordAttachment("2", "image.png", url = "https://cdn.test/two", contentType = "image/png"),
+            ),
+            peer, limit,
+        )
+        assertEquals(
+            listOf("/workspace/inbox/discord_9007199254740993_image.png", "/workspace/inbox/discord_9007199254740993_image (2).png"),
+            saved.map { it.workspacePath },
+        )
+        saved.zip(listOf(first, second)).forEach { (image, expected) ->
+            assertArrayEquals(expected, File(workspace, image.workspacePath.removePrefix("/workspace/")).readBytes())
+            assertEquals(expected.size.toLong(), image.bytes)
+        }
+        val onDisk = saved.map { File(workspace, it.workspacePath.removePrefix("/workspace/")).readBytes() }
+        assertFalse(onDisk[0].contentEquals(onDisk[1]))
+        assertEquals(0, staging.listFiles()!!.size)
+    }
+
+    @Test fun unsafeMessageIdCannotEscapeTheStagingDirectory() = runBlocking {
+        val workspace = tmp.newFolder()
+        val staging = tmp.newFolder()
+        val content = bytes(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + ByteArray(128) { 5.toByte() }
+        val message = DiscordMessage(
+            "../../" + "9".repeat(300), "channel", null, DiscordUser("owner", "owner"), "look at this",
+            listOf(DiscordAttachment("1", "image.png", url = "https://cdn.test/one", contentType = "image/png")),
+        )
+        val images = StoredDiscordImages(
+            staging, { workspace }, JVM_GATE, SandboxTree(), { _, _ -> content }, { limit }, { true }, { null },
+            prepare = { bytes, _ -> PreparedInboundImage(bytes, "png") },
+        )
+        val saved = images.saveIncoming(message, peer, limit)
+        val name = saved.single().workspacePath.removePrefix("/workspace/inbox/")
+        assertFalse(name.contains('/'))
+        assertFalse(name.contains('\\'))
+        assertArrayEquals(content, File(workspace, saved.single().workspacePath.removePrefix("/workspace/")).readBytes())
+        assertEquals(0, staging.listFiles()!!.size)
+    }
+
     @Test fun imageTypeComesFromTheFilenameWhenTheContentTypeIsMissing() = runBlocking {
         val workspace = tmp.newFolder()
         val downloads = mapOf("https://cdn.test/photo" to gif)
