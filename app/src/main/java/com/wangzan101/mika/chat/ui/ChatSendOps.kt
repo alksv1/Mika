@@ -61,6 +61,8 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
      * 前台派出的子任务的对话不走前台(见 [ChatDesk.handles]):任务在跑时这句插给它,空着时开新的一件,带附件时随新任务开。
      */
     fun send(text: String, check: Prerequisites.Check): Boolean {
+        val ui = _ui.value
+        if (ui.editing != null) return false
         if (paused()) {
             vm.onPausedBlocked()
             return false
@@ -69,7 +71,6 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
             onTeachingBlocked()
             return false
         }
-        val ui = _ui.value
         if (ui.importing) return false
         // 输入框里的字(打的、说的、粘贴的):去掉小应用页面值的标记,见 PageValues
         val routed = route(PageValues.plain(text).trim(), ui, check)
@@ -391,7 +392,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         return parsed.words
     }
 
-    private fun editBlocked(): Boolean {
+    fun editBlocked(): Boolean {
         val ui = _ui.value
         val id = ui.conversationId ?: return true
         if (id in activeConversations.value || id in _deleted.value || id in session.deleting) return true
