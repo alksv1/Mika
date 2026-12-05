@@ -159,9 +159,13 @@ class VoiceCallController(
     /** 入口(听筒按钮/胶囊菜单/直开 extra):活的通话只重新亮出,终态的换新一通。 */
     fun start() {
         val current = stage
-        if (current is VoiceCallStage.InCall && current.call.session.state.value !is VoiceCallState.Ended) {
-            showPage()
-            return
+        if (current is VoiceCallStage.InCall) {
+            if (current.call.session.state.value !is VoiceCallState.Ended) {
+                showPage()
+                return
+            }
+            // 终态的通话即将被新一通或门禁替换:先幂等释放它的音频路由
+            runCatching { current.call.audioRoute.end() }
         }
         if (standard()) {
             if (cascade.blocker(CallUse.InApp) != null) {
@@ -222,12 +226,15 @@ class VoiceCallController(
                 hidePage()
                 when (current.call.session.state.value) {
                     is VoiceCallState.Ended -> {
+                        // 终态通话被丢弃:释放音频路由(状态监听里可能已释放,end 幂等)
+                        runCatching { current.call.audioRoute.end() }
                         stage = null
                         cancelCallScope()
                     }
                     is VoiceCallState.Failed -> {
                         // 失败不重试直接收起:落终态收场后把页面一并拆掉(只 end 不收页,用户得再点一次)
                         current.call.session.end(EndReason.Hangup)
+                        runCatching { current.call.audioRoute.end() }
                         stage = null
                         cancelCallScope()
                     }
@@ -247,10 +254,18 @@ class VoiceCallController(
         if (run == null) deps.openConversation(taskId) else deps.openRun(run)
     }
 
-    /** 宿主要离开了:没终的通话挂断,转写在 close 里 NonCancellable 写完。 */
+    /**
+     * 宿主要离开了:没终的通话挂断并释放音频路由,转写在 close 里 NonCancellable 写完。
+     * 宿主销毁时 [VoiceCallHost] 里监听会话状态的 LaunchedEffect 已被取消,收不到 Ended,
+     * 音频路由只能在这里释放,否则热插拔回调与通信设备覆盖会一直留到进程结束。
+     */
     fun teardown() {
         val current = stage as? VoiceCallStage.InCall ?: return
-        if (current.call.session.state.value !is VoiceCallState.Ended) current.call.session.end(EndReason.Hangup)
+        // 每一步独立兜底:session.end 抛异常也不跳过路由释放与作用域/转写收尾
+        runCatching {
+            if (current.call.session.state.value !is VoiceCallState.Ended) current.call.session.end(EndReason.Hangup)
+        }
+        runCatching { current.call.audioRoute.end() }
         stage = null
         cancelCallScope()
         // 页面销毁后状态收集也随之没了:写回在这里兜底。先等会话收尾(最后一段转写先落进聚合),
@@ -266,6 +281,8 @@ class VoiceCallController(
     }
 
     private fun openCall() {
+        // 旧的一通要被新一通替换:先幂等释放它的音频路由(正常终态时状态监听已经释放过)
+        (stage as? VoiceCallStage.InCall)?.let { runCatching { it.call.audioRoute.end() } }
         cancelCallScope()
         val standard = standard()
         val profile = if (standard) null else activeProfile()
