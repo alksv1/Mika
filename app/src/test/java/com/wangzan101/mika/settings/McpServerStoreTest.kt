@@ -520,6 +520,9 @@ class McpServerStoreTest {
             assertTrue(results.single().isSuccess)
             assertTrue(s.health.value.getValue(added.id).ok)
             assertEquals(listOf("a"), s.health.value.getValue(added.id).tools)
+            // 删除 server 时,它的健康/工具缓存也要一起清掉
+            s.remove(added.id)
+            assertFalse(s.health.value.containsKey(added.id))
         } finally {
             server.shutdown()
         }

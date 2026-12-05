@@ -1,5 +1,6 @@
 package com.wangzan101.mika.mcp.ui
 
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -31,7 +32,8 @@ class McpManageScreenTest {
         compose.onNodeWithText("My Server").assertIsDisplayed()
         compose.onNodeWithText("View tools").assertIsDisplayed()
         compose.onNodeWithText("Test now").assertIsDisplayed()
-        compose.onNodeWithText("Delete").assertIsDisplayed()
+        // 删除是页面底部独立卡片里的一行,点它才弹确认
+        compose.onNodeWithText("Delete").assertIsDisplayed().assertHasClickAction()
     }
 
     @Test fun customScreenRendersTitleAndSave() {

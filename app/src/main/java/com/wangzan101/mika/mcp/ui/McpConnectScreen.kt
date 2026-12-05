@@ -2,18 +2,15 @@ package com.wangzan101.mika.mcp.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -22,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -31,17 +29,20 @@ import com.wangzan101.mika.core.cap.mcp.McpPreset
 import com.wangzan101.mika.core.cap.mcp.McpPresetField
 import com.wangzan101.mika.i18n.AppLanguage
 import com.wangzan101.mika.ui.components.ButtonKind
+import com.wangzan101.mika.ui.components.DirectionalIcon
 import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.InputRow
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.MikaButton
-import com.wangzan101.mika.ui.components.PageBackground
+import com.wangzan101.mika.ui.components.PageScaffold
 import com.wangzan101.mika.ui.components.RowChevron
+import com.wangzan101.mika.ui.components.RowValue
 import com.wangzan101.mika.ui.components.TileTone
-import com.wangzan101.mika.ui.components.TopBar
 import com.wangzan101.mika.ui.theme.MikaIcons
+import com.wangzan101.mika.ui.theme.MikaMotion
+import com.wangzan101.mika.ui.theme.MikaSize
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
@@ -96,89 +97,82 @@ private fun ConnectForm(
     fun value(field: McpPresetField): String =
         if (field.secret) form.secretValues[field.id].orEmpty() else form.values[field.id].orEmpty()
 
-    PageBackground {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).windowInsetsPadding(WindowInsets.ime)) {
-            TopBar(preset.name, MikaIcons.Back, onBack, stringResource(R.string.back))
-            Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-            ) {
-                GroupCard(Modifier.padding(top = 8.dp)) {
-                    ListRow(
-                        McpCategory.icon(category), authLabel, subtitle = preset.summary.resolve(langTag), first = true,
+    PageScaffold(preset.name, onBack, viewportModifier = Modifier.windowInsetsPadding(WindowInsets.ime)) {
+        GroupCard {
+            ListRow(
+                McpCategory.icon(category), authLabel, subtitle = preset.summary.resolve(langTag), first = true,
+            )
+        }
+        if (preset.fields.isNotEmpty()) {
+            GroupCard {
+                preset.fields.forEachIndexed { i, field ->
+                    InputRow(
+                        label = field.label.resolve(langTag),
+                        value = value(field),
+                        onChange = { connector.updateField(field.id, it) },
+                        placeholder = field.help?.resolve(langTag).orEmpty(),
+                        first = i == 0,
+                        secret = field.secret,
+                        modifier = Modifier.testTag("mcp-field-${field.id}"),
                     )
                 }
-                if (preset.fields.isNotEmpty()) {
-                    GroupCard {
-                        preset.fields.forEachIndexed { i, field ->
-                            InputRow(
-                                label = field.label.resolve(langTag),
-                                value = value(field),
-                                onChange = { connector.updateField(field.id, it) },
-                                placeholder = field.help?.resolve(langTag).orEmpty(),
-                                first = i == 0,
-                                secret = field.secret,
-                                modifier = Modifier.testTag("mcp-field-${field.id}"),
-                            )
-                        }
-                    }
-                }
-                if (needsConsent) {
-                    GroupCard {
-                        ListRow(
-                            MikaIcons.Download, stringResource(R.string.mcp_connect_package_title),
-                            subtitle = "${spec.name} ${spec.version}", first = true, tone = TileTone.Warn,
-                        )
-                        FooterNote(stringResource(R.string.mcp_connect_package_body, spec.name, spec.version, spec.source))
-                    }
-                }
-
-                val primaryLabel = stringResource(
-                    when {
-                        needsConsent -> R.string.mcp_connect_package_confirm
-                        preset.auth == "oauth" -> R.string.mcp_connect_authorize
-                        form.error != null -> R.string.mcp_connect_retry
-                        else -> R.string.mcp_connect_connect
-                    },
+            }
+        }
+        if (needsConsent) {
+            GroupCard {
+                ListRow(
+                    MikaIcons.Download, stringResource(R.string.mcp_connect_package_title),
+                    subtitle = "${spec.name} ${spec.version}", first = true, tone = TileTone.Warn,
                 )
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (connecting) {
-                        MikaButton(stringResource(R.string.mcp_connect_cancel), { connector.cancel() }, Modifier.weight(1f), kind = ButtonKind.Secondary)
-                    } else {
-                        MikaButton(
-                            primaryLabel,
-                            {
-                                when {
-                                    needsConsent -> connector.confirmPackage()
-                                    preset.auth == "oauth" -> connector.authorize(openBrowser)
-                                    else -> connector.connect()
-                                }
-                            },
-                            Modifier.weight(1f).testTag("mcp-connect-action"),
-                        )
-                    }
-                }
-                if (connecting) {
-                    Text(
-                        stringResource(R.string.mcp_connect_connecting), Modifier.padding(top = 8.dp),
-                        style = MikaType.Caption, color = c.ink3,
-                    )
-                } else if (form.error != null) {
-                    Text(form.error, Modifier.padding(top = 8.dp), style = MikaType.Caption, color = c.bad)
-                }
+                FooterNote(stringResource(R.string.mcp_connect_package_body, spec.name, spec.version, spec.source))
+            }
+        }
 
-                GroupLabel(stringResource(R.string.mcp_connect_about))
-                GroupCard(note = stringResource(R.string.mcp_connect_data_note)) {
-                    ListRow(
-                        MikaIcons.Info, stringResource(R.string.mcp_connect_official), first = true,
-                        titleColor = c.accent, onClick = { openBrowser(preset.officialSource) },
-                    ) { RowChevron() }
-                    if (preset.auth == "fields") {
-                        ListRow(
-                            MikaIcons.Key, stringResource(R.string.mcp_connect_help),
-                            titleColor = c.accent, onClick = { openBrowser(preset.officialSource) },
-                        ) { RowChevron() }
-                    }
-                }
+        val primaryLabel = stringResource(
+            when {
+                needsConsent -> R.string.mcp_connect_package_confirm
+                preset.auth == "oauth" -> R.string.mcp_connect_authorize
+                form.error != null -> R.string.mcp_connect_retry
+                else -> R.string.mcp_connect_connect
+            },
+        )
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (connecting) {
+                MikaButton(stringResource(R.string.mcp_connect_cancel), { connector.cancel() }, Modifier.weight(1f), kind = ButtonKind.Secondary)
+            } else {
+                MikaButton(
+                    primaryLabel,
+                    {
+                        when {
+                            needsConsent -> connector.confirmPackage()
+                            preset.auth == "oauth" -> connector.authorize(openBrowser)
+                            else -> connector.connect()
+                        }
+                    },
+                    Modifier.weight(1f).testTag("mcp-connect-action"),
+                )
+            }
+        }
+        if (connecting) {
+            Text(
+                stringResource(R.string.mcp_connect_connecting), Modifier.padding(top = 8.dp),
+                style = MikaType.Caption, color = c.ink3,
+            )
+        } else if (form.error != null) {
+            Text(form.error, Modifier.padding(top = 8.dp), style = MikaType.Caption, color = c.bad)
+        }
+
+        GroupLabel(stringResource(R.string.mcp_connect_about))
+        GroupCard(note = stringResource(R.string.mcp_connect_data_note)) {
+            ListRow(
+                MikaIcons.Info, stringResource(R.string.mcp_connect_official), first = true,
+                titleColor = c.accent, onClick = { openBrowser(preset.officialSource) },
+            ) { RowChevron() }
+            if (preset.auth == "fields") {
+                ListRow(
+                    MikaIcons.Key, stringResource(R.string.mcp_connect_help),
+                    titleColor = c.accent, onClick = { openBrowser(preset.officialSource) },
+                ) { RowChevron() }
             }
         }
     }
@@ -187,27 +181,36 @@ private fun ConnectForm(
 @Composable
 private fun ConnectSuccess(tools: List<String>, onDone: () -> Unit, onBack: () -> Unit) {
     var showTools by remember { mutableStateOf(false) }
-    PageBackground {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)) {
-            TopBar(stringResource(R.string.mcp_connect_success_title), MikaIcons.Back, onBack, stringResource(R.string.back))
-            Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+    val c = MikaTheme.colors
+    val toolsAngle by animateFloatAsState(
+        if (showTools) 90f else 0f, MikaMotion.switch(MikaTheme.reduceMotion), label = "tools-chevron",
+    )
+    PageScaffold(stringResource(R.string.mcp_connect_success_title), onBack) {
+        GroupCard {
+            ListRow(
+                MikaIcons.Check, stringResource(R.string.mcp_connect_success_title),
+                subtitle = stringResource(R.string.mcp_connect_success_tools, tools.size), first = true, tone = TileTone.Ok,
+            )
+        }
+        GroupCard {
+            ListRow(
+                MikaIcons.ListChecks, stringResource(R.string.mcp_connect_view_tools), first = true,
+                onClick = { showTools = !showTools },
             ) {
-                GroupCard(Modifier.padding(top = 8.dp)) {
-                    ListRow(
-                        MikaIcons.Check, stringResource(R.string.mcp_connect_success_title),
-                        subtitle = stringResource(R.string.mcp_connect_success_tools, tools.size), first = true, tone = TileTone.Ok,
-                    )
+                RowValue("${tools.size}")
+                DirectionalIcon(
+                    MikaIcons.Chevron, null,
+                    Modifier.size(MikaSize.SmallIcon).rotate(toolsAngle), tint = c.ink3,
+                )
+            }
+            if (showTools) {
+                if (tools.isEmpty()) {
+                    ListRow(null, stringResource(R.string.mcp_connect_success_tools, 0), titleColor = c.ink3)
+                } else {
+                    tools.forEach { tool -> ListRow(null, tool) }
                 }
-                GroupCard {
-                    ListRow(
-                        MikaIcons.ListChecks, stringResource(R.string.mcp_connect_view_tools), first = true,
-                        onClick = { showTools = !showTools },
-                    ) { RowChevron() }
-                    if (showTools) tools.forEach { tool -> ListRow(null, tool) }
-                }
-                MikaButton(stringResource(R.string.mcp_connect_done), onDone, Modifier.fillMaxWidth().padding(top = 12.dp))
             }
         }
+        MikaButton(stringResource(R.string.mcp_connect_done), onDone, Modifier.fillMaxWidth().padding(top = 12.dp))
     }
 }

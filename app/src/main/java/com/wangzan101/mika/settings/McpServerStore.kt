@@ -148,6 +148,8 @@ class McpServerStore(
         val next = _servers.value.filterNot { it.id == id }
         saveConfigs(next)
         _servers.value = next
+        // 健康/工具缓存也是这个 server 的,跟着配置一起清掉,别让已删除的条目继续留在内存里。
+        _health.update { it - id }
         val secrets = loadSecrets().toMutableMap()
         val hadToken = secrets.remove(id) != null
         val hadOAuth = secrets.remove("oauth:$id") != null
