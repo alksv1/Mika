@@ -125,7 +125,7 @@ class TelegramRuntime(
             TelegramConnectionState.NeedsBinding else TelegramConnectionState.Off
     }
 
-    override fun ensureRunning() {
+    @Synchronized override fun ensureRunning() {
         // 没开时状态由 stop()/sync() 定,这里不改:token 失效后的「需要重新绑定」不被启动恢复盖掉
         if (FeatureFlags.get(context).quitRequested() || store.account() == null || !store.enabled()) return
         if (monitor?.isActive == true && registration != null) return

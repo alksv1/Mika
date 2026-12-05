@@ -130,7 +130,7 @@ class SlackRuntime(
             ChannelConnectionState.NeedsBinding else ChannelConnectionState.Off
     }
 
-    override fun ensureRunning() {
+    @Synchronized override fun ensureRunning() {
         val account = store.current()
         if (FeatureFlags.get(context).quitRequested() || account == null || !account.enabled) return
         if (monitor?.isActive == true && registration != null) return

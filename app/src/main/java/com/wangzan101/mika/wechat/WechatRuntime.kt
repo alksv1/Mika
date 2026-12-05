@@ -114,9 +114,10 @@ class WechatRuntime(
             WechatConnectionState.NeedsBinding else WechatConnectionState.Off
     }
 
-    override fun ensureRunning() {
+    @Synchronized override fun ensureRunning() {
         if (FeatureFlags.get(context).quitRequested() || !store.enabled() || store.account() == null) return
-        _state.value = WechatConnectionState.Connecting
+        // 已经连着就别再拉一遍:回前台每次都会走到这里,别把已连接的状态打回「正在连接」
+        if (monitor?.isActive == true && registration != null) return
         context.startChannelService(service) { _state.value = WechatConnectionState.Failed(it.message ?: it::class.simpleName.orEmpty()) }
     }
 

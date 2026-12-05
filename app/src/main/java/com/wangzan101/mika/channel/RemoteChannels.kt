@@ -66,5 +66,7 @@ class RemoteChannels(val all: List<RemoteChannel>) {
  * 这里接住交给 [onFailure](渠道据此把状态改成失败),不让异常冒到启动或设置页。
  */
 fun Context.startChannelService(service: Class<out Service>, onFailure: (Throwable) -> Unit) {
-    runCatching { startForegroundService(Intent(this, service)) }.onFailure(onFailure)
+    runCatching { startForegroundService(Intent(this, service)) }
+        .onSuccess { if (it == null) onFailure(IllegalStateException("startForegroundService returned null")) }
+        .onFailure(onFailure)
 }
