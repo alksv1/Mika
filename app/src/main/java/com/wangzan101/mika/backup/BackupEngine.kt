@@ -101,7 +101,7 @@ class BackupEngine(
         "settings/decision-model.bin" to "mika-decision-key",
         "memory/memory.bin" to "mika-memory",
         "memory/profile.bin" to "mika-memory",
-        "memory/task_memory/task_memory.bin" to "mika-memory",
+        "task_memory/task_memory.bin" to "mika-memory",
         "proactive/topics.bin" to "mika-proactive-topics",
         "proactive/contacts.bin" to "mika-proactive-contacts",
         "proactive/digest.bin" to "mika-proactive-digest",
