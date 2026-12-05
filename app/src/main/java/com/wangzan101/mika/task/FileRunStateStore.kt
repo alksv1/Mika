@@ -44,6 +44,8 @@ class FileRunStateStore(
                     o["userText"]?.jsonPrimitive?.contentOrNull,
                     o["followUpId"]?.jsonPrimitive?.contentOrNull,
                     o["recordId"]?.jsonPrimitive?.contentOrNull,
+                    // 旧格式没有代次:按 0 读,和从没删过的对话一致
+                    o["epoch"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L,
                 )
             }
         }.onFailure {
@@ -73,6 +75,7 @@ class FileRunStateStore(
             put("userText", r.userText)
             put("followUpId", r.followUpId)
             put("recordId", r.recordId)
+            put("epoch", r.epoch)
         } }).toString()
         check(AtomicFiles.write(file, json, durable = true, move = AtomicFiles.Move.Rename)) { "run store rename failed" }
         // 盘上已经是裁剪后的账本，内存跟着换，get/all 才不会拿到盘上没有的记录

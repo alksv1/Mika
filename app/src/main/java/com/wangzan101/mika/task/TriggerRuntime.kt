@@ -29,6 +29,7 @@ import com.wangzan101.mika.core.trigger.afterCheck
 import com.wangzan101.mika.core.trigger.conditionCheckGoal
 import com.wangzan101.mika.core.trigger.revertFire
 import com.wangzan101.mika.core.run.PauseFlag
+import com.wangzan101.mika.core.run.StoredRun
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.MikaPause
 import java.io.File
@@ -298,10 +299,8 @@ object TriggerRuntime {
     private fun reportUncertain(context: Context, trigger: TriggerDefinition, key: String) {
         val message = tr(R.string.trigger_interrupted_body)
         val conversations = ConversationStore.shared(context)
-        val runId = "schedule-uncertain:$key"
-        if (conversations.turns(trigger.threadId).none { it.runId == runId }) {
-            conversations.append(trigger.threadId, Turn(trigger.goal, message, "unverified", runId = runId))
-        }
+        val runs = (context.applicationContext as MikaApp).runStore.all()
+        writeUncertainTurn(runs, conversations, trigger.threadId, trigger.goal, message, key)
         notifyLocal(context, trigger.threadId, key, tr(R.string.trigger_unconfirmed), message)
     }
 
@@ -338,6 +337,25 @@ object TriggerRuntime {
     private const val PREFS = "triggers"
     private const val PROMPTED = "exact_alarm_prompted"
     private const val KEY_DEVICE_ZONE = "device_timezone"
+}
+
+/**
+ * 把定时运行「结果不明」写进对话,带上这次运行创建时的对话代次(见 [StoredRun.epoch]):
+ * 对话在运行期间被删过时代次已经加一,这次补写会被 [ConversationStore.append] 丢弃,不把已删的对话写回来。
+ * 账本里没有这次运行(旧版本留下的记录)时为 null,和以前一样照写;已经有这条提示的不重复写。
+ */
+internal fun writeUncertainTurn(
+    runs: List<StoredRun>,
+    conversations: ConversationStore,
+    threadId: String,
+    goal: String,
+    message: String,
+    key: String,
+) {
+    val runId = "schedule-uncertain:$key"
+    if (conversations.turns(threadId).any { it.runId == runId }) return
+    val epoch = runs.lastOrNull { it.triggerWindowKey == key }?.epoch
+    conversations.append(threadId, Turn(goal, message, "unverified", runId = runId), runEpoch = epoch)
 }
 
 /** 准时闹钟权限的引导:没开时只主动提醒一次,之后在定时任务页一直写明。 */

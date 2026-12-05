@@ -108,11 +108,52 @@ class ConversationDeleterTest {
         assertFalse("a" in workspaces)
     }
 
+    /**
+     * 任务超过 15 秒还没收尾:照样删。之后旧任务才写完它的取消/收尾回合(运行创建时记下的代次),
+     * 已删的对话保持消失,不会复活。
+     */
+    @Test fun taskThatOutlivesTheWaitCannotWriteItsEndingBack() = runTest {
+        val dir = tmp.newFolder()
+        val store = ConversationStore(dir).also {
+            it.append("a", Turn("查天气", "晴", "succeeded"))
+            it.setProject("a", "proj-shared")
+            it.append("b", Turn("订票", "好了", "succeeded"))
+        }
+        val staleEpoch = store.epoch("a")
+        active.value = listOf("a")
+        // 用生产上的默认等待(15 秒),虚拟时间推进,不真等
+        val job = launch {
+            ConversationDeleter(store, active,
+                cancelTasks = { calls += "cancel:$it" },
+                schedulesOf = { id -> schedules.filterValues { it == id }.keys.sorted() },
+                deleteWorkspace = { calls += "workspace:$it"; workspaces.remove(it) },
+                io = EmptyCoroutineContext,
+            ).delete("a")
+        }
+        runCurrent()
+        advanceTimeBy(15_001)
+        job.join()
+        assertEquals(emptyList<Turn>(), store.turns("a"))
+
+        // 超时之后旧任务才收尾,写下取消的那一轮
+        store.append("a", Turn("查天气", "已停止", "cancelled", runId = "r-old"), runEpoch = staleEpoch)
+
+        assertEquals(emptyList<Turn>(), store.turns("a"))
+        assertEquals(listOf("b"), store.list().map { it.id })
+        assertFalse(File(dir, "a.json").exists())
+        assertFalse(File(dir, "a.project").exists())
+    }
+
     /** 保留下来的计划以后触发时,在原编号下只留下新的结果,不复活已删除的历史。 */
     @Test fun futureScheduledResultStartsAFreshConversation() = runTest {
         val store = store()
+        val staleEpoch = store.epoch("a")
         deleter(store).delete("a")
-        store.append("a", Turn("每天查天气", "今天晴", "succeeded"))
+        // 删后新触发的运行取到的是加过的新代次,照旧写入
+        val freshEpoch = store.epoch("a")
+        store.append("a", Turn("每天查天气", "昨天的", "succeeded"), runEpoch = staleEpoch)
+        assertTrue(store.turns("a").isEmpty())
+        store.append("a", Turn("每天查天气", "今天晴", "succeeded"), runEpoch = freshEpoch)
         assertEquals(listOf("每天查天气"), store.turns("a").map { it.userText })
         assertEquals(mapOf("t1" to "a", "t2" to "a", "t3" to "b"), schedules)
     }
