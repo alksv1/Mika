@@ -17,6 +17,7 @@ import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.trigger.ConditionOutcome
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.Channel
+import com.wangzan101.mika.core.run.Delivery
 import com.wangzan101.mika.core.run.DeliveryState
 import com.wangzan101.mika.core.run.RunId
 import com.wangzan101.mika.core.run.RunProvenance
@@ -28,6 +29,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
@@ -35,6 +37,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.collectLatest
 import com.wangzan101.mika.pocket.LockTriggerPolicy
 import com.wangzan101.mika.task.TaskService.Companion.ID_ATTENTION
+import com.wangzan101.mika.task.TaskService.Companion.ID_PROGRESS
 import com.wangzan101.mika.task.TaskService.Companion.TAG
 import com.wangzan101.mika.task.TaskService.Companion.SHELL_DIED
 import com.wangzan101.mika.task.TaskService.Companion.start
@@ -258,10 +261,12 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
             val prior = runCatching { store.turns(run.conversationId) }.getOrDefault(emptyList()).map(::withKeptState)
             if (limitMinutes == null) run.execute(prior) else withTimeout(limitMinutes * 60_000L) { run.execute(prior) }
         } catch (e: TimeoutCancellationException) {
-            if (limitMinutes != null) TaskState.Failed(tr(R.string.task_trigger_time_limit, limitMinutes), FailKind.TimeLimit)
+            // 终态已经产出:收尾期的超时不再把它改写掉
+            run.decidedEnd ?: if (limitMinutes != null) TaskState.Failed(tr(R.string.task_trigger_time_limit, limitMinutes), FailKind.TimeLimit)
             else TaskState.Cancelled
         } catch (e: CancellationException) {
-            TaskState.Cancelled
+            // 结果出来之前用户停止/暂停先到了就按取消收尾;终态已经定了则保留原结局
+            run.decidedEnd ?: TaskState.Cancelled
         } catch (e: RemoteException) {
             run.shellDied = true
             TaskState.Failed(SHELL_DIED, FailKind.Environment)
@@ -286,86 +291,147 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
         val draft = if (end == TaskState.Cancelled) run.draftText() else null
         val stopRunId = run.runId.value?.takeIf { end == TaskState.Cancelled && !run.conditionCheck && run.hasStopMaterial(draft) }
         stopRunId?.let { id -> taskState._summarizing.update { it + id } }
-        run.mcpExternalId?.let { (application as com.wangzan101.mika.MikaApp).remoteTasks.ended(it, end, run.steers.value, run.runId.value, run.sharedFiles.value) }
-        run.end(end)
-        if (!run.conditionCheck) recordTurn(store, run, end, run.runId.value, run.sharedFiles.value, run.audios.value, run.photos.value, run.videos.value, run.joinedSteers(), run.usedGroups, run.joinedInterrupted(), run.joinedFinished())
-        // Sequential workflows must know whether the step actually completed before dispatching the next one.
-        // Reuse the existing outcome judge once; unknown/partial results remain for the user to resolve.
-        val workflowJudged = if (run.workflowAttemptId != null) runCatching { run.settleOutcome(end, store) }.getOrNull() else null
-        run.workflowAttemptId?.let { attempt ->
-            withContext(Dispatchers.IO) {
-                (application as com.wangzan101.mika.MikaApp).workflows.complete(attempt,
-                    end is TaskState.Succeeded && workflowJudged?.outcome == RunOutcome.Done,
-                    (end as? TaskState.Succeeded)?.answer.orEmpty(),
-                    (end as? TaskState.Failed)?.reason ?: workflowJudged?.reason.orEmpty())
-            }
-        }
-        stopRunId?.let { summarizeStop(run, it, draft, store) }
-        if (end is TaskState.Failed && !run.conditionCheck) run.runId.value?.let { summarizeFailure(run, it, end.reason, store) }
-        if (run.conditionCheck) {
-            val outcome = if (end is TaskState.Succeeded) ConditionOutcome.parse(end.answer)
-                else ConditionOutcome.Error((end as? TaskState.Failed)?.reason ?: tr(R.string.task_condition_interrupted))
-            TriggerRuntime.checked(service, run.triggerWindowKey.orEmpty(), run.triggerActionGoal.orEmpty(),
-                run.triggerThreadId.orEmpty(), outcome)
-            if (outcome is ConditionOutcome.Error) {
-                val failure = TaskState.Failed(tr(R.string.task_check_unfinished, outcome.reason), FailKind.Environment)
-                recordTurn(store, run, failure, run.runId.value, audios = run.audios.value, videos = run.videos.value)
-                runCatching { notifyResult(run, prepareResult(run, failure, "condition:${run.key}")) }
-                    .onFailure { Log.w(TAG, "condition failure notification failed", it) }
-            }
-            center.markDelivered(run)
-            if (outcome is ConditionOutcome.Error) withContext(NonCancellable) {
-                pocketGuard.lockAfterStopIfCovered {
-                    center.running().none { it !== run } && center.queued().isEmpty()
+        try {
+            // 终态记账都是非挂起操作:收尾期的取消不会从这里跳走,也不会把结局改写成已取消。
+            run.end(end)
+            run.mcpExternalId?.let { (application as com.wangzan101.mika.MikaApp).remoteTasks.ended(it, end, run.steers.value, run.runId.value, run.sharedFiles.value) }
+            if (!run.conditionCheck) recordTurn(store, run, end, run.runId.value, run.sharedFiles.value, run.audios.value, run.photos.value, run.videos.value, run.joinedSteers(), run.usedGroups, run.joinedInterrupted(), run.joinedFinished())
+            stopRunId?.let { summarizeStop(run, it, draft, store) }
+            if (end is TaskState.Failed && !run.conditionCheck) run.runId.value?.let { summarizeFailure(run, it, end.reason, store) }
+            if (run.conditionCheck) {
+                val outcome = if (end is TaskState.Succeeded) ConditionOutcome.parse(end.answer)
+                    else ConditionOutcome.Error((end as? TaskState.Failed)?.reason ?: tr(R.string.task_condition_interrupted))
+                TriggerRuntime.checked(service, run.triggerWindowKey.orEmpty(), run.triggerActionGoal.orEmpty(),
+                    run.triggerThreadId.orEmpty(), outcome)
+                if (outcome is ConditionOutcome.Error) {
+                    val failure = TaskState.Failed(tr(R.string.task_check_unfinished, outcome.reason), FailKind.Environment)
+                    recordTurn(store, run, failure, run.runId.value, audios = run.audios.value, videos = run.videos.value)
+                    runCatching { notifyResult(run, prepareResult(run, failure, "condition:${run.key}")) }
+                        .onFailure { Log.w(TAG, "condition failure notification failed", it) }
                 }
-            }
-            onRunEnded(run, store)
-            return@launch
-        }
-        val deliveryId = "result:${run.key}"
-        run.clearTakeoverStage()
-        synchronized(notifyLock) { getSystemService(NotificationManager::class.java).cancel(id(ID_ATTENTION, run)) }
-        // 先发结果通知,再在后台学(提取记忆、记技能结果、起草技能);用进程级作用域,服务退出也做完
-        var delivered = false
-        val app = applicationContext
-        runCatching {
-            // Persist the whole delivery before marking the result ready; recovery must know about its images too.
-            // A storage failure skips sending but must still release this task's slot below.
-            val delivery = prepareResult(run, end, deliveryId)
-            center.markResult(run, describe(end).second, deliveryId, successful = end is TaskState.Succeeded)
-            RunLearning.launchAfter(MemoryRuntime.of(service).scope + meter, {
-                delivered = notifyResult(run, delivery) == DeliveryState.Delivered
-                // 失败结局不需要额外判定,送达后立即结束定时窗口。
-                if (delivered && end !is TaskState.Succeeded) run.triggerWindowKey?.let { key ->
-                    runCatching {
-                        TriggerRuntime.actionFailed(app, key, describe(end).second)
-                    }.onFailure { Log.w(TAG, "could not record trigger result", it) }
+                center.markDelivered(run)
+                if (outcome is ConditionOutcome.Error) withContext(NonCancellable) {
+                    pocketGuard.lockAfterStopIfCovered {
+                        center.running().none { it !== run } && center.queued().isEmpty()
+                    }
                 }
-            }) {
-                // 交出之后:回答按用户的要求判结局(记进运行记录和这一轮对话),只从办成的学
-                val judged = if (run.workflowAttemptId != null) workflowJudged else runCatching { run.settleOutcome(end, store) }.onFailure { Log.w(TAG, "outcome judging failed", it) }.getOrNull()
-                // 回答如实说没办成、只办了一部分的,和放弃一样记成没办成;没判成的照交出算
-                val notDone = judged?.outcome == RunOutcome.Partial || judged?.outcome == RunOutcome.NotPossible
-                if (delivered && notDone && end is TaskState.Succeeded) run.triggerWindowKey?.let { key ->
-                    runCatching { TriggerRuntime.actionFailed(app, key, judged?.reason?.ifBlank { null } ?: describe(end).second) }
-                        .onFailure { Log.w(TAG, "could not downgrade trigger result", it) }
-                } else if (delivered && end is TaskState.Succeeded) run.triggerWindowKey?.let { key ->
-                    runCatching { TriggerRuntime.delivered(app, key) }
-                        .onFailure { Log.w(TAG, "could not record trigger result", it) }
-                }
-                if (run.provenance.origin == RunOrigin.Ui && run.workflowAttemptId == null) runCatching { run.learnAfter(end, judged?.outcome, store) }
-                    .onFailure { Log.w(TAG, "learning after run failed", it) }
+                return@launch
             }
-        }.onFailure { Log.w(TAG, "result notification failed", it) }
-        if (delivered) center.markDelivered(run)
-        if (LockTriggerPolicy.shouldCheck(end)) {
+            val deliveryId = "result:${run.key}"
+            run.clearTakeoverStage()
+            synchronized(notifyLock) { getSystemService(NotificationManager::class.java).cancel(id(ID_ATTENTION, run)) }
+            val app = applicationContext
+            // 先落定结局(不可取消),再发结果通知(可取消),最后无论如何都收口:
+            // 停止/暂停或服务退出不会跳过 onRunEnded 与座位释放;网络发送也不会被永久钉在 NonCancellable 上。
+            RunFinishSequence<Delivery.Result>(
+                bookkeep = {
+                    // Persist the whole delivery before marking the result ready; recovery must know about its images too.
+                    // 顺序反过来时,进程若在两步之间被杀,账本会以为有结果可恢复,Outbox 里却没有图片附件,
+                    // RunRecovery 补送时就只剩纯文本了。任一步落盘失败都不标记结果,跳过发送。
+                    // A storage failure skips sending but must still release this task's slot below.
+                    val delivery = runCatching {
+                        val prepared = prepareResult(run, end, deliveryId)
+                        center.markResult(run, describe(end).second, deliveryId, successful = end is TaskState.Succeeded)
+                        prepared
+                    }.onFailure { Log.w(TAG, "result notification failed", it) }.getOrNull()
+                    // 非成功结局的 workflow 本地落盘放在这里:外层已是 NonCancellable,
+                    // 准备阶段停止切回 Dispatchers.IO 不会再抛取消,下一步不会被漏派。
+                    if (end !is TaskState.Succeeded) {
+                        run.workflowAttemptId?.let { attempt ->
+                            runCatching {
+                                withContext(Dispatchers.IO) {
+                                    (application as com.wangzan101.mika.MikaApp).workflows.complete(
+                                        attempt,
+                                        false,
+                                        "",
+                                        (end as? TaskState.Failed)?.reason.orEmpty(),
+                                    )
+                                }
+                            }.onFailure { Log.w(TAG, "workflow completion failed", it) }
+                        }
+                    }
+                    delivery
+                },
+                deliver = { delivery ->
+                    // 网络发送可取消,关服时不会卡在一次推送里;整份交付已在 bookkeep 里落盘。
+                    var delivered = false
+                    // 成功结局要判一次模型结局才决定 workflow 的下一步;判定可取消,
+                    // 判定期间服务被销毁时回执与交付编号已落盘,恢复只补送原结果,不会追加中断。
+                    val workflowJudged = if (run.workflowAttemptId != null && end is TaskState.Succeeded) {
+                        runCatching { run.settleOutcome(end, store) }
+                            .onFailure {
+                                if (it is CancellationException) throw it
+                                Log.w(TAG, "outcome judging failed", it)
+                            }.getOrNull()
+                    } else null
+                    if (end is TaskState.Succeeded) {
+                        run.workflowAttemptId?.let { attempt ->
+                            withContext(NonCancellable + Dispatchers.IO) {
+                                (application as com.wangzan101.mika.MikaApp).workflows.complete(
+                                    attempt,
+                                    workflowJudged?.outcome == RunOutcome.Done,
+                                    end.answer,
+                                    workflowJudged?.reason.orEmpty(),
+                                )
+                            }
+                        }
+                    }
+                    // 先发结果通知,再在后台学(提取记忆、记技能结果、起草技能);用进程级作用域,服务退出也做完
+                    try {
+                        RunLearning.launchAfter(MemoryRuntime.of(service).scope + meter, {
+                            delivered = notifyResult(run, delivery) == DeliveryState.Delivered
+                            // 失败结局不需要额外判定,送达后立即结束定时窗口。
+                            if (delivered && end !is TaskState.Succeeded) run.triggerWindowKey?.let { key ->
+                                runCatching {
+                                    TriggerRuntime.actionFailed(app, key, describe(end).second)
+                                }.onFailure { Log.w(TAG, "could not record trigger result", it) }
+                            }
+                        }) {
+                            // 交出之后:回答按用户的要求判结局(记进运行记录和这一轮对话),只从办成的学
+                            val judged = if (run.workflowAttemptId != null) workflowJudged else runCatching { run.settleOutcome(end, store) }.onFailure { Log.w(TAG, "outcome judging failed", it) }.getOrNull()
+                            // 回答如实说没办成、只办了一部分的,和放弃一样记成没办成;没判成的照交出算
+                            val notDone = judged?.outcome == RunOutcome.Partial || judged?.outcome == RunOutcome.NotPossible
+                            if (delivered && notDone && end is TaskState.Succeeded) run.triggerWindowKey?.let { key ->
+                                runCatching { TriggerRuntime.actionFailed(app, key, judged?.reason?.ifBlank { null } ?: describe(end).second) }
+                                    .onFailure { Log.w(TAG, "could not downgrade trigger result", it) }
+                            } else if (delivered && end is TaskState.Succeeded) run.triggerWindowKey?.let { key ->
+                                runCatching { TriggerRuntime.delivered(app, key) }
+                                    .onFailure { Log.w(TAG, "could not record trigger result", it) }
+                            }
+                            if (run.provenance.origin == RunOrigin.Ui && run.workflowAttemptId == null) runCatching { run.learnAfter(end, judged?.outcome, store) }
+                                .onFailure { Log.w(TAG, "learning after run failed", it) }
+                        }
+                    } catch (e: CancellationException) {
+                        // 服务退出等取消:不把网络发送永久挂在 NonCancellable 上,交由持久化账本与 RunRecovery
+                        throw e
+                    } catch (e: Exception) {
+                        Log.w(TAG, "result notification failed", e)
+                    }
+                    delivered
+                },
+                settle = { delivered ->
+                    if (delivered) center.markDelivered(run)
+                    // 服务销毁后不再安排回锁:此时 scope 已取消,排队任务也不会再派工。
+                    if (service.scope.isActive && LockTriggerPolicy.shouldCheck(end)) {
+                        pocketGuard.lockAfterStopIfCovered {
+                            center.running().none { it !== run } && center.queued().isEmpty()
+                        }
+                    }
+                },
+            ).run()
+        } finally {
+            // 条件检查、交付被取消或中途出错:这次运行都要从登记处放下、放出排队、还回座位
+            // 服务已经销毁时只释放本次运行占用的资源,不把排队任务派给已取消的 scope。
             withContext(NonCancellable) {
-                pocketGuard.lockAfterStopIfCovered {
-                    center.running().none { it !== run } && center.queued().isEmpty()
+                if (service.scope.isActive) onRunEnded(run, store)
+                else {
+                    center.releaseAfterDestroy(run)
+                    synchronized(notifyLock) {
+                        getSystemService(NotificationManager::class.java).cancel(id(ID_PROGRESS, run))
+                    }
                 }
             }
         }
-        onRunEnded(run, store)
     }
     // 收尾前被取消(服务退出)、放出来还没跑就被停掉时,替它拿着的屏幕锁没交出去也没放开:这里放开
     run.job?.invokeOnCompletion { waitingLockWatcher.cancel(); cpu.close(); run.wakeHandoff?.release(); run.wakeHandoff = null }

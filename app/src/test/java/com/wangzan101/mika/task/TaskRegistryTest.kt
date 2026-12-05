@@ -3,6 +3,7 @@ package com.wangzan101.mika.task
 import com.wangzan101.mika.core.run.RunId
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.RunPhase
+import com.wangzan101.mika.core.run.StoredRun
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -147,6 +148,29 @@ class TaskRegistryTest {
         assertFalse(registry.cancelIfQueued(b))
         assertEquals(emptyList<Run>(), registry.onEnded(a))
         assertEquals(RunPhase.Ended, registry.store.get(RunId(b.key))?.phase)
+    }
+
+    @Test fun releaseAfterDestroyFreesItsSpotWithoutDispatchingQueuedWork() = runTest {
+        limit = ParallelLimit(1, null)
+        val center = TaskRegistry({ limit }, { it.conversationId }, { it.key }, seatCount = { 1 }) { c, g -> Run(c, g) }
+        val a = (center.tryStart("a", "一") as StartResult.Started).run
+        val b = (center.tryStart("b", "二") as StartResult.Queued).run
+        // a 占着手机座位和一个 App 资源
+        center.seats.take(a.key) {}
+        assertTrue(center.reserve("settings", a.key) { true })
+        // 服务销毁时 b 的账本已被标成中断,收口不应把它改成 Preparing 再派工
+        center.store.save(StoredRun(RunId(b.key), "b", "二", RunPhase.Interrupted))
+
+        center.releaseAfterDestroy(a)
+
+        // a 的座位与资源锁都已释放
+        assertFalse(center.seats.holds(a.key))
+        assertEquals(emptyList<String>(), center.seats.holders())
+        assertTrue(center.reserve("settings", b.key) { true })
+        // b 仍排队,没有被放出来跑
+        assertEquals(emptyList<Run>(), center.running())
+        assertEquals(listOf(b), center.queued())
+        assertEquals(RunPhase.Interrupted, center.store.get(RunId(b.key))?.phase)
     }
 
     @Test fun centerStoresTransitionsBeforeAndAfterDelivery() {

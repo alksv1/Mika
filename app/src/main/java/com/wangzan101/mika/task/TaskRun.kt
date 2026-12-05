@@ -344,6 +344,11 @@ class TaskRun(
     @Volatile private var cancelRequested = false
     /** 用户点了停止:还没交给模型的插话一起作废,不当成下一件事。 */
     @Volatile internal var stopPressed = false
+    /** 终态归属与用户停止之间的原子边界:终态一定,之后的停止/暂停不再作用于这次运行。 */
+    internal val outcome = OutcomeOwnership()
+    /** 主循环产出的终态;取消在它之后到达时照它收尾,不再改写成 [TaskState.Cancelled]。 */
+    @Volatile internal var decidedEnd: TaskState? = null
+        private set
     @Volatile internal var loop: AgentLoop? = null
     val activeAsk: Delivery.Ask? get() = runControl.activeAsk
     @Volatile internal var gate: TaskGate? = null
@@ -364,7 +369,10 @@ class TaskRun(
     /** 已接上的手机侧;浮层恢复声音据此找到当前目标 App,收尾时清空。 */
     @Volatile internal var phone: PhoneSide? = null
     fun cancel() {
-        runControl.cancel()
+        // 终态已定(进入结果后置处理或资源收尾)后,停止/暂停只作用于别的运行:
+        // 不再置 stopPressed、取消子任务、取消收尾或取消外层协程,免得把已定结局覆盖成「已取消」并跳过清理与交付。
+        outcome.cancelUnlessOwned { runControl.cancel() }
+        // 手动控制在手时仍要交回:终态已定时这不改结局(外层按 [decidedEnd] 收尾),但运行不能一直等用户放手。
         if (manualControl.state.value != com.wangzan101.mika.core.run.ManualControl.State.Automatic) {
             scope.launch { manualControl.close() }
         }
@@ -641,9 +649,12 @@ class TaskRun(
         return RetestHint.apply(end, modelSnapshot?.retestProvider) { tr(R.string.fail_model_untested, it) }
     }
 
-    /** execute 收尾;拆成独立函数以缩小 execute 的 suspend 状态机(超大 suspend 函数会被 ART 校验器拒绝)。 */
-    private suspend fun cleanup(c: RunAssembly) {
-        withContext(NonCancellable) { manualControl.close() }
+    /**
+     * execute 收尾;拆成独立函数以缩小 execute 的 suspend 状态机(超大 suspend 函数会被 ART 校验器拒绝)。
+     * 整段都在 [NonCancellable] 里:已经开始的网页归还、释屏/资源、座位与 shell 释放、回锁不会在中途被取消跳过。
+     */
+    private suspend fun cleanup(c: RunAssembly) = withContext(NonCancellable) {
+        manualControl.close()
         manualTarget = null
         manualTargetNow = null
         activePhoneDisplay = null
@@ -748,26 +759,44 @@ class TaskRun(
                 }.getOrDefault(null to null)
             }
             val snapshot = env.modelSnapshot(service, session, choice, effort).also { modelSnapshot = it }
-            val m = assembleModels(snapshot) ?: return TaskState.Failed(tr(R.string.fail_no_main_model), FailKind.Environment)
+            val m = assembleModels(snapshot) ?: return decideEarly(TaskState.Failed(tr(R.string.fail_no_main_model), FailKind.Environment))
             val ph = assemblePhone(a)
             val taskGate = assembleGate(ph)
             val rec = assembleRecord(a)
             val mem = assembleMemory(m, ph)
             // 系统里没有 WebView 时没有网页工具
             val web = assembleWeb(a, ph)
-            if (conditionCheck && web == null) return TaskState.Failed(tr(R.string.fail_no_web), FailKind.Environment)
+            if (conditionCheck && web == null) return decideEarly(TaskState.Failed(tr(R.string.fail_no_web), FailKind.Environment))
             lendPage(a, m, ph, web)
             val pr = assemblePrompt(a, priorTurns)
             val t = assembleTools(a, m, ph, mem, rec, pr, web)
             val agent = assembleAgent(a, m, ph, taskGate, mem, rec, pr, web, t, priorTurns)
             assembleTakeover(a, agent, ph, t)
             val end = withContext(a.tally) { agent.run(pr.runSpec, inbox) }
+            usedGroups = agent.usedGroups.toList()
+            // 终态一产出就认领归它:此后的停止/全局暂停不再作用于这次运行。
+            // 取消先到(用户在结果出来之前点了停止)时不把这一刻的结果算作结局,按取消收尾。
+            if (!outcome.claim()) return rememberDecided(TaskState.Cancelled)
             resultReadyAtMs = SystemClock.elapsedRealtime()
-            return end.also { manualControl.awaitAutomatic(); usedGroups = agent.usedGroups.toList() }.let(::localizeTaskFailure).let(::withRetestHint)
+            val decided = end.let(::localizeTaskFailure).let(::withRetestHint)
+            // 先记下终态再等手动控制结束:取消若在这之后到达,外层按这份结局收尾而不是改写成「已取消」。
+            rememberDecided(decided)
+            manualControl.awaitAutomatic()
+            return decided
         } finally {
             cleanup(a)
         }
     }
+
+    /** 记下这次运行的终态;收尾期间取消再到达时,外层按它收尾。 */
+    private fun rememberDecided(end: TaskState): TaskState {
+        decidedEnd = end
+        return end
+    }
+
+    /** 还没开跑就以环境原因结束:同样认领终态,之后的停止不把这次失败改写成已取消。 */
+    private fun decideEarly(end: TaskState): TaskState =
+        rememberDecided(if (outcome.claim()) end else TaskState.Cancelled)
 
     @Volatile internal var handoverRef: Takeover? = null
     @Volatile private var sideScope: CoroutineScope? = null

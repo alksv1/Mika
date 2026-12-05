@@ -158,6 +158,15 @@ class TaskCenter<R : Any>(
         return started
     }
 
+    /** 服务销毁后只释放本次运行占用的进程级资源与座位，不再把排队任务放出来派工或改写账本。 */
+    @Synchronized
+    fun releaseAfterDestroy(run: R) {
+        queued.removeAll { it === run }
+        running.removeAll { it === run }
+        resources.releaseOwner(keyOf(run))
+        seats.release(keyOf(run))
+    }
+
     @Synchronized fun markRunning(run: R) {
         val record = store.get(RunId(keyOf(run)))
         record?.let { store.save(it.copy(phase = RunPhase.Running, roundInProgress = true)) }
