@@ -37,7 +37,10 @@ import java.util.zip.ZipOutputStream
  */
 open class BackupException(message: String) : Exception(message)
 
-internal class BackupReplaceRequiredException : BackupException("Import would replace existing data; choose Replace all")
+internal enum class BackupImportMode { UNCONFIRMED, OVERWRITE_MATCHING, REPLACE_ALL }
+
+internal class BackupReplaceRequiredException(val mode: BackupImportMode) :
+    BackupException("Import would replace existing data and requires confirmation")
 
 /** 备份由比当前安装更新的 Mika 导出：旧版本不认识新版本的数据格式，界面提示先升级。 */
 class BackupFromNewerAppException(val backupVersionCode: Long, val currentVersionCode: Long) :
@@ -321,22 +324,28 @@ class BackupEngine(
     /**
      * Restore a backup. Validates the whole ZIP (manifest, version, entry list, paths) before
      * writing anything. When [replace] is false, refuses if the install has chats or providers,
-     * or if a preference in an incoming file would overwrite or remove a stored preference.
+     * or if an incoming preference file could overwrite or remove stored preferences.
      * Returns the manifest of the restored backup, after [onRestored] has reported it.
      */
-    fun import(input: InputStream, replace: Boolean): BackupManifest {
+    fun import(input: InputStream, replace: Boolean): BackupManifest =
+        import(input, if (replace) BackupImportMode.REPLACE_ALL else BackupImportMode.UNCONFIRMED)
+
+    internal fun import(input: InputStream, mode: BackupImportMode): BackupManifest {
         val (manifest, payloads) = readBackup(input)
         val byPath = payloads.toMap()
         // Validate all destination paths before staging, and snapshot obsolete files
         // before temporary imports appear in the tree. Excluded data stays outside
         // the replacement scope, just as it is outside the export scope.
         val targets = manifest.entries.associate { it.path to targetFile(it.path) }
-        if (!replace && (hasChatsOrProviders() || overwritesPrefs(manifest, byPath, targets))) {
-            throw BackupReplaceRequiredException()
+        if (mode != BackupImportMode.REPLACE_ALL && hasChatsOrProviders()) {
+            throw BackupReplaceRequiredException(BackupImportMode.REPLACE_ALL)
+        }
+        if (mode == BackupImportMode.UNCONFIRMED && overwritesPrefs(manifest, byPath, targets)) {
+            throw BackupReplaceRequiredException(BackupImportMode.OVERWRITE_MATCHING)
         }
         // 导入前盘上的偏好文件：「全部替换」会删掉备份里没有的那些，换完它们已不在盘上，也得让进程里的缓存重读
         val prefsBefore = prefsFileNames()
-        val obsolete = if (replace) {
+        val obsolete = if (mode == BackupImportMode.REPLACE_ALL) {
             val retained = targets.values.toSet()
             val prefs = sharedPrefsDir.listFiles()?.filter { it.isFile && it.name.endsWith(".xml") }.orEmpty()
             (collectFiles().map { it.second } + prefs).filter { it.canonicalFile !in retained }
@@ -417,7 +426,7 @@ class BackupEngine(
         targets: Map<String, File>,
     ): Boolean = targets.any { (path, target) ->
         path.startsWith("shared_prefs/") && target.isFile && BackupPrefs.wouldOverwrite(
-            target.readBytes(),
+            target,
             payloads.getValue(path),
             manifest.decryptedPrefs[path.removePrefix("shared_prefs/")].orEmpty().keys,
         )
@@ -561,6 +570,9 @@ class BackupEngine(
                 "Backup file list does not match its manifest" +
                     (missing?.let { ": missing $it" } ?: extra?.let { ": unexpected $it" } ?: ""),
             )
+        }
+        payloads.forEach { (path, bytes) ->
+            if (path.startsWith("shared_prefs/")) BackupPrefs.validateXml(bytes)
         }
         return manifest to payloads
     }

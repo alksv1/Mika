@@ -18,6 +18,9 @@
     <string name="backup_import_confirm_title">현재 데이터를 교체할까요?</string>
     <string name="backup_import_confirm_body">가져오면 이 기기의 현재 데이터가 백업 내용으로 교체됩니다.</string>
     <string name="backup_replace">모두 교체</string>
+    <string name="backup_overwrite_confirm_title">일치하는 환경설정을 덮어쓸까요?</string>
+    <string name="backup_overwrite_confirm_body">가져오면 백업에도 있는 기기의 파일이 교체되며, 환경설정 파일은 전체가 교체됩니다. 백업에 앱 언어가 지정되어 있으면 해당 언어도 적용됩니다.</string>
+    <string name="backup_overwrite">가져오고 덮어쓰기</string>
     <string name="backup_imported_title">백업이 복원되었습니다</string>
     <string name="backup_imported_body">파일 %1$d개를 복원했습니다.</string>
     <string name="backup_after_import_body">복원된 데이터를 사용하려면 Mika를 닫았다가 다시 여세요. 그런 다음 무선 디버깅을 다시 페어링하고, Android 설정에서 접근성 서비스를 다시 켜고, 백업 ZIP 파일을 삭제하세요.</string>

@@ -428,14 +428,18 @@ class BackupEngineTest {
         val dstPrefs = tmp.newFolder("dst-prefs")
         dstFiles.write("conversations/old.json", "{}")
         val dst = engine(dstFiles, dstPrefs, importCipher)
-        assertThrows(BackupReplaceRequiredException::class.java) {
+        val chatsConfirmation = assertThrows(BackupReplaceRequiredException::class.java) {
             dst.import(ByteArrayInputStream(zip), replace = false)
         }
+        assertEquals(BackupImportMode.REPLACE_ALL, chatsConfirmation.mode)
         assertEquals("{}", File(dstFiles, "conversations/old.json").readText())
         File(dstFiles, "conversations/old.json").delete()
         val providers = dstFiles.write("settings/providers.json", """{"providers":[{"id":"local"}]}""")
-        assertThrows(BackupReplaceRequiredException::class.java) {
-            dst.import(ByteArrayInputStream(zip), replace = false)
+        for (mode in listOf(BackupImportMode.UNCONFIRMED, BackupImportMode.OVERWRITE_MATCHING)) {
+            val providersConfirmation = assertThrows(BackupReplaceRequiredException::class.java) {
+                dst.import(ByteArrayInputStream(zip), mode)
+            }
+            assertEquals(BackupImportMode.REPLACE_ALL, providersConfirmation.mode)
         }
         assertTrue(providers.readText().contains("local"))
         dstFiles.write("conversations/old.json", "{}")
@@ -446,13 +450,19 @@ class BackupEngineTest {
         assertFalse(File(dstFiles, "conversations/old.json").exists())
     }
 
-    @Test fun prefsOnlyImportRequiresReplaceForChangedOrOmittedValues() {
+    @Test fun prefsOnlyImportOverwritesMatchingFilesAndPreservesLocalOnlyData() {
         val srcFiles = tmp.newFolder("pref-src-files")
         val srcPrefs = tmp.newFolder("pref-src-prefs")
         srcPrefs.write("feature_flags.xml", """<map><boolean name="keep_screen_on" value="true" /></map>""")
         val zip = exportBytes(srcFiles, srcPrefs)
+        val archive = readZip(zip)
+        assertEquals(setOf("manifest.json", "shared_prefs/feature_flags.xml"), archive.keys)
         val dstFiles = tmp.newFolder("pref-dst-files")
         val dstPrefs = tmp.newFolder("pref-dst-prefs")
+        val localOnlyPrefXml = """<map><string name="name">Local</string></map>"""
+        val localOnlySettingJson = """{"groups":[{"id":"local","strategy":"failover"}]}"""
+        val localOnlyPref = dstPrefs.write("local_only.xml", localOnlyPrefXml)
+        val localOnlySetting = dstFiles.write("settings/model-groups.json", localOnlySettingJson)
         val dst = engine(dstFiles, dstPrefs, importCipher)
 
         for (localXml in listOf(
@@ -460,17 +470,66 @@ class BackupEngineTest {
             """<map><boolean name="quiet_mode" value="true" /></map>""",
         )) {
             val pref = dstPrefs.write("feature_flags.xml", localXml)
-            assertThrows(BackupReplaceRequiredException::class.java) {
+            val confirmation = assertThrows(BackupReplaceRequiredException::class.java) {
                 dst.import(ByteArrayInputStream(zip), replace = false)
             }
+            assertEquals(BackupImportMode.OVERWRITE_MATCHING, confirmation.mode)
             assertEquals(localXml, pref.readText())
-            assertEquals(listOf("feature_flags.xml"), dstPrefs.list().orEmpty().toList())
-            assertTrue(dstFiles.listFiles().isNullOrEmpty())
-        }
+            assertEquals(localOnlyPrefXml, localOnlyPref.readText())
+            assertEquals(localOnlySettingJson, localOnlySetting.readText())
 
-        val pref = dstPrefs.write("feature_flags.xml", """<map><boolean name="keep_screen_on" value="false" /></map>""")
-        dst.import(ByteArrayInputStream(zip), replace = true)
+            dst.import(ByteArrayInputStream(zip), confirmation.mode)
+            assertEquals(archive.getValue("shared_prefs/feature_flags.xml").toString(Charsets.UTF_8), pref.readText())
+            assertEquals(localOnlyPrefXml, localOnlyPref.readText())
+            assertEquals(localOnlySettingJson, localOnlySetting.readText())
+        }
+    }
+
+    @Test fun validBackupCanReplaceCorruptLocalPrefsAfterConfirmation() {
+        val srcFiles = tmp.newFolder("recovery-src-files")
+        val srcPrefs = tmp.newFolder("recovery-src-prefs")
+        srcPrefs.write("feature_flags.xml", """<map><boolean name="keep_screen_on" value="true" /></map>""")
+        val zip = exportBytes(srcFiles, srcPrefs)
+        val dstFiles = tmp.newFolder("recovery-dst-files")
+        val dstPrefs = tmp.newFolder("recovery-dst-prefs")
+        val brokenXml = "<map><boolean"
+        val pref = dstPrefs.write("feature_flags.xml", brokenXml)
+        val dst = engine(dstFiles, dstPrefs, importCipher)
+
+        val confirmation = assertThrows(BackupReplaceRequiredException::class.java) {
+            dst.import(ByteArrayInputStream(zip), replace = false)
+        }
+        assertEquals(BackupImportMode.OVERWRITE_MATCHING, confirmation.mode)
+        assertEquals(brokenXml, pref.readText())
+        assertEquals(setOf("feature_flags.xml"), dstPrefs.list().orEmpty().toSet())
+        assertTrue(dstFiles.listFiles().isNullOrEmpty())
+
+        val manifest = dst.import(ByteArrayInputStream(zip), confirmation.mode)
+        assertEquals(48L, manifest.appVersionCode)
         assertEquals(readZip(zip).getValue("shared_prefs/feature_flags.xml").toString(Charsets.UTF_8), pref.readText())
+    }
+
+    @Test fun malformedBackupPrefsAreRejectedEvenWithCorruptLocalPrefs() {
+        val srcFiles = tmp.newFolder("invalid-prefs-src-files")
+        val srcPrefs = tmp.newFolder("invalid-prefs-src-prefs")
+        srcPrefs.write("feature_flags.xml", """<map><boolean name="keep_screen_on" value="true" /></map>""")
+        val entries = readZip(exportBytes(srcFiles, srcPrefs)).toMutableMap()
+        entries["shared_prefs/feature_flags.xml"] = "<map><string>".toByteArray()
+        val zip = writeZip(entries)
+        val dstFiles = tmp.newFolder("invalid-prefs-dst-files")
+        val dstPrefs = tmp.newFolder("invalid-prefs-dst-prefs")
+        val brokenXml = "<map><boolean"
+        val pref = dstPrefs.write("feature_flags.xml", brokenXml)
+        val dst = engine(dstFiles, dstPrefs, importCipher)
+
+        for (mode in BackupImportMode.entries) {
+            val error = assertThrows(BackupException::class.java) {
+                dst.import(ByteArrayInputStream(zip), mode)
+            }
+            assertFalse(error is BackupReplaceRequiredException)
+            assertTrue(error.message.orEmpty().contains("not valid XML"))
+            assertEquals(brokenXml, pref.readText())
+        }
     }
 
     @Test fun prefsOnlyImportAddsValuesWithoutReplacingLocalPreferences() {

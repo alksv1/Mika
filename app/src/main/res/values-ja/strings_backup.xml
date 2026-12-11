@@ -18,6 +18,9 @@
     <string name="backup_import_confirm_title">現在のデータを置き換えますか？</string>
     <string name="backup_import_confirm_body">インポートすると、この端末の現在のデータがバックアップの内容に置き換えられます。</string>
     <string name="backup_replace">すべて置き換え</string>
+    <string name="backup_overwrite_confirm_title">一致する設定を上書きしますか？</string>
+    <string name="backup_overwrite_confirm_body">インポートすると、バックアップにも含まれる端末上のファイルが置き換わります。設定ファイルはファイル全体が置き換わり、バックアップでアプリの言語が指定されていれば、その言語も適用されます。</string>
+    <string name="backup_overwrite">インポートして上書き</string>
     <string name="backup_imported_title">バックアップを復元しました</string>
     <string name="backup_imported_body">%1$d ファイルを復元しました。</string>
     <string name="backup_after_import_body">復元データを使うには Mika を閉じて開き直してください。その後ワイヤレスデバッグを再ペアリングし、Android 設定でアクセシビリティサービスを再度有効化し、バックアップ ZIP を削除してください。</string>

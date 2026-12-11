@@ -18,6 +18,9 @@
     <string name="backup_import_confirm_title">هل تريد استبدال البيانات الحالية؟</string>
     <string name="backup_import_confirm_body">سيؤدي الاستيراد إلى استبدال البيانات الحالية على هذا الجهاز بمحتويات النسخة الاحتياطية.</string>
     <string name="backup_replace">استبدال الكل</string>
+    <string name="backup_overwrite_confirm_title">هل تريد استبدال ملفات التفضيلات المطابقة؟</string>
+    <string name="backup_overwrite_confirm_body">يستبدل الاستيراد الملفات المحلية الموجودة أيضًا في النسخة الاحتياطية، بما في ذلك ملفات التفضيلات بالكامل. ويطبّق أيضًا لغة التطبيق إذا كانت محددة في النسخة الاحتياطية.</string>
+    <string name="backup_overwrite">استيراد واستبدال</string>
     <string name="backup_imported_title">تمت استعادة النسخة الاحتياطية</string>
     <string name="backup_imported_body">تمت استعادة %1$d ملف.</string>
     <string name="backup_after_import_body">أغلق Mika ثم افتحه مرة أخرى لاستخدام البيانات المستعادة. بعد ذلك، أعد إقران التصحيح اللاسلكي، وأعد تشغيل خدمة الوصول في إعدادات Android، واحذف ملف ZIP للنسخة الاحتياطية.</string>

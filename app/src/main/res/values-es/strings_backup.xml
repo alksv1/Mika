@@ -18,6 +18,9 @@
     <string name="backup_import_confirm_title">¿Reemplazar los datos actuales?</string>
     <string name="backup_import_confirm_body">La importación sustituirá los datos actuales de este dispositivo por el contenido de la copia de seguridad.</string>
     <string name="backup_replace">Reemplazar todo</string>
+    <string name="backup_overwrite_confirm_title">¿Sobrescribir las preferencias coincidentes?</string>
+    <string name="backup_overwrite_confirm_body">La importación reemplaza los archivos locales que también están en la copia de seguridad, incluidos los archivos de preferencias completos. También aplica el idioma de la aplicación si la copia de seguridad lo especifica.</string>
+    <string name="backup_overwrite">Importar y sobrescribir</string>
     <string name="backup_imported_title">Copia de seguridad restaurada</string>
     <string name="backup_imported_body">Se restauraron %1$d archivos.</string>
     <string name="backup_after_import_body">Cierra Mika y ábrelo de nuevo para usar los datos restaurados. Luego vuelve a emparejar la depuración inalámbrica, reactiva el servicio de accesibilidad en los ajustes de Android y elimina el archivo ZIP de copia de seguridad.</string>

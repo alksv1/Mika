@@ -5,6 +5,8 @@ import org.w3c.dom.Element
 import org.w3c.dom.Node
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
 import java.util.Base64
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.transform.OutputKeys
@@ -121,9 +123,20 @@ object BackupPrefs {
         Base64.getEncoder().encodeToString(cipherFor(alias).encrypt(value.toByteArray(Charsets.UTF_8)))
     }
 
+    internal fun validateXml(xml: ByteArray) {
+        readMap(xml)
+    }
+
     /** Restore installs whole files, so even a key omitted from the incoming map can be lost. */
-    internal fun wouldOverwrite(localXml: ByteArray, incomingXml: ByteArray, reencryptedKeys: Set<String>): Boolean {
-        val local = readValues(localXml)
+    internal fun wouldOverwrite(localFile: File, incomingXml: ByteArray, reencryptedKeys: Set<String>): Boolean {
+        // An unreadable or malformed local file can still be recovered after confirmation.
+        val local = try {
+            readValues(localFile.readBytes())
+        } catch (_: IOException) {
+            return true
+        } catch (_: BackupException) {
+            return true
+        }
         if (local.isEmpty()) return false
         val incoming = readValues(incomingXml)
         // The ZIP holds plaintext for these keys while the local file holds install-specific ciphertext.
