@@ -141,7 +141,11 @@ fun TriggerDefinition.toCopyPlanDraft(nowMs: Long): PlanDraft {
     val firstAt = when {
         draft.repeat == PlanRepeat.Daily || draft.repeat == PlanRepeat.Weekly -> draft.firstAt
         nextAtMs > nowMs -> copyFirstAt(nextAtMs, draft.zone)
-        intervalMs != null -> copyFirstAt(upcoming(this, nowMs + 1, 1).single(), draft.zone)
+        intervalMs != null -> {
+            // 首次时间沿原排期递进，执行窗口只在计算实际执行时间时生效。
+            val schedule = copy(executionWindowZone = null, executionWindows = emptyList())
+            copyFirstAt(upcoming(schedule, nowMs + 1, 1).single(), draft.zone)
+        }
         else -> newPlanDraft(nowMs, ZoneId.of(draft.zone)).firstAt
     }
     return draft.copy(firstAt = firstAt, enabled = false)

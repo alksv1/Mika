@@ -95,6 +95,28 @@ class PlanEditorTest {
         assertFalse(draft.firstAt.contains('T'))
     }
 
+    @Test fun copyingAnExpiredIntervalWithAnExecutionWindowKeepsItsCadence() {
+        val original = editedTrigger(draft().copy(
+            repeat = PlanRepeat.Interval,
+            firstAt = "2026-11-06 08:30",
+            intervalMinutes = "60",
+            executionWindow = PlanExecutionWindow.Custom,
+            windowStart = "08:00",
+            windowEnd = "18:00",
+            enabled = false,
+        ), null, "plan", "thread", now)
+        val copiedAt = now + 40 * 60_000L
+        val draft = original.toCopyPlanDraft(copiedAt)
+        val copy = editedTrigger(draft, null, "copy", original.threadId, copiedAt)
+
+        assertEquals("2026-11-06 09:30", draft.firstAt)
+        assertEquals(original.nextAtMs + 60 * 60_000L, copy.nextAtMs)
+        assertEquals(original.intervalMs, copy.intervalMs)
+        assertEquals(original.executionWindows, copy.executionWindows)
+        assertEquals(original.executionWindowZone, copy.executionWindowZone)
+        assertFalse(copy.enabled)
+    }
+
     @Test fun createsOneShotWithIndependentIdentityAndMatchingPreview() {
         val input = draft().copy(firstAt = "2026-11-07 08:30")
         val plan = editedTrigger(input, null, "new-plan", "new-thread", now)
