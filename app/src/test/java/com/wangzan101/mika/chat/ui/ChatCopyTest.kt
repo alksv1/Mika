@@ -176,6 +176,28 @@ class ChatCopyTest {
         assertEquals(setOf("c"), drawerSelectableIds(sections, archived, archivedView = true))
     }
 
+    @Test fun searchSelectionUsesOnlyHitsAndOffersTheMatchingArchiveAction() {
+        val current = CurrentConversation("recent-1", false, "当前对话", "")
+        val recent = (1..51).map { ConversationSummary("recent-$it", "历史 $it", 100L - it) }
+        val archived = ConversationSummary("archived", "旧归档", 1L, archivedAt = 2L)
+        val sections = drawerSections(recent + archived, current, emptyList(), { null }, now = 100L)
+        val archivedRow = drawerEntry(archived, current.id, running = false, time = "")
+        val oldest = drawerEntry(recent.last(), current.id, running = false, time = "")
+        val results = DrawerSearch(listOf(archivedRow, oldest), searching = false)
+
+        val normalIds = drawerSelectableIds(sections, listOf(archivedRow), archivedView = false)
+        assertTrue(current.id in normalIds)
+        assertFalse(archived.id in normalIds)
+        assertFalse(recent.last().id in normalIds)
+        assertEquals(setOf(archived.id), drawerSelectableIds(sections, listOf(archivedRow), archivedView = true))
+        val searchIds = drawerSelectableIds(sections, listOf(archivedRow), archivedView = false, search = results)
+        assertEquals(setOf(archived.id, recent.last().id), searchIds)
+        assertEquals(true, results.selectedArchiveState(setOf(archived.id), SearchArchiveFilter.All))
+        assertEquals(false, results.selectedArchiveState(setOf(recent.last().id), SearchArchiveFilter.All))
+        assertNull(results.selectedArchiveState(searchIds, SearchArchiveFilter.All))
+        assertTrue(drawerSelectableIds(sections, listOf(archivedRow), false, results.copy(hits = emptyList())).isEmpty())
+    }
+
     /** 搜索筛选:全部含归档,未归档/已归档各取一边;删掉的不搜。 */
     @Test fun drawerSearchCandidatesFilterByArchiveState() {
         val all = listOf(

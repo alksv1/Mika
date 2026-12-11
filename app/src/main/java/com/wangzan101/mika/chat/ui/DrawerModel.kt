@@ -72,14 +72,26 @@ data class DrawerSections(
     val projects: List<DrawerProjectGroup> = emptyList(),
 )
 
-/** 多选能勾的对话:普通侧栏是此刻列出来的;归档视图里是收起来的那些。没有编号的行勾不了。 */
+/** 多选范围跟随列表：搜索命中、独立归档列表，或普通侧栏。没有编号的行勾不了。 */
 fun drawerSelectableIds(
     sections: DrawerSections,
     archived: List<DrawerConversation>,
     archivedView: Boolean,
-): Set<String> =
-    if (archivedView) archived.mapNotNull { it.id }.toSet()
-    else (sections.running + sections.pinned + sections.recent + sections.projects.flatMap { it.rows }).mapNotNull { it.id }.toSet()
+    search: DrawerSearch? = null,
+): Set<String> {
+    val rows = when {
+        archivedView -> archived
+        search != null -> search.hits
+        else -> sections.running + sections.pinned + sections.recent + sections.projects.flatMap { it.rows }
+    }
+    return rows.mapNotNull { it.id }.toSet()
+}
+
+/** 混选已归档和未归档的命中时，只提供适用于全部选中项的删除操作。 */
+internal fun DrawerSearch.selectedArchiveState(selected: Set<String>, filter: SearchArchiveFilter): Boolean? {
+    val states = hits.filter { it.id in selected }.map { it.archived }.toSet()
+    return if (states.isEmpty()) filter == SearchArchiveFilter.Archived else states.singleOrNull()
+}
 
 internal const val DRAWER_END_KEY = "end"
 

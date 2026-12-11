@@ -12,17 +12,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -237,5 +241,85 @@ class ChatDrawerScrollTest {
         compose.waitForIdle()
         compose.onNodeWithTag("drawer-archive").assertIsDisplayed()
         compose.onNode(hasTestTag("conversation-row") and hasText("历史对话 01")).assertDoesNotExist()
+    }
+
+    @Test
+    fun searchMultiSelectKeepsHitsAndAppliesActionsToCheckedConversations() {
+        val summaries = seedConversations(activeCount = 51, archivedCount = 2)
+        val vm = ChatViewModel(
+            scope, MutableStateFlow(TaskState.Idle), MutableStateFlow(Takeover.Stage.None), actions, store,
+            io = Dispatchers.Main.immediate,
+        )
+        compose.runOnUiThread { vm.openConversation("c-01") }
+        compose.waitUntil(5_000) { vm.ui.value.conversationId == "c-01" }
+        compose.setContent {
+            MikaTheme {
+                ChatWithDrawer(
+                    vm, Prerequisites.Check(emptyList()), reduceMotion = true,
+                    conversations = {
+                        val stored = store.list(includeArchived = true).associateBy { it.id }
+                        summaries.mapNotNull { summary -> stored[summary.id]?.copy(updatedAt = summary.updatedAt) }
+                    },
+                    conversationChanges = store.changes, conversationTitle = store::title,
+                    search = store.search, onSettings = {}, reopen = true,
+                ) {}
+            }
+        }
+
+        fun row(title: String) = compose.onNode(hasTestTag("conversation-row") and hasText(title))
+        fun select(title: String) {
+            compose.waitUntil(5_000) {
+                compose.onAllNodes(hasTestTag("conversation-row") and hasText(title)).fetchSemanticsNodes().isNotEmpty()
+            }
+            row(title).performTouchInput { longClick() }
+            compose.onNodeWithTag("drawer-menu-select").performClick()
+        }
+        fun assertCount(count: Int) {
+            compose.onNode(hasText("已选 $count 条") and hasAnyAncestor(hasTestTag("drawer-select-bar"))).assertIsDisplayed()
+        }
+        fun archived(id: String) = store.list(includeArchived = true).single { it.id == id }.archivedAt != null
+
+        select("历史对话 02")
+        assertCount(1)
+        compose.onNodeWithTag("drawer-archive-selected").assertIsEnabled()
+        compose.onNodeWithTag("drawer-select-cancel").performClick()
+
+        drawerList().performScrollToNode(hasTestTag("drawer-archive"))
+        compose.onNodeWithTag("drawer-archive").performClick()
+        select("归档对话 01")
+        assertCount(1)
+        compose.onNodeWithTag("drawer-unarchive-selected").assertIsEnabled()
+        compose.onNodeWithTag("drawer-select-cancel").performClick()
+        compose.onNodeWithTag("drawer-archive-back").performClick()
+
+        compose.onNodeWithTag("drawer-search").performClick().performTextInput("归档对话")
+        compose.onNodeWithTag("drawer-search-filter-archived").performClick()
+        select("归档对话 01")
+        row("归档对话 01").assertIsDisplayed().assertIsOn()
+        assertCount(1)
+        compose.onNodeWithTag("drawer-select-all").performClick()
+        assertCount(2)
+        row("归档对话 02").performClick()
+        assertCount(1)
+        compose.onNodeWithTag("drawer-select-cancel").performClick()
+        compose.onNodeWithTag("drawer-search-filter-archived").assertIsDisplayed()
+        row("归档对话 01").assertIsDisplayed()
+
+        select("归档对话 01")
+        compose.onNodeWithTag("drawer-unarchive-selected").performClick()
+        compose.waitUntil(5_000) { !archived("a-01") }
+        assertEquals(true, archived("a-02"))
+        assertEquals("c-01", vm.ui.value.conversationId)
+
+        compose.onNodeWithTag("drawer-search-clear").performClick()
+        compose.onNodeWithTag("drawer-search").performClick().performTextInput("历史对话 51")
+        compose.onNodeWithTag("drawer-search-filter-active").performClick()
+        select("历史对话 51")
+        row("历史对话 51").assertIsDisplayed().assertIsOn()
+        assertCount(1)
+        compose.onNodeWithTag("drawer-archive-selected").performClick()
+        compose.waitUntil(5_000) { archived("c-51") }
+        assertEquals(false, archived("c-01"))
+        assertEquals("c-01", vm.ui.value.conversationId)
     }
 }
