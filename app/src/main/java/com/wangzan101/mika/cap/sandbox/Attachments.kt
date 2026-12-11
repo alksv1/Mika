@@ -82,28 +82,23 @@ object Attachments {
     /**
      * 复制到 [workspace] 下的 inbox/,名字没有扩展名时按类型补上(见 [withExtension]);每个文件 ≤ [AttachmentLimits.maxFileBytes](超过的删掉、记进 rejected)。
      * 每个文件开始前(复制中每 16 MB 也)看一次空间:手机可用空间低于 500 MB、或工作区超过 [AttachmentLimits.workspaceMaxBytes] 就不收。
-     * 经 [gate] 在 inbox/ 里新建(不覆盖、按句柄核实):inbox 被沙箱里的命令换成链接也写不出去;失败时只删自己建的那个文件。
+     * 经 [gate] 在 inbox/ 里新建(不覆盖、按句柄核实);有任何文件被拒时，按句柄清理本批新建的副本。
      */
     suspend fun importInto(
         context: Context, uris: List<Uri>, workspace: File, gate: WorkspaceFileGate, tree: SandboxTree,
         freeBytes: () -> Long = { workspace.usableSpace }, workspaceBytes: () -> Long = { 0L },
         limits: AttachmentLimits = AttachmentLimits.DEFAULT,
     ): ImportResult = tree.shared { withContext(Dispatchers.IO) { // 写进 files/sandbox/:和重置互斥
-        val added = mutableListOf<Pair<String, Long>>()
-        val failures = mutableListOf<AttachmentFailure>()
-        for (uri in uris) {
-            currentCoroutineContext().ensureActive()
+        val sources = uris.asSequence().map { uri ->
             val display = displayName(context, uri) ?: uri.lastPathSegment ?: "attachment"
             val base = withExtension(safeName(display), typeExtension(context, uri))
-            val result = importOne(workspace, gate, base, freeBytes, workspaceBytes, {
+            base to {
                 context.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open attachment")
-            }, logFailure = { e ->
-                Log.w(TAG, "Attachment import failed for \"$base\" (${e.javaClass.simpleName}: ${e.message})")
-            }, limits = limits)
-            added += result.added
-            failures += result.failures
+            }
         }
-        ImportResult(added, failures.map { it.name }, failures)
+        importBatch(workspace, gate, sources, freeBytes, workspaceBytes, limits, logFailure = { base, e ->
+            Log.w(TAG, "Attachment import failed for \"$base\" (${e.javaClass.simpleName}: ${e.message})")
+        })
     } }
 
     private fun roomFailure(freeBytes: () -> Long, workspaceBytes: () -> Long, limits: AttachmentLimits): AttachmentFailureReason? = when {
@@ -117,32 +112,48 @@ object Attachments {
         freeBytes: () -> Long, workspaceBytes: () -> Long, open: () -> InputStream,
         onCopied: (Pair<String, Long>) -> Unit = {},
         logFailure: (Exception) -> Unit = {}, limits: AttachmentLimits = AttachmentLimits.DEFAULT,
+    ): ImportResult = importBatch(
+        workspace, gate, sequenceOf(base to open), freeBytes, workspaceBytes, limits,
+        onCopied = onCopied, logFailure = { _, error -> logFailure(error) },
+    )
+
+    internal suspend fun importBatch(
+        workspace: File, gate: WorkspaceFileGate, sources: Sequence<Pair<String, () -> InputStream>>,
+        freeBytes: () -> Long, workspaceBytes: () -> Long, limits: AttachmentLimits,
+        onCopied: (Pair<String, Long>) -> Unit = {},
+        logFailure: (String, Exception) -> Unit = { _, _ -> },
     ): ImportResult {
-        fun failure(e: Exception): ImportResult {
-            logFailure(e)
-            val reason = (e as? AttachmentLimitException)?.reason ?: AttachmentFailureReason.IO_ERROR
-            return ImportResult(emptyList(), listOf(base), listOf(AttachmentFailure(base, reason)))
-        }
-        val copied = try {
-            roomFailure(freeBytes, workspaceBytes, limits)?.let { throw AttachmentLimitException(it) }
-            copyOne(workspace, gate, base, { roomFailure(freeBytes, workspaceBytes, limits) }, open, limits.maxFileBytes)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            return failure(e)
-        }
-        return copied.use { file ->
-            try {
+        val created = mutableListOf<GatedFile>()
+        var keep = false
+        try {
+            val added = mutableListOf<Pair<String, Long>>()
+            val failures = mutableListOf<AttachmentFailure>()
+            for ((base, open) in sources) {
                 currentCoroutineContext().ensureActive()
-                val entry = try { file.entry() } catch (e: Exception) {
-                    file.delete()
-                    return@use failure(e)
+                try {
+                    val room = { roomFailure(freeBytes, workspaceBytes, limits) }
+                    room()?.let { throw AttachmentLimitException(it) }
+                    val file = copyOne(workspace, gate, base, room, open, limits.maxFileBytes)
+                    created += file
+                    added += file.entry()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logFailure(base, e)
+                    val reason = (e as? AttachmentLimitException)?.reason ?: AttachmentFailureReason.IO_ERROR
+                    failures += AttachmentFailure(base, reason)
                 }
-                onCopied(entry)
-                ImportResult(listOf(entry), emptyList())
-            } catch (e: Throwable) {
-                file.delete()
-                throw e
+            }
+            if (failures.isNotEmpty()) return ImportResult(emptyList(), failures.map { it.name }, failures)
+            currentCoroutineContext().ensureActive()
+            added.forEach(onCopied)
+            keep = true
+            return ImportResult(added, emptyList())
+        } finally {
+            try {
+                if (!keep) created.forEach { it.delete() }
+            } finally {
+                created.forEach { it.close() }
             }
         }
     }

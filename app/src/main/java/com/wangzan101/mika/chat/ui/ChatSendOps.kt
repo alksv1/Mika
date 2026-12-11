@@ -4,7 +4,6 @@ import com.wangzan101.mika.chat.RetryAttachmentStatus
 import com.wangzan101.mika.chat.CurrentChat
 import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.cap.sandbox.ImportResult
-import com.wangzan101.mika.cap.sandbox.AttachmentFailure
 import com.wangzan101.mika.core.agent.QuoteMessage
 import com.wangzan101.mika.settings.Prerequisites
 import com.wangzan101.mika.settings.Problem
@@ -231,22 +230,18 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
                 } else if (checks.size != workspaceItems.size || checks.any { it.status != RetryAttachmentStatus.COPIED || it.sizeBytes == null }) {
                     ImportResult(emptyList(), workspaceItems.map { it.name })
                 } else {
-                    var checked = 0
-                    val added = mutableListOf<Pair<String, Long>>()
-                    val rejected = mutableListOf<String>()
-                    val failures = mutableListOf<AttachmentFailure>()
-                    for (item in items) {
-                        if (item.workspacePath != null) {
-                            val result = checks[checked++]
-                            added += result.path to result.sizeBytes!!
-                        } else {
-                            val result = importAttachments(id, listOf(item.uri))
-                            added += result.added
-                            rejected += result.rejected
-                            failures += result.failures
-                        }
+                    val uris = items.filter { it.workspacePath == null }.map { it.uri }
+                    val imported = if (uris.isEmpty()) ImportResult(emptyList(), emptyList()) else importAttachments(id, uris)
+                    if (imported.rejected.isNotEmpty()) {
+                        imported
+                    } else {
+                        val checked = checks.iterator()
+                        val added = imported.added.iterator()
+                        imported.copy(added = items.map { item ->
+                            if (item.workspacePath == null) added.next()
+                            else checked.next().let { it.path to it.sizeBytes!! }
+                        })
                     }
-                    ImportResult(added, rejected, failures)
                 }
             } catch (e: CancellationException) {
                 throw e

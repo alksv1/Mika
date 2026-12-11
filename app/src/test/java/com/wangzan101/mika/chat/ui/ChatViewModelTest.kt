@@ -3,7 +3,12 @@ package com.wangzan101.mika.chat.ui
 import com.wangzan101.mika.i18n.ChineseTexts
 import com.wangzan101.mika.task.TaskGate
 
+import com.wangzan101.mika.cap.sandbox.AttachmentFailure
+import com.wangzan101.mika.cap.sandbox.AttachmentFailureReason
+import com.wangzan101.mika.cap.sandbox.AttachmentLimits
+import com.wangzan101.mika.cap.sandbox.Attachments
 import com.wangzan101.mika.cap.sandbox.ImportResult
+import com.wangzan101.mika.cap.sandbox.JVM_GATE
 import com.wangzan101.mika.chat.BranchCopyResult
 import com.wangzan101.mika.chat.BranchOrigin
 import com.wangzan101.mika.chat.BranchWorkspace
@@ -40,6 +45,7 @@ import com.wangzan101.mika.task.QueuedSource
 import com.wangzan101.mika.chat.ui.PipPhysics.Corner
 import com.wangzan101.mika.core.agent.AttachedPage
 import com.wangzan101.mika.core.screen.user.UserScreenMessage
+import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -1979,18 +1985,36 @@ class ChatViewModelTest {
     @Test fun partialAttachmentFailureKeepsDraftUntilFailedFileIsRemoved() = runTest {
         val sandbox = MutableStateFlow(false)
         val imported = mutableListOf<Pair<String, List<String>>>()
+        val workspace = tmp.newFolder()
+        val inbox = File(workspace, "inbox").apply { mkdir() }
+        val existing = File(inbox, "报表.csv").apply { writeText("原文件") }
+        val otherInbox = tmp.newFolder("other", "inbox")
+        val otherFile = File(otherInbox, "报表 (2).csv").apply { writeText("另一个会话") }
+        val data = mapOf(
+            "content://x/1" to ("报表.csv" to "new".toByteArray()),
+            "content://x/2" to ("big.iso" to ByteArray(9)),
+            "content://x/3" to ("extra.txt" to ByteArray(1)),
+        )
+        val limits = AttachmentLimits(maxFileBytes = 8)
         val vm = ChatViewModel(
             backgroundScope, state, stage, actions, ConversationStore(tmp.newFolder()),
             sandboxReady = sandbox,
             importAttachments = { id, uris ->
                 imported += id to uris
-                ImportResult(
-                    listOf("/workspace/inbox/报表 (1).csv" to 2048L),
-                    if (uris.size > 1) listOf("big.iso") else emptyList(),
-                    if (uris.size > 1) listOf(com.wangzan101.mika.cap.sandbox.AttachmentFailure("big.iso", com.wangzan101.mika.cap.sandbox.AttachmentFailureReason.TOO_LARGE)) else emptyList(),
+                Attachments.importBatch(
+                    workspace, JVM_GATE, uris.asSequence().map { uri ->
+                        val (name, bytes) = data.getValue(uri)
+                        name to { bytes.inputStream() }
+                    },
+                    freeBytes = { Attachments.MIN_FREE }, workspaceBytes = { 0 }, limits = limits,
                 )
             },
-            describeAttachments = { uris -> uris.map { PendingAttachment(it, if (it.endsWith("1")) "报表.csv" else "big.iso", 10L) } }, shownTask = shown, activeConversations = active,
+            describeAttachments = { uris ->
+                uris.map { uri ->
+                    val (name, bytes) = data.getValue(uri)
+                    PendingAttachment(uri, name, bytes.size.toLong())
+                }
+            }, shownTask = shown, activeConversations = active,
         ).also { runCurrent() }
         // 沙箱没就绪:没有附件按钮,也不收
         assertFalse(vm.ui.value.attachEnabled)
@@ -2002,37 +2026,80 @@ class ChatViewModelTest {
         runCurrent()
         assertTrue(vm.ui.value.attachEnabled)
         // 选好时只挂在输入框上方,不复制
-        vm.attach(listOf("content://x/1", "content://x/2"))
+        val selection = listOf("content://x/1", "content://x/2")
+        vm.attach(selection)
         runCurrent()
-        assertEquals(listOf("content://x/1", "content://x/2"), vm.ui.value.attachments.map { it.uri })
+        assertEquals(selection, vm.ui.value.attachments.map { it.uri })
         assertTrue(imported.isEmpty())
 
-        // 部分失败时不启动,文字和整批附件保留,供用户选择如何继续。
+        // 首次发送和重试都保留草稿及失败原因，同时清理本轮新建的副本。
         vm.input("汇总一下")
-        assertTrue(vm.send(vm.ui.value.input, ok))
-        runCurrent()
         val id = vm.ui.value.conversationId!!
-        assertEquals(listOf(id to listOf("content://x/1", "content://x/2")), imported)
-        assertTrue(calls.isEmpty())
-        assertEquals("汇总一下", vm.ui.value.input)
-        assertEquals(listOf("content://x/1", "content://x/2"), vm.ui.value.attachments.map { it.uri })
-        assertEquals(listOf("big.iso"), vm.ui.value.rejectedAttachments.map { it.name })
-        assertEquals(com.wangzan101.mika.cap.sandbox.AttachmentFailureReason.TOO_LARGE, vm.ui.value.rejectedAttachments.single().reason)
-        assertFalse(vm.ui.value.importing)
+        repeat(2) { attempt ->
+            assertTrue(vm.send(vm.ui.value.input, ok))
+            runCurrent()
+            assertEquals(List(attempt + 1) { id to selection }, imported)
+            assertTrue(calls.isEmpty())
+            assertEquals("汇总一下", vm.ui.value.input)
+            assertEquals(selection, vm.ui.value.attachments.map { it.uri })
+            assertEquals(listOf(AttachmentFailure("big.iso", AttachmentFailureReason.TOO_LARGE)), vm.ui.value.rejectedAttachments)
+            assertFalse(vm.ui.value.importing)
+            assertEquals(setOf(existing.name), inbox.list()!!.toSet())
+        }
 
         // 用户明确移除失败项后,发送剩余附件。
         vm.removeAttachment("content://x/2")
         assertTrue(vm.send(vm.ui.value.input, ok))
         runCurrent()
         assertEquals(id to listOf("content://x/1"), imported.last())
-        assertEquals(listOf("start:汇总一下\n附件:/workspace/inbox/报表 (1).csv(2 KB)"), calls)
+        val sent = File(inbox, "报表 (2).csv")
+        assertEquals(listOf("start:汇总一下\n附件:/workspace/inbox/${sent.name}(3 B)"), calls)
+        assertEquals(setOf(existing.name, sent.name), inbox.list()!!.toSet())
+        assertEquals("new", sent.readText())
+        assertEquals("原文件", existing.readText())
+        assertEquals(setOf(otherFile.name), otherInbox.list()!!.toSet())
+        assertEquals("另一个会话", otherFile.readText())
         assertTrue(vm.ui.value.attachments.isEmpty())
         assertTrue(vm.ui.value.input.isEmpty())
+        assertTrue(vm.ui.value.rejectedAttachments.isEmpty())
         // 这条会话自己在跑任务时不收附件(附件只随新任务直接开)
         emit(TaskState.Running(1, "在做"))
         vm.attach(listOf("content://x/3"))
         runCurrent()
         assertTrue(vm.ui.value.attachments.isEmpty())
+    }
+
+    @Test fun pickedFilesMixedWithWorkspaceAttachmentsImportTogetherAndKeepTheirOrder() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        val id = store.newConversation()
+        val existing = "/workspace/inbox/existing.txt"
+        val uris = listOf("content://files/a.txt", "content://files/b.txt")
+        val imports = mutableListOf<List<String>>()
+        val workspace = object : BranchWorkspace {
+            override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long) = BranchCopyResult(0)
+            override suspend fun checkInboxAttachments(targetId: String, paths: List<String>) =
+                paths.map { RetryAttachmentResult(it, RetryAttachmentStatus.COPIED, 2) }
+        }
+        val vm = ChatViewModel(
+            backgroundScope, state, stage, actions, store, branchWorkspace = workspace,
+            sandboxReady = MutableStateFlow(true),
+            importAttachments = { _, selected ->
+                imports += selected
+                ImportResult(selected.map { "/workspace/inbox/${it.substringAfterLast('/')}" to 1L }, emptyList())
+            }, shownTask = shown, activeConversations = active,
+        ).also { runCurrent() }
+        vm.openConversation(id)
+        vm.attach(uris.take(1))
+        runCurrent()
+        vm.toggleAttachment(PendingAttachment("workspace:$id:$existing", "existing.txt", 2,
+            workspaceConversationId = id, workspacePath = existing))
+        vm.attach(uris.drop(1))
+        runCurrent()
+
+        assertTrue(vm.send("汇总一下", ok))
+        runCurrent()
+        assertEquals(listOf(uris), imports)
+        assertEquals(listOf("start:汇总一下\n附件:/workspace/inbox/a.txt(1 B)\n附件:$existing(2 B)\n附件:/workspace/inbox/b.txt(1 B)"), calls)
     }
 
     @Test fun attachmentsAloneCanBeSent() = runTest {
