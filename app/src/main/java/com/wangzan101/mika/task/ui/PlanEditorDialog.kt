@@ -452,6 +452,10 @@ fun PlanEditorDialog(
                         }
 
                         if (!draft.reminder) {
+                            val onConditionChange: (Boolean) -> Unit = { on ->
+                                conditionExpanded = on
+                                if (!on) draft = draft.copy(condition = "", cooldownMinutes = "")
+                            }
                             GroupLabel(tr(R.string.plans_smart_condition))
                             GroupCard {
                                 ListRow(
@@ -459,14 +463,11 @@ fun PlanEditorDialog(
                                     title = tr(R.string.plans_smart_condition),
                                     subtitle = tr(R.string.plans_smart_condition_sub),
                                     first = true,
-                                    onClick = { conditionExpanded = !conditionExpanded },
+                                    onClick = { onConditionChange(!conditionExpanded) },
                                 ) {
                                     MikaSwitch(
                                         checked = conditionExpanded,
-                                        onCheckedChange = { on ->
-                                            conditionExpanded = on
-                                            if (!on) draft = draft.copy(condition = "", cooldownMinutes = "")
-                                        },
+                                        onCheckedChange = onConditionChange,
                                         modifier = Modifier.testTag("plan-editor-condition-toggle"),
                                     )
                                 }
