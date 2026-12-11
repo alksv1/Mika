@@ -16,7 +16,7 @@
     <string name="backup_from_newer_app">Эта резервная копия создана в более новой версии Mika. Сначала обновите Mika, затем импортируйте её.</string>
     <string name="backup_import_too_large">Эта резервная копия больше предела в %1$d МБ, поэтому её нельзя импортировать.</string>
     <string name="backup_import_confirm_title">Заменить текущие данные?</string>
-    <string name="backup_import_confirm_body">На этом телефоне уже есть чаты и провайдеры. Импорт заменит их.</string>
+    <string name="backup_import_confirm_body">При импорте текущие данные на этом устройстве будут заменены содержимым резервной копии.</string>
     <string name="backup_replace">Заменить всё</string>
     <string name="backup_imported_title">Резервная копия восстановлена</string>
     <string name="backup_imported_body">Восстановлено файлов: %1$d.</string>

@@ -16,7 +16,7 @@
     <string name="backup_from_newer_app">このバックアップは新しいバージョンの Mika で作成されています。先に Mika を更新してからインポートしてください。</string>
     <string name="backup_import_too_large">このバックアップは %1$d MB の上限を超えているため、インポートできません。</string>
     <string name="backup_import_confirm_title">現在のデータを置き換えますか？</string>
-    <string name="backup_import_confirm_body">この端末にはすでにチャットとプロバイダーがあります。インポートすると置き換えられます。</string>
+    <string name="backup_import_confirm_body">インポートすると、この端末の現在のデータがバックアップの内容に置き換えられます。</string>
     <string name="backup_replace">すべて置き換え</string>
     <string name="backup_imported_title">バックアップを復元しました</string>
     <string name="backup_imported_body">%1$d ファイルを復元しました。</string>

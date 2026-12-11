@@ -16,7 +16,7 @@
     <string name="backup_from_newer_app">Cadangan ini berasal dari versi Mika yang lebih baru. Perbarui Mika terlebih dahulu sebelum mengimpor.</string>
     <string name="backup_import_too_large">Cadangan ini melebihi batas %1$d MB sehingga tidak dapat diimpor.</string>
     <string name="backup_import_confirm_title">Ganti data saat ini?</string>
-    <string name="backup_import_confirm_body">Ponsel ini sudah memiliki chat dan penyedia. Mengimpor akan menggantikannya.</string>
+    <string name="backup_import_confirm_body">Impor akan mengganti data saat ini di perangkat ini dengan isi cadangan.</string>
     <string name="backup_replace">Ganti semua</string>
     <string name="backup_imported_title">Cadangan dipulihkan</string>
     <string name="backup_imported_body">%1$d file dipulihkan.</string>

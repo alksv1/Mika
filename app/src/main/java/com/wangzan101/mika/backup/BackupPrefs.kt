@@ -121,26 +121,38 @@ object BackupPrefs {
         Base64.getEncoder().encodeToString(cipherFor(alias).encrypt(value.toByteArray(Charsets.UTF_8)))
     }
 
+    /** Restore installs whole files, so even a key omitted from the incoming map can be lost. */
+    internal fun wouldOverwrite(localXml: ByteArray, incomingXml: ByteArray, reencryptedKeys: Set<String>): Boolean {
+        val local = readValues(localXml)
+        if (local.isEmpty()) return false
+        val incoming = readValues(incomingXml)
+        // The ZIP holds plaintext for these keys while the local file holds install-specific ciphertext.
+        return local.any { (key, value) -> key in reencryptedKeys || incoming[key] != value }
+    }
+
+    private fun readValues(xml: ByteArray): Map<String, Pair<String, Any>> = buildMap {
+        val children = readMap(xml).childNodes
+        for (i in 0 until children.length) {
+            val element = children.item(i) as? Element ?: continue
+            val value = when (element.tagName) {
+                "string" -> element.textContent
+                "set" -> {
+                    val items = element.getElementsByTagName("string")
+                    (0 until items.length).map { items.item(it).textContent }.toSet()
+                }
+                else -> element.getAttribute("value")
+            }
+            put(element.getAttribute("name"), element.tagName to value)
+        }
+    }
+
     /**
      * Parse a SharedPreferences XML document, apply [transform] to each direct `<string>`
      * child of `<map>`, and serialize it back. [transform] gets (key, current text) and
      * returns the new text, or null to drop the entry. Throws [BackupException] on bad XML.
      */
     private fun transform(xml: ByteArray, transform: (key: String, value: String) -> String?): ByteArray {
-        val factory = DocumentBuilderFactory.newInstance().apply {
-            // The file comes from the user's own backup, but never parse external entities.
-            // Best effort: some Android parsers do not support this feature flag.
-            runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
-            isNamespaceAware = false
-            isExpandEntityReferences = false
-        }
-        val doc = try {
-            factory.newDocumentBuilder().parse(ByteArrayInputStream(xml))
-        } catch (e: Exception) {
-            throw BackupException("SharedPreferences file is not valid XML: ${e.message}")
-        }
-        val root = doc.documentElement
-        if (root == null || root.tagName != "map") throw BackupException("SharedPreferences file has no <map> root")
+        val root = readMap(xml)
         val children = root.childNodes
         val toRemove = mutableListOf<Node>()
         for (i in 0 until children.length) {
@@ -160,10 +172,28 @@ object BackupPrefs {
                 setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "no")
                 setOutputProperty(OutputKeys.STANDALONE, "yes")
                 setOutputProperty(OutputKeys.INDENT, "no")
-            }.transform(DOMSource(doc), StreamResult(out))
+            }.transform(DOMSource(root.ownerDocument), StreamResult(out))
         } catch (e: Exception) {
             throw BackupException("Could not write SharedPreferences file: ${e.message}")
         }
         return out.toByteArray()
+    }
+
+    private fun readMap(xml: ByteArray): Element {
+        val factory = DocumentBuilderFactory.newInstance().apply {
+            // The file comes from the user's own backup, but never parse external entities.
+            // Best effort: some Android parsers do not support this feature flag.
+            runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
+            isNamespaceAware = false
+            isExpandEntityReferences = false
+        }
+        val doc = try {
+            factory.newDocumentBuilder().parse(ByteArrayInputStream(xml))
+        } catch (e: Exception) {
+            throw BackupException("SharedPreferences file is not valid XML: ${e.message}")
+        }
+        val root = doc.documentElement
+        if (root == null || root.tagName != "map") throw BackupException("SharedPreferences file has no <map> root")
+        return root
     }
 }

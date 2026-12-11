@@ -27,6 +27,7 @@ import com.wangzan101.mika.backup.BackupEngine
 import com.wangzan101.mika.backup.BackupException
 import com.wangzan101.mika.backup.BackupFromNewerAppException
 import com.wangzan101.mika.backup.BackupManifest
+import com.wangzan101.mika.backup.BackupReplaceRequiredException
 import com.wangzan101.mika.backup.BackupTooLargeException
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
@@ -64,29 +65,24 @@ fun BackupScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
-    var pendingManifest by remember { mutableStateOf<BackupManifest?>(null) }
-
-    suspend fun doImport(uri: Uri, replace: Boolean) {
-        try {
-            withContext(Dispatchers.IO) {
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    ?: throw IOException("Could not open the backup file")
-                // 导入成功后引擎记下这个进程已恢复过备份:根界面据此只留「关闭 Mika」一个出口(见 [BackupRestoreGate])
-                engine.import(ByteArrayInputStream(bytes), replace)
-            }
-        } catch (e: BackupException) {
-            status = backupErrorText(context, e)
-        } catch (_: Exception) {
-            status = context.getString(R.string.backup_import_failed)
-        }
-    }
 
     fun runImport(uri: Uri, replace: Boolean) {
         scope.launch {
             busy = true
             status = null
             try {
-                doImport(uri, replace)
+                withContext(Dispatchers.IO) {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw IOException("Could not open the backup file")
+                    // 导入成功后引擎记下这个进程已恢复过备份，根界面据此只留「关闭 Mika」一个出口。
+                    engine.import(ByteArrayInputStream(bytes), replace)
+                }
+            } catch (_: BackupReplaceRequiredException) {
+                pendingImportUri = uri
+            } catch (e: BackupException) {
+                status = backupErrorText(context, e)
+            } catch (_: Exception) {
+                status = context.getString(R.string.backup_import_failed)
             } finally {
                 busy = false
             }
@@ -133,30 +129,7 @@ fun BackupScreen(onBack: () -> Unit) {
     }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            busy = true
-            status = null
-            try {
-                val manifest = withContext(Dispatchers.IO) {
-                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                        ?: throw IOException("Could not open the backup file")
-                    engine.inspect(ByteArrayInputStream(bytes))
-                }
-                if (engine.hasExistingData()) {
-                    pendingImportUri = uri
-                    pendingManifest = manifest
-                } else {
-                    doImport(uri, replace = false)
-                }
-            } catch (e: BackupException) {
-                status = backupErrorText(context, e)
-            } catch (_: Exception) {
-                status = context.getString(R.string.backup_import_failed)
-            } finally {
-                busy = false
-            }
-        }
+        if (uri != null) runImport(uri, replace = false)
     }
 
     PageScaffold(stringResource(R.string.backup_title), onBack) {
@@ -204,21 +177,19 @@ fun BackupScreen(onBack: () -> Unit) {
     }
 
     // Import over existing data: replace everything, or cancel.
-    if (pendingManifest != null) {
+    pendingImportUri?.let { uri ->
         MikaDialog(
-            onDismissRequest = { pendingManifest = null; pendingImportUri = null },
+            onDismissRequest = { pendingImportUri = null },
             title = { Text(stringResource(R.string.backup_import_confirm_title)) },
             text = { Text(stringResource(R.string.backup_import_confirm_body)) },
             confirmButton = {
                 TextButton({
-                    val uri = pendingImportUri
-                    pendingManifest = null
                     pendingImportUri = null
-                    if (uri != null) runImport(uri, replace = true)
+                    runImport(uri, replace = true)
                 }) { Text(stringResource(R.string.backup_replace)) }
             },
             dismissButton = {
-                TextButton({ pendingManifest = null; pendingImportUri = null }) {
+                TextButton({ pendingImportUri = null }) {
                     Text(stringResource(R.string.cancel))
                 }
             },

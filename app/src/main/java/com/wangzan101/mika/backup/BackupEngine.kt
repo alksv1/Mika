@@ -37,6 +37,8 @@ import java.util.zip.ZipOutputStream
  */
 open class BackupException(message: String) : Exception(message)
 
+internal class BackupReplaceRequiredException : BackupException("Import would replace existing data; choose Replace all")
+
 /** 备份由比当前安装更新的 Mika 导出：旧版本不认识新版本的数据格式，界面提示先升级。 */
 class BackupFromNewerAppException(val backupVersionCode: Long, val currentVersionCode: Long) :
     BackupException("This backup comes from a newer Mika (version $backupVersionCode, this install is $currentVersionCode); update Mika before importing")
@@ -197,8 +199,7 @@ class BackupEngine(
         }
     }
 
-    /** True when this install already has chats or provider settings (import would replace them). */
-    fun hasExistingData(): Boolean {
+    private fun hasChatsOrProviders(): Boolean {
         val conversations = File(filesDir, "conversations")
         if (conversations.isDirectory && conversations.listFiles()?.isNotEmpty() == true) return true
         return File(filesDir, "settings/providers.json").isFile
@@ -319,19 +320,20 @@ class BackupEngine(
 
     /**
      * Restore a backup. Validates the whole ZIP (manifest, version, entry list, paths) before
-     * writing anything. When [replace] is false and this install already has data, refuses.
+     * writing anything. When [replace] is false, refuses if the install has chats or providers,
+     * or if a preference in an incoming file would overwrite or remove a stored preference.
      * Returns the manifest of the restored backup, after [onRestored] has reported it.
      */
     fun import(input: InputStream, replace: Boolean): BackupManifest {
         val (manifest, payloads) = readBackup(input)
-        if (!replace && hasExistingData()) {
-            throw BackupException("This install already has chats and providers; import needs Replace all")
-        }
         val byPath = payloads.toMap()
         // Validate all destination paths before staging, and snapshot obsolete files
         // before temporary imports appear in the tree. Excluded data stays outside
         // the replacement scope, just as it is outside the export scope.
         val targets = manifest.entries.associate { it.path to targetFile(it.path) }
+        if (!replace && (hasChatsOrProviders() || overwritesPrefs(manifest, byPath, targets))) {
+            throw BackupReplaceRequiredException()
+        }
         // 导入前盘上的偏好文件：「全部替换」会删掉备份里没有的那些，换完它们已不在盘上，也得让进程里的缓存重读
         val prefsBefore = prefsFileNames()
         val obsolete = if (replace) {
@@ -407,6 +409,18 @@ class BackupEngine(
         // 盘上已是恢复回来的数据、进程里还是导入前那份：记下之后，界面只留「关闭 Mika」一个出口
         onRestored(manifest)
         return manifest
+    }
+
+    private fun overwritesPrefs(
+        manifest: BackupManifest,
+        payloads: Map<String, ByteArray>,
+        targets: Map<String, File>,
+    ): Boolean = targets.any { (path, target) ->
+        path.startsWith("shared_prefs/") && target.isFile && BackupPrefs.wouldOverwrite(
+            target.readBytes(),
+            payloads.getValue(path),
+            manifest.decryptedPrefs[path.removePrefix("shared_prefs/")].orEmpty().keys,
+        )
     }
 
     /** Files to include, as (ZIP path, file), in deterministic order. */

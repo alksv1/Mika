@@ -17,7 +17,7 @@
     <string name="backup_from_newer_app">Bản sao lưu này đến từ phiên bản Mika mới hơn. Hãy cập nhật Mika trước khi nhập.</string>
     <string name="backup_import_too_large">Bản sao lưu này vượt quá giới hạn %1$d MB nên không thể nhập.</string>
     <string name="backup_import_confirm_title">Thay thế dữ liệu hiện tại?</string>
-    <string name="backup_import_confirm_body">Điện thoại này đã có cuộc trò chuyện và nhà cung cấp. Nhập sẽ thay thế chúng.</string>
+    <string name="backup_import_confirm_body">Thao tác nhập sẽ thay thế dữ liệu hiện tại trên thiết bị này bằng nội dung bản sao lưu.</string>
     <string name="backup_replace">Thay thế tất cả</string>
     <string name="backup_imported_title">Đã khôi phục bản sao lưu</string>
     <string name="backup_imported_body">Đã khôi phục %1$d tệp.</string>

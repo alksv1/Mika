@@ -16,7 +16,7 @@
     <string name="backup_from_newer_app">這份備份來自較新的 Mika，請先升級再匯入。</string>
     <string name="backup_import_too_large">這個備份超過 %1$d MB 的大小上限，無法匯入。</string>
     <string name="backup_import_confirm_title">取代目前資料？</string>
-    <string name="backup_import_confirm_body">這台手機已有聊天和服務商。匯入後會取代掉它們。</string>
+    <string name="backup_import_confirm_body">匯入會用備份中的內容取代這台裝置上的現有資料。</string>
     <string name="backup_replace">全部取代</string>
     <string name="backup_imported_title">備份已還原</string>
     <string name="backup_imported_body">已還原 %1$d 個檔案。</string>

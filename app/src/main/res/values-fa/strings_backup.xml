@@ -16,7 +16,7 @@
     <string name="backup_from_newer_app">این نسخه پشتیبان از نسخه جدیدتر Mika است. لطفاً ابتدا Mika را به‌روزرسانی کنید و سپس وارد کنید.</string>
     <string name="backup_import_too_large">این نسخه پشتیبان از حد %1$d مگابایت بزرگ‌تر است و نمی‌توان آن را وارد کرد.</string>
     <string name="backup_import_confirm_title">داده‌های فعلی جایگزین شود؟</string>
-    <string name="backup_import_confirm_body">این گوشی از قبل گفتگوها و ارائه‌دهنده‌هایی دارد. وارد کردن، آن‌ها را جایگزین می‌کند.</string>
+    <string name="backup_import_confirm_body">با وارد کردن، داده‌های فعلی این دستگاه با محتوای نسخهٔ پشتیبان جایگزین می‌شود.</string>
     <string name="backup_replace">جایگزینی همه</string>
     <string name="backup_imported_title">نسخه پشتیبان بازیابی شد</string>
     <string name="backup_imported_body">%1$d فایل بازیابی شد.</string>
