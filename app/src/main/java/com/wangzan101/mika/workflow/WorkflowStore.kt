@@ -17,7 +17,9 @@ import java.util.UUID
 @Serializable data class StepAttempt(
     val id: String, val conversationId: String, val phase: AttemptPhase,
     val result: String = "", val problem: String = "", val manual: Boolean = false,
-)
+) {
+    val reviewProblem: String get() = if (phase == AttemptPhase.Review) problem else ""
+}
 @Serializable data class WorkflowRun(
     val id: String, val template: WorkflowTemplate, val input: String, val createdAt: Long,
     val phase: WorkflowPhase = WorkflowPhase.Active,

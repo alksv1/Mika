@@ -122,6 +122,34 @@ class WorkflowsDeviceTest {
         assertEquals(2, store.data.value.runs.single().attempts.last().size)
         assertEquals(id, store.data.value.runs.single().id)
     }
+    @Test fun manuallyResolvedOversizedResultShowsReplacementAndKeepsPreviousAttemptReason() {
+        val template = seed(); val id = runtime.start(template, "")
+        val first = dispatched.single(); store.claim(first.attemptId)
+        runtime.complete(first.attemptId, false, "", "网络中断")
+        runtime.resolve(id, first.attemptId, null)
+        val oversized = dispatched.last(); store.claim(oversized.attemptId)
+        runtime.complete(oversized.attemptId, true, "x".repeat(WorkflowStore.MAX_RESULT + 1))
+        show()
+        compose.onAllNodesWithText("日语资料整理").onLast().performClick()
+        val tooLong = "结果太长，请编辑后再继续。"
+        compose.onNodeWithText(tooLong).assertIsDisplayed()
+
+        compose.onNodeWithTag("workflow-resolve").performClick()
+        val replacement = "先学平假名，每天一行。"
+        compose.onNodeWithTag("workflow-dialog-input").performTextReplacement(replacement)
+        compose.onNodeWithTag("workflow-dialog-apply").performClick()
+        compose.waitUntil(5_000) { dispatched.size == 3 }
+        assertEquals(replacement, dispatched.last().previous)
+
+        compose.onNodeWithText("1. 找学习资料").performScrollTo().performClick()
+        compose.onNodeWithText(replacement).assertIsDisplayed()
+        compose.onNodeWithText("由你补充的结果").assertIsDisplayed()
+        compose.onNodeWithText(tooLong).assertDoesNotExist()
+        compose.onNodeWithText("知道了").performClick()
+
+        compose.onNodeWithText("之前第 1 次尝试").performScrollTo().performClick()
+        compose.onNodeWithText("网络中断").assertIsDisplayed()
+    }
     @Test fun editorReordersAndRemovesStepsAndDeleteNeedsConfirming() {
         show()
         compose.onNodeWithTag("workflow-new").performClick()
