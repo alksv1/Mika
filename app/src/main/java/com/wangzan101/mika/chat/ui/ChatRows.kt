@@ -6,14 +6,17 @@ import com.wangzan101.mika.task.SteerNote
 import com.wangzan101.mika.task.SteerState
 
 /**
- * 「去设置」那行跟在哪一轮后面:对得上运行编号的跟在那轮;对不上(编号还没同步进对话、或那次没开出
- * 运行记录)返回 -1,照旧挂在最后。不归当前对话、没有触发、或没有轮次可挂时返回 null,不显示。
+ * 「去设置」跟在本对话的运行或前台派出的那件任务下面,找不到对应轮次就挂在末尾(-1)。
+ * 这条对话和触发的任务无关、没有触发或没有轮次时不显示(null)。
  */
 internal fun phoneSetupRow(need: PhoneSetupPrompt.Need?, conversationId: String?, exchanges: List<Exchange>): Int? {
     if (need == null || exchanges.isEmpty()) return null
-    if (need.conversationId != null && need.conversationId != conversationId) return null
-    val match = need.runId?.let { rid -> exchanges.indexOfFirst { it.runId == rid } } ?: -1
-    return if (match >= 0) match else -1
+    val taskConversation = need.conversationId
+    if (taskConversation != null && taskConversation != conversationId) {
+        if (conversationId == null || need.parentConversationId != conversationId) return null
+        return exchanges.indexOfLast { taskConversation in it.deskTasks }
+    }
+    return need.runId?.let { rid -> exchanges.indexOfFirst { it.runId == rid } } ?: -1
 }
 
 /**
@@ -40,6 +43,7 @@ internal fun chatItemKeys(
             if (ex.deskVideos.isNotEmpty()) add("vi$index")
             if (ex.miniapps.isNotEmpty()) add("ma$index")
             if (ex.files.isNotEmpty()) add("f$index")
+            if (phoneSetupRow == index) add("ps$index")
             return@forEachIndexed
         }
         if (ex.goal.isNotEmpty()) add("u$index")

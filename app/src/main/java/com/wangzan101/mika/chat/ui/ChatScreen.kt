@@ -137,6 +137,7 @@ fun ChatScreen(
     openRun: (String) -> Unit = {},
     /** 任务要用手机而手机操作没准备好:在那轮问答下面放一行去设置(配不上具体轮次时挂在最后)。 */
     phoneSetupNeed: com.wangzan101.mika.cap.phone.setup.PhoneSetupPrompt.Need? = null,
+    phoneSetupHint: String? = null,
     openPhoneSetup: () -> Unit = {},
     /** 输入栏按住说话从这里开会话;null 时只能打字。 */
     voice: VoiceSource? = null,
@@ -308,7 +309,7 @@ fun ChatScreen(
     val canScrollForward by remember { derivedStateOf { listState.canScrollForward } }
     val showScrollToBottom = ui.exchanges.isNotEmpty() && !followingTail && canScrollForward
     val scrollMarker = "${ui.conversationId}:${ui.exchanges.size}:${last?.steps?.size}:${last?.steers?.size}:${last?.status?.hashCode()}:${ui.blocked?.hashCode()}" +
-        ":${callLog.size}:${callLog.lastOrNull()?.endMs}"
+        ":${callLog.size}:${callLog.lastOrNull()?.endMs}:$setupRow"
     val jump = pendingJump?.takeIf { it.conversationId == ui.conversationId }
     // 目标行的高亮:只在目标还是当前对话时算。
     val highlightKey = cardFlash?.takeIf { it.conversationId == ui.conversationId }?.key ?: jumpHighlight
@@ -467,11 +468,11 @@ fun ChatScreen(
                         },
                     )
                     // 「去设置」挂在发现手机没就绪的那一轮后面;配不上具体轮次时(下面)照旧挂在最后
-                    if (setupRow == i) item("ps$i") { PhoneSetupLine(openPhoneSetup) }
+                    if (setupRow == i) item("ps$i") { PhoneSetupLine(openPhoneSetup, reason = phoneSetupHint) }
                 }
                 callMarkRows(calls.tail, highlightKey, reduceMotion)
                 deskNeedRows(ui.deskTasks, highlightKey, reduceMotion, vm::answerDeskTask, vm::cancelDeskTask, vm)
-                if (setupRow == -1) item("phone-setup") { PhoneSetupLine(openPhoneSetup) }
+                if (setupRow == -1) item("phone-setup") { PhoneSetupLine(openPhoneSetup, reason = phoneSetupHint) }
                 ui.blocked?.let { problems ->
                     item("blocked") {
                         NeedCard(

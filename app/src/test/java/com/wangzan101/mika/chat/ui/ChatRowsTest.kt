@@ -59,6 +59,36 @@ class ChatRowsTest {
     }
 
     @Test
+    fun setupLineCountsInTheFrontDeskConversation() {
+        val exchanges = listOf(deskPhoneExchange())
+        val setupRow = phoneSetupRow(PhoneSetupPrompt.Need("parent", "desk-1"), "parent", exchanges)
+        assertEquals(listOf("u0", "r0", "ps0"), chatItemKeys(exchanges, kept = null, phoneSetupRow = setupRow, hasBlocked = false))
+    }
+
+    @Test
+    fun frontDeskConversationWithoutASetupRequestKeepsItsUsualRows() {
+        val exchanges = listOf(deskPhoneExchange())
+        val setupRow = phoneSetupRow(null, "parent", exchanges)
+        assertEquals(listOf("u0", "r0"), chatItemKeys(exchanges, kept = null, phoneSetupRow = setupRow, hasBlocked = false))
+    }
+
+    @Test
+    fun childTaskSetupLineFollowsItsReportOnlyInTheParentConversation() {
+        val exchanges = listOf(deskPhoneExchange(), Exchange("", emptyList(), ExchangeStatus.Done("没办成。", null),
+            live = false, deskReply = "没办成。", deskTasks = listOf("child")))
+        val need = PhoneSetupPrompt.Need("child", "child-run", parentConversationId = "parent")
+        val setupRow = phoneSetupRow(need, "parent", exchanges)
+        assertEquals(listOf("u0", "r0", "r1", "ps1"), chatItemKeys(exchanges, kept = null, phoneSetupRow = setupRow, hasBlocked = false))
+        assertNull(phoneSetupRow(need, "another-chat", exchanges))
+        assertEquals(-1, phoneSetupRow(need, "parent", listOf(deskPhoneExchange().copy(deskTasks = emptyList()))))
+    }
+
+    private fun deskPhoneExchange() = Exchange(
+        "用计算器算 7×8", emptyList(), ExchangeStatus.Done("我来算。", null), live = false,
+        runId = "desk-1", deskReply = "我来算。", deskTasks = listOf("child"),
+    )
+
+    @Test
     fun setupLineStaysOutOfOtherConversationsAndEmptyLists() {
         val ex = Exchange("问", emptyList(), ExchangeStatus.Done("答", null), live = false, runId = "run-1")
         val list = listOf(ex)

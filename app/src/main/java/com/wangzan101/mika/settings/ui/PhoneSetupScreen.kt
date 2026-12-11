@@ -125,7 +125,14 @@ private val StepSetSaver = Saver<Set<SetupStep>, String>(
  * USB 调试和配对窗口。手动的按钮一直都在;自动操作中途没成,就退回原来的手动步骤并说一句。[repair] 是从设置页「重新配对」进来的。
  */
 @Composable
-fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit, onboarding: Boolean = false, onClose: () -> Unit) {
+fun PhoneSetupScreen(
+    status: SystemStatus,
+    repair: Boolean,
+    onFix: (Fix) -> Unit,
+    onboarding: Boolean = false,
+    requireAccessibility: Boolean = false,
+    onClose: () -> Unit,
+) {
     val context = LocalContext.current
     val phone = remember { PhoneServices.of(context) }
     val pairing = phone.pairing
@@ -152,9 +159,16 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
     var stalledMs by remember { mutableLongStateOf(0L) }
 
     val inputs = status.setupInputs(discovery, repairing, accessibilitySkipped, confirmed, revisit, stalledMs, usbAsked)
-        .copy(accessibilityFirst = accessibilityFirst, accessibilityConfirmationPending = accessibilityFirst && accessibilityConfirmationPending)
+        .copy(
+            accessibilityFirst = accessibilityFirst,
+            accessibilityConfirmationPending = accessibilityFirst && accessibilityConfirmationPending,
+            requireAccessibility = requireAccessibility,
+        )
     val confirmationPending = inputs.accessibilityConfirmationPending
     val view = PhoneSetupFlow.view(inputs)
+    val accessibilityHint = if (requireAccessibility && shell == BuiltinShellStatus.Running && view.current == SetupStep.Accessibility) {
+        StatusCopy.phoneSetupHint(status)
+    } else null
     val navigationScope = rememberCoroutineScope()
     var navigation by remember { mutableStateOf<Job?>(null) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -175,7 +189,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { navigation?.cancel() }
 
     fun openAccessibility() {
-        if (!accessibilityFirst) {
+        if (!accessibilityFirst || accessibilityHint != null) {
             onFix(Fix.OpenAccessibility)
             return
         }
@@ -335,6 +349,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         assistDeveloperOptions = assistDeveloperOptions,
         onManualDeveloperOptions = { onFix(Fix.OpenAboutPhone) },
         assistFailed = assistFailed,
+        accessibilityHint = accessibilityHint,
     )
     // 卡在哪一步都能把诊断信息发给作者:用的是引导页此刻的输入,用户确认过的步骤也在里面
     if (diagnosticsOpen) {
@@ -382,8 +397,9 @@ fun PhoneSetupContent(
     assistDeveloperOptions: Boolean = false,
     onManualDeveloperOptions: () -> Unit = {},
     assistFailed: Boolean = false,
+    accessibilityHint: String? = null,
 ) {
-    val canRevisit = view.phase == SetupPhase.Guide || view.phase == SetupPhase.Failed
+    val canRevisit = accessibilityHint == null && (view.phase == SetupPhase.Guide || view.phase == SetupPhase.Failed)
     fun revisitable(step: SetupStep) = canRevisit && step != view.current && step in PhoneSetupFlow.REVISITABLE &&
         view.marks.getValue(step) in setOf(StepMark.Done, StepMark.Skipped, StepMark.Failed)
     var moreOpen by remember { mutableStateOf(false) }
@@ -436,6 +452,7 @@ fun PhoneSetupContent(
                                         onConfirmStep, onSubmit, onAppInfo, onSkipAccessibility, onRevisit, onDiagnostics, onConnectPort,
                                         assistPairing, assistAccessibility, assistDeveloperOptions, onManualDeveloperOptions, assistFailed,
                                         onAskUsb = if (usbCommand != null && !view.usbFallback) onAskUsb else null,
+                                        accessibilityHint = accessibilityHint,
                                     )
                                     if (connecting) WorkingLine(scanning)
                                     if (usbCommand != null && view.usbFallback && (step == view.current || connecting)) {
@@ -571,6 +588,7 @@ private fun CurrentStepBody(
     onManualDeveloperOptions: () -> Unit,
     assistFailed: Boolean,
     onAskUsb: (() -> Unit)?,
+    accessibilityHint: String?,
 ) {
     val c = MikaTheme.colors
     val copy = PhoneSetupCopy.step(step)
@@ -635,6 +653,7 @@ private fun CurrentStepBody(
             if (assistPairing) stringResource(R.string.phone_step_pair_assisted_body) else PhoneSetupCopy.AUTO_READ_HINT, "setup-pairing-hint",
         )
         step == SetupStep.PairingCode -> NotifyGuide()
+        a11y && accessibilityHint != null -> BodyText(accessibilityHint)
         a11y && assistAccessibility -> BodyText(stringResource(R.string.phone_step_a11y_assisted_body))
         assistedDeveloper -> BodyText(stringResource(R.string.phone_step_dev_assisted_body))
         assistPairing && step == SetupStep.WirelessDebugging -> BodyText(stringResource(R.string.phone_step_wireless_assisted_body))
@@ -648,7 +667,8 @@ private fun CurrentStepBody(
 
     // 一个主按钮,其余是文字链接
     // 不能自动协助时和原来一样:无障碍一步推荐跳过,配对后 Mika 自己打开,也不会被「受限制的设置」拦住
-    val skipFirst = a11y && !assistAccessibility
+    val canSkipAccessibility = a11y && accessibilityHint == null
+    val skipFirst = canSkipAccessibility && !assistAccessibility
     if (skipFirst) actions += StepAction(PhoneSetupCopy.ACCESSIBILITY_SKIP, "setup-skip-a11y", true, onSkipAccessibility)
     if (view.failure == null && copy.action != null) {
         val action = when {
@@ -660,7 +680,7 @@ private fun CurrentStepBody(
         if (assistedDeveloper) actions += StepAction(PhoneSetupCopy.DEV_MANUAL, "setup-dev-manual", false, onManualDeveloperOptions)
     }
     if (a11y && view.showAppInfo) actions += StepAction(PhoneSetupCopy.APP_INFO, "setup-app-info", false, onAppInfo)
-    if (a11y && !skipFirst) actions += StepAction(PhoneSetupCopy.ACCESSIBILITY_SKIP_MANUAL, "setup-skip-a11y", false, onSkipAccessibility)
+    if (canSkipAccessibility && !skipFirst) actions += StepAction(PhoneSetupCopy.ACCESSIBILITY_SKIP_MANUAL, "setup-skip-a11y", false, onSkipAccessibility)
     // 读到的开关只是参考:用户说打开了就往下走,哪一步都不会卡死
     if (step in PhoneSetupFlow.CONFIRMABLE) actions += StepAction(PhoneSetupCopy.TURNED_ON_NEXT, "setup-confirm", false) { onConfirmStep(step) }
     if (step == SetupStep.PairingCode) actions += StepAction(PhoneSetupCopy.MANUAL_TOGGLE, "setup-manual", false) { manualOpen = !manualOpen }
@@ -827,14 +847,17 @@ private fun PillButton(text: String, primary: Boolean, tag: String? = null, onCl
 
 /** 任务要用手机而手机操作没准备好时,任务卡片下面的一行。 */
 @Composable
-fun PhoneSetupLine(onOpen: () -> Unit) {
+fun PhoneSetupLine(onOpen: () -> Unit, reason: String?) {
     val shape = MikaShapes.Card
     Row(
         Modifier.fillMaxWidth().padding(bottom = 12.dp).cardSurface(MikaTheme.colors, shape)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(PhoneSetupCopy.DEGRADED_LINE, Modifier.weight(1f), style = MikaType.Caption, color = MikaTheme.colors.ink2)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.drawer_phone_not_ready), style = MikaType.BodyStrong, color = MikaTheme.colors.ink)
+            Text(reason ?: PhoneSetupCopy.DEGRADED_LINE, style = MikaType.Caption, color = MikaTheme.colors.ink2)
+        }
         Text(
             PhoneSetupCopy.DEGRADED_ACTION, Modifier.clickable(onClick = onOpen).padding(4.dp).testTag("phone-setup-open"),
             style = MikaType.Body.copy(fontWeight = FontWeight.SemiBold), color = MikaTheme.colors.accent,

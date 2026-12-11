@@ -1,15 +1,26 @@
 package com.wangzan101.mika.settings.ui
 
 import org.junit.Rule
+import com.wangzan101.mika.R
+import com.wangzan101.mika.about.setupInputs
 import com.wangzan101.mika.i18n.ChineseTexts
+import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.core.agent.RunProgress
 import com.wangzan101.mika.core.agent.TaskState
+import com.wangzan101.mika.core.device.shell.BuiltinShellFailure
+import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
+import com.wangzan101.mika.core.device.shell.HelperRestart
+import com.wangzan101.mika.core.device.shell.PairingDiscovery
+import com.wangzan101.mika.core.device.shell.PhoneSetupFlow
+import com.wangzan101.mika.core.device.shell.SetupPhase
+import com.wangzan101.mika.core.device.shell.SetupStep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import com.wangzan101.mika.settings.AccessibilityState
 import com.wangzan101.mika.settings.Problem
+import com.wangzan101.mika.settings.SystemStatus
 import org.junit.Test
 import com.wangzan101.mika.chat.ui.ChatViewModel
 import com.wangzan101.mika.chat.ui.Exchange
@@ -41,6 +52,31 @@ class StatusCopyTest {
         assertTrue(enabled.contains("关闭后重新开启"))
         assertTrue(enabled.contains("允许受限制的设置"))
         assertFalse(enabled.contains("没有开启"))
+    }
+
+    @Test
+    fun phoneSetupHintAndGuideFollowAccessibilityAfterTheHelperReconnects() {
+        val stopped = SystemStatus(
+            sdkInt = 34,
+            builtinShell = BuiltinShellStatus.Failed(BuiltinShellFailure.UsbHelperStopped),
+            accessibility = AccessibilityState.EnabledNotRunning,
+            notificationsAllowed = true,
+            helperRestart = HelperRestart.UsbCommand,
+        )
+        fun guide(status: SystemStatus) = PhoneSetupFlow.view(
+            status.setupInputs(PairingDiscovery.Idle, repair = false).copy(requireAccessibility = true),
+        )
+
+        assertEquals(tr(R.string.task_no_phone_helper_usb), StatusCopy.phoneSetupHint(stopped))
+        val reconnected = stopped.copy(builtinShell = BuiltinShellStatus.Running)
+        assertEquals(tr(R.string.task_a11y_not_running), StatusCopy.phoneSetupHint(reconnected))
+        assertEquals(SetupStep.Accessibility, guide(reconnected).current)
+        val off = reconnected.copy(accessibility = AccessibilityState.Off)
+        assertEquals(tr(R.string.task_no_a11y), StatusCopy.phoneSetupHint(off))
+        assertEquals(SetupStep.Accessibility, guide(off).current)
+        val ready = reconnected.copy(accessibility = AccessibilityState.On)
+        assertNull(StatusCopy.phoneSetupHint(ready))
+        assertEquals(SetupPhase.Success, guide(ready).phase)
     }
 
     @Test

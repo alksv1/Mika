@@ -904,9 +904,6 @@ class TaskRun(
         const val DISPLAY_RETRY_MS = 1_000L
         val WAITING_DISPLAY: String get() = tr(R.string.task_waiting_display)
         const val A11Y_WAIT_MS = 5_000L
-        val NO_PHONE_HELPER: String get() = tr(R.string.task_no_phone_helper)
-        val NO_PHONE_HELPER_USB: String get() = tr(R.string.task_no_phone_helper_usb)
-        val NO_PHONE_HELPER_SHIZUKU: String get() = tr(R.string.task_no_phone_helper_shizuku)
         const val TAG = "MikaTask"
     }
 }

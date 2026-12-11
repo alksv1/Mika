@@ -9,10 +9,13 @@ import com.wangzan101.mika.settings.AccessibilityState
 import com.wangzan101.mika.settings.ChannelLevel
 import com.wangzan101.mika.settings.ChannelRow
 import com.wangzan101.mika.settings.NotificationSummary
+import com.wangzan101.mika.settings.Prerequisites
 import com.wangzan101.mika.settings.Problem
+import com.wangzan101.mika.settings.SystemStatus
 import com.wangzan101.mika.core.device.shell.BuiltinShellFailure
 import com.wangzan101.mika.core.device.shell.BuiltinShellFix
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
+import com.wangzan101.mika.core.device.shell.HelperRestart
 import com.wangzan101.mika.ui.components.ValueTone
 
 /** 设置页能直接做的修复动作。 */
@@ -73,9 +76,25 @@ object StatusCopy {
             address?.takeIf { it.isNotBlank() }?.let { tr(R.string.payment_address, it) },
         ).joinToString("\n").ifEmpty { null }
 
+    /** 助手没连上时,按上次的启动方式说怎么恢复。 */
+    fun phoneHelperUnavailable(restart: HelperRestart): String = tr(when (restart) {
+        HelperRestart.UsbCommand, HelperRestart.LocalPort -> R.string.task_no_phone_helper_usb
+        HelperRestart.Shizuku -> R.string.task_no_phone_helper_shizuku
+        HelperRestart.Wireless, HelperRestart.None -> R.string.task_no_phone_helper
+    })
+
     /** 任务开工时仍连不上无障碍:已启用和未启用是两种处理,不能都说成没开。 */
     fun accessibilityUnavailable(enabled: Boolean): String =
         tr(if (enabled) R.string.task_a11y_not_running else R.string.task_no_a11y)
+
+    /** 「去设置」解释现在还缺什么,不重复已经恢复的故障。全好了就不显示。 */
+    fun phoneSetupHint(status: SystemStatus): String? = when {
+        status.sdkInt < Prerequisites.MIN_SDK -> null
+        status.builtinShell != BuiltinShellStatus.Running -> phoneHelperUnavailable(status.helperRestart)
+        status.accessibility == AccessibilityState.On -> null
+        status.accessibility == AccessibilityState.EnabledNotRunning && status.userLocked -> tr(R.string.banner_a11y_locked_detail)
+        else -> accessibilityUnavailable(enabled = status.accessibility == AccessibilityState.EnabledNotRunning)
+    }
 
     fun accessibilityValue(s: AccessibilityState): Pair<String, ValueTone> = when (s) {
         AccessibilityState.On -> tr(R.string.state_on) to ValueTone.Ok

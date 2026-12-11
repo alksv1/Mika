@@ -5,7 +5,6 @@ import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.core.device.DeviceAccess
 import com.wangzan101.mika.core.cap.phone.AppPacePlan
 import com.wangzan101.mika.core.device.shell.AccessibilityRepair
-import com.wangzan101.mika.core.device.shell.HelperRestart
 import com.wangzan101.mika.settings.ui.StatusCopy
 import android.hardware.display.DisplayManager
 import android.os.Build
@@ -32,6 +31,7 @@ import com.wangzan101.mika.core.safety.gate.TargetAppRestoreFailed
 import com.wangzan101.mika.core.screen.uistate.ActionResult
 import com.wangzan101.mika.cap.phone.display.AgentDisplay
 import com.wangzan101.mika.cap.phone.display.LazyAgentDisplay
+import com.wangzan101.mika.cap.phone.setup.PhoneSetupPrompt
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.Prerequisites
 import kotlinx.coroutines.CancellationException
@@ -51,9 +51,6 @@ import com.wangzan101.mika.task.TaskRun.Companion.SHELL_WAIT_MS
 import com.wangzan101.mika.task.TaskRun.Companion.DISPLAY_RETRY_MS
 import com.wangzan101.mika.task.TaskRun.Companion.WAITING_DISPLAY
 import com.wangzan101.mika.task.TaskRun.Companion.A11Y_WAIT_MS
-import com.wangzan101.mika.task.TaskRun.Companion.NO_PHONE_HELPER
-import com.wangzan101.mika.task.TaskRun.Companion.NO_PHONE_HELPER_USB
-import com.wangzan101.mika.task.TaskRun.Companion.NO_PHONE_HELPER_SHIZUKU
 import com.wangzan101.mika.task.TaskRun.Companion.TAG
 
 // 运行装配:接手机、准备手机端口、锁屏关卡
@@ -129,23 +126,19 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     val side = a.side
     // 版本要求只属于手机操作;旧系统仍可聊天、使用网页和沙箱,也不应被引导去配对不支持的助手。
     if (Build.VERSION.SDK_INT < Prerequisites.MIN_SDK) throw PhoneUnavailable(TaskService.TOO_OLD)
+    fun unavailable(reason: String): Nothing {
+        // 前台派出的任务用子对话运行,提示还要回到派出它的对话。
+        val parent = ConversationStore.shared(service).deskParent(conversationId)
+        phoneServices.setupPrompt.request(PhoneSetupPrompt.Need(conversationId, runState.runId.value, parent))
+        throw PhoneUnavailable(reason)
+    }
     takePhoneSeat()
     val conn = connection ?: phoneServices.sharedShell.acquire().also { connection = it }
     val shell = withTimeoutOrNull(SHELL_WAIT_MS) { conn.shell.filterNotNull().first() }
-        ?: run {
-            phoneServices.setupPrompt.request(conversationId, runState.runId.value)
-            // 只用 USB 命令起过的助手停了:照实说要再运行命令,不让人去找无线调试
-            throw PhoneUnavailable(
-                when (phoneServices.shellControl.restart) {
-                    HelperRestart.UsbCommand, HelperRestart.LocalPort -> NO_PHONE_HELPER_USB
-                    HelperRestart.Shizuku -> NO_PHONE_HELPER_SHIZUKU
-                    HelperRestart.Wireless, HelperRestart.None -> NO_PHONE_HELPER
-                },
-            )
-        }
+        ?: unavailable(StatusCopy.phoneHelperUnavailable(phoneServices.shellControl.restart))
     // 服务卡在「开着却没运行」、正在自动重启时多等一会儿,修好了接着做,放弃了照常报错
     val a11y = AccessibilityRepair.awaitService(ScreenAccessibility.instance, phoneServices.recovery.accessibilityRepair.phase, A11Y_WAIT_MS)
-        ?: throw PhoneUnavailable(StatusCopy.accessibilityUnavailable(phoneServices.recovery.accessibility.value.enabled))
+        ?: unavailable(StatusCopy.accessibilityUnavailable(phoneServices.recovery.accessibility.value.enabled))
     recovery.beginRun(shell, key)
     if (FeatureFlags.get(service).animationsOffInTasks()) recovery.holdAnimations(shell)
     // 只有用过手机的任务才跟着 shell 的死活:shell 没了,虚拟屏和上面的 App 一起没了

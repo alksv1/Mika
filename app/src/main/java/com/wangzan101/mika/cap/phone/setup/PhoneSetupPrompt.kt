@@ -6,20 +6,24 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * 任务要用手机、内置助手却没在运行时举一下手:对话页在那轮问答下面放一行「去设置」。
- * 网页、文件类任务不会碰到这里。由 [com.wangzan101.mika.cap.phone.PhoneServices] 建一份,任务与对话页共用。
+ * 任务要用手机、内置助手或无障碍却没连上时,在对话里放一行「去设置」。
+ * 由 [com.wangzan101.mika.cap.phone.PhoneServices] 建一份,任务与对话页共用。
  */
 class PhoneSetupPrompt(context: Context) {
-    /** 发现手机没就绪的那次运行:它所在的对话,和(运行记录开得出来时)它的编号;对话页据此把提示挂在那轮下面。 */
-    data class Need(val conversationId: String?, val runId: String?)
+    /** 定位提示用的对话和运行编号;提示文案按界面当前读到的系统状态生成。 */
+    data class Need(
+        val conversationId: String?,
+        val runId: String?,
+        val parentConversationId: String? = null,
+    )
 
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private val _needed = MutableStateFlow<Need?>(null)
     val needed: StateFlow<Need?> = _needed.asStateFlow()
 
-    fun request(conversationId: String?, runId: String?) {
-        _needed.value = Need(conversationId, runId)
+    fun request(need: Need) {
+        _needed.value = need
     }
 
     fun clear() {

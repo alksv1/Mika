@@ -74,6 +74,8 @@ data class SetupInputs(
     val developerSettingsMissing: Boolean = false,
     val accessibilityFirst: Boolean = false,
     val accessibilityConfirmationPending: Boolean = false,
+    /** 从任务的「去设置」进来时,助手连上后还要让无障碍就绪。 */
+    val requireAccessibility: Boolean = false,
 )
 
 /** 配对或连接没成功时最可能的原因:[step] 这一步读到是关着的;[unreadable] 为真是这台手机根本读不到。 */
@@ -112,7 +114,8 @@ data class SetupView(
 
 /**
  * 引导页的状态机:每次输入变化(系统设置开关、用户确认、助手状态、找配对窗口的进度)都重新算一遍,不存中间状态。
- * 成功只看助手:连上了就算设置好,不管前面读到什么。前面几步读到做好了就自动打勾;读到没做好、用户也没确认,就停在那一步,
+ * 助手连上就算设置好;从任务进来时([SetupInputs.requireAccessibility])还要等无障碍。前面几步读到做好了就自动打勾;
+ * 读到没做好、用户也没确认,就停在那一步,
  * 但用户随时可以点「我已经打开了,下一步」往下走,所以哪一步都不会卡死。
  * 读到开关被关掉、又没确认过时,不管助手之前怎样,都退回那一步。
  */
@@ -182,7 +185,13 @@ object PhoneSetupFlow {
 
     private fun steps(i: SetupInputs): SetupView {
         val status = effectiveStatus(i.status, i.repair)
-        if (status == BuiltinShellStatus.Running) return SetupView(SetupPhase.Success, marks(SetupStep.entries.size, i), null)
+        if (status == BuiltinShellStatus.Running) {
+            val finished = marks(SetupStep.entries.size, i)
+            if (i.requireAccessibility && !i.accessibility) {
+                return guide(SetupStep.Accessibility, i).copy(marks = finished + (SetupStep.Accessibility to StepMark.Current))
+            }
+            return SetupView(SetupPhase.Success, finished, null)
+        }
         val natural = natural(i, status)
         // 正在连接时以进度为准;读到更前面的一步被关掉时先回那一步
         val back = i.revisit?.takeIf { it in REVISITABLE && status != BuiltinShellStatus.Connecting } ?: return natural

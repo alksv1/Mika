@@ -137,6 +137,7 @@ import com.wangzan101.mika.settings.ui.PersonaScreen
 import com.wangzan101.mika.settings.ui.PhoneSetupScreen
 import com.wangzan101.mika.settings.ui.SettingsModelRoute
 import com.wangzan101.mika.settings.ui.SettingsScreen
+import com.wangzan101.mika.settings.ui.StatusCopy
 import com.wangzan101.mika.settings.ui.UsageScreen
 import com.wangzan101.mika.settings.ui.models.ImageModelScreen
 import com.wangzan101.mika.settings.ui.models.VideoModelScreen
@@ -557,6 +558,7 @@ private fun MikaRoot(
     var filesConversation by rememberSaveable { mutableStateOf<String?>(null) }
     // 从设置页「重新配对」进来时先回到配对一步
     var setupRepair by rememberSaveable { mutableStateOf(false) }
+    var setupFromChat by rememberSaveable { mutableStateOf(false) }
     // 首次上手正在走哪一步;为空时不在上手流程里。配置模型页从哪儿来就回哪儿去
     var onboarding by rememberSaveable { mutableStateOf<OnboardingStep?>(null) }
     var openPhoneOps by rememberSaveable { mutableStateOf(false) }
@@ -566,6 +568,7 @@ private fun MikaRoot(
             Fix.AddModel -> nav.push(Route.Models)
             Fix.OpenPhoneSetup, Fix.RepairPhoneHelper -> {
                 setupRepair = fix == Fix.RepairPhoneHelper
+                setupFromChat = false
                 nav.push(Route.PhoneSetup)
             }
             Fix.OpenPhoneOps -> {
@@ -743,7 +746,11 @@ private fun MikaRoot(
             // 上手的每一步都直接放在对话页上面一层,做完回到对话页
             OnboardingStep.Welcome -> nav.show(Route.Welcome)
             OnboardingStep.Model -> nav.show(Route.ModelSetup)
-            OnboardingStep.Phone -> { setupRepair = false; nav.show(Route.PhoneSetup) }
+            OnboardingStep.Phone -> {
+                setupRepair = false
+                setupFromChat = false
+                nav.show(Route.PhoneSetup)
+            }
             null -> nav.reset()
         }
     }
@@ -753,6 +760,7 @@ private fun MikaRoot(
         }
     }
     val phoneSetupNeed by phoneSetup.needed.collectAsState()
+    val phoneSetupHint = phoneSetupNeed?.let { StatusCopy.phoneSetupHint(status) }
     // 页面有自己的返回处理时(设置页里的子页、侧栏)由它们先接;这里只管退回上一页
     BackHandler(enabled = nav.canGoBack) { nav.back() }
     val back: () -> Unit = { nav.back() }
@@ -776,7 +784,8 @@ private fun MikaRoot(
     NavSlide(nav.stack, depth = { it.size }, states = screenStates, pageKey = { it.last().name }) { stack ->
     val route = stack.last()
     when (route) {
-        Route.PhoneSetup -> PhoneSetupScreen(status, setupRepair, onFix, onboarding = onboarding == OnboardingStep.Phone) {
+        Route.PhoneSetup -> PhoneSetupScreen(status, setupRepair, onFix,
+            onboarding = onboarding == OnboardingStep.Phone, requireAccessibility = setupFromChat) {
             phoneSetup.markGuideSeen()
             if (onboarding == OnboardingStep.Phone) goOnboarding(null) else nav.back()
         }
@@ -833,8 +842,13 @@ private fun MikaRoot(
                             openUsage = { nav.push(Route.Usage) },
                             onOpenBrowser = { nav.push(Route.Browser) },
                             openRun = { runId = it; nav.push(Route.Run) },
-                            phoneSetupNeed = (if (status.builtinShell != BuiltinShellStatus.Running) phoneSetupNeed else null),
-                            openPhoneSetup = { onFix(Fix.OpenPhoneSetup) },
+                            phoneSetupNeed = phoneSetupNeed.takeIf { phoneSetupHint != null },
+                            phoneSetupHint = phoneSetupHint,
+                            openPhoneSetup = {
+                                setupRepair = false
+                                setupFromChat = true
+                                nav.push(Route.PhoneSetup)
+                            },
                             voice = app.voice,
                             openSpeechModel = { nav.push(Route.SpeechModel) },
                             openVoicePacks = { nav.push(Route.VoicePacks) },

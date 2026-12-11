@@ -49,6 +49,20 @@ class PhoneSetupFlowTest {
     }
 
     @Test
+    fun setupFromATaskGuidesAccessibilityWhenTheHelperIsAlreadyRunning() {
+        val running = switchesOn.copy(status = BuiltinShellStatus.Running, accessibility = false, restrictedSettings = true)
+        val fromTask = running.copy(requireAccessibility = true)
+        val repair = PhoneSetupFlow.view(fromTask)
+        assertEquals(SetupPhase.Guide, repair.phase)
+        assertEquals(SetupStep.Accessibility, repair.current)
+        assertEquals(StepMark.Current, repair.marks[SetupStep.Accessibility])
+        assertEquals(StepMark.Done, repair.marks[SetupStep.Connect])
+        assertTrue(repair.showAppInfo)
+        assertEquals(SetupPhase.Success, PhoneSetupFlow.view(fromTask.copy(accessibility = true)).phase)
+        assertEquals(SetupPhase.Success, PhoneSetupFlow.view(running).phase)
+    }
+
+    @Test
     fun accessibilityComesFirstOnlyWhenMikaCanHelp() {
         // 不能替用户点设置:和原来一样,无障碍在第三步
         assertEquals(SetupStep.entries, PhoneSetupFlow.view(fresh).order)
