@@ -68,12 +68,12 @@ internal fun TaskService.finishPausedStart(
 
 /**
  * 用户刚暂停:停下所有在跑和排着的任务,持久排队里的下一件也一并拿掉(不留暗队列,恢复后不会自己跑起来)。
- * 排着的直接记为已取消;在跑的走正常取消,收尾时各自了结定时、电脑、工作流和渠道。
+ * 排着的记为已取消,其中定时的这一次按「因暂停跳过」了结(和还没排队就被挡下的一样);在跑的走正常取消,收尾时各自了结定时、电脑、工作流和渠道。
  */
 internal fun TaskService.stopForPause() {
     center.followUps.clear()
     for (run in center.runs()) {
-        if (center.cancelIfQueued(run)) cancelQueued(run) else run.cancel()
+        if (center.cancelIfQueued(run)) cancelQueued(run, paused = true) else run.cancel()
     }
 }
 

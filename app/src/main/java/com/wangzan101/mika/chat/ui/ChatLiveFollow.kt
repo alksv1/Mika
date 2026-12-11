@@ -75,7 +75,10 @@ internal class ChatLiveFollow(private val vm: ChatViewModel, private val session
         parkedJobs[id] = scope.launch {
             flow.collect { s ->
                 if (!s.active()) {
-                    if (s != TaskState.Idle) { parked.remove(id); parkedJobs.remove(id)?.cancel() }
+                    if (s != TaskState.Idle || parked[id]?.exchange?.status is ExchangeStatus.Queued) {
+                        parked.remove(id)
+                        parkedJobs.remove(id)?.cancel()
+                    }
                     return@collect
                 }
                 parked[id]?.let { p -> parked[id] = Parked(reduce(p.exchange, s, appLabel, toolLabels::label), p.screenSeen, p.pipClosed) }
@@ -279,6 +282,16 @@ internal class ChatLiveFollow(private val vm: ChatViewModel, private val session
     }
 
     fun onState(s: TaskState) {
+        // 定时任务在队列里因 Mika 暂停而跳过：撤下临时的排队卡片，不留一轮已停止的对话。
+        if (s == TaskState.Idle) {
+            _ui.update { ui ->
+                if (ui.exchanges.getOrNull(liveIndex)?.status !is ExchangeStatus.Queued) return@update ui
+                val exchanges = ui.exchanges.toMutableList().apply { removeAt(liveIndex) }
+                liveIndex = -1
+                ui.copy(exchanges = exchanges, pip = PipUi(), composer = ComposerMode.Idle)
+            }
+            return
+        }
         if (liveIndex < 0) {
             // 任务不是从这里开始的(比如界面重建前就在跑):接着显示,只是没有用户那句话
             if (!s.active()) return
@@ -323,7 +336,7 @@ internal class ChatLiveFollow(private val vm: ChatViewModel, private val session
             )
         }
         _ui.value.exchanges.getOrNull(liveIndex)?.let(::maybeAutoRead)
-        if (!s.active() && s != TaskState.Idle) {
+        if (!s.active()) {
             liveIndex = -1
             // 这一轮可能已先一步存进对话、补到了屏上:按运行编号并成一条
             _ui.value.conversationId?.let(::syncSaved)

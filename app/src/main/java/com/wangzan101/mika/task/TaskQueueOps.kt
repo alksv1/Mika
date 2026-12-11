@@ -145,21 +145,31 @@ internal fun TaskService.acceptChannel(run: TaskRun) {
     }
 }
 
-/** 排队中的任务被取消(已移出队伍):没开跑,直接记为已取消;排在它后面的下一件接着取。 */
-internal fun TaskService.cancelQueued(run: TaskRun) {
+/**
+ * 排队中的任务被取消(已移出队伍):没开跑,直接记为已取消;排在它后面的下一件接着取。
+ * [paused] 是用户暂停了 Mika 才停的:定时的这一次记成「因暂停跳过」(和派发后、还没排队就被暂停挡下的一样),
+ * 对话里不留一轮「已取消」,也不往渠道补「已停止」;其余(用户自己停的、渠道主人发停止)照旧。
+ */
+internal fun TaskService.cancelQueued(run: TaskRun, paused: Boolean = false) {
     run.handoffUnconsumed(cancelled = true)
     run.mcpExternalId?.let { (application as com.wangzan101.mika.MikaApp).remoteTasks.ended(it, TaskState.Cancelled, run.steers.value, run.runId.value, run.sharedFiles.value) }
     run.workflowAttemptId?.let { attempt ->
         (application as com.wangzan101.mika.MikaApp).workflowInterrupted(attempt)
     }
-    run.triggerWindowKey?.let { key ->
-        TriggerRuntime.actionFailed(this, key, Conversation.CANCELLED_OUTCOME)
+    val pausedTrigger = run.triggerWindowKey?.takeIf { paused }
+    if (pausedTrigger != null) {
+        TriggerRuntime.skippedPaused(this, pausedTrigger)
+        run.runState.setState(TaskState.Idle)
+    } else {
+        run.triggerWindowKey?.let { key ->
+            TriggerRuntime.actionFailed(this, key, Conversation.CANCELLED_OUTCOME)
+        }
+        run.end(TaskState.Cancelled)
+        recordTurn(ConversationStore.shared(this), run, TaskState.Cancelled, null, audios = run.audios.value, videos = run.videos.value)
     }
-    run.end(TaskState.Cancelled)
-    recordTurn(ConversationStore.shared(this), run, TaskState.Cancelled, null, audios = run.audios.value, videos = run.videos.value)
     run.mcpExternalId = null
     publishRuns()
-    tellChannelCancelledWhileQueued(run)
+    if (pausedTrigger == null) tellChannelCancelledWhileQueued(run)
     center.queued().forEachIndexed { i, q -> q.queue(i + 1) }
     drainReady(run.conversationId)
 }

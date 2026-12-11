@@ -206,6 +206,52 @@ class ChatViewModelTest {
         assertEquals(listOf("我从通知里挑出 1 条", "已回复", "我从通知里挑出 2 条"), vm.ui.value.exchanges.map { (it.status as ExchangeStatus.Done).answer })
     }
 
+    @Test fun aSkippedQueuedCheckLeavesNoStoppedTurnInTheOpenChat() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        store.append("plan", Turn("What is the forecast?", "Clear", "succeeded"))
+        val vm = ChatViewModel(backgroundScope, state, stage, actions, store, io = testIo(),
+            shownTask = shown, activeConversations = active, runGoal = { "Rain is forecast" })
+        runCurrent()
+        vm.openConversation("plan")
+        val queued = TaskState.Held(GateReason.queued("One task ahead"))
+        shown.value = "plan" to queued
+        emit(queued)
+        val exchanges = vm.ui.value.exchanges
+        assertEquals(ExchangeStatus.Queued("One task ahead"), exchanges.last().status)
+
+        // 另一条对话的排队任务跳过时，这个对话的卡片不动。
+        shown.value = "another-plan" to TaskState.Idle
+        runCurrent()
+        assertEquals(exchanges, vm.ui.value.exchanges)
+        assertEquals(ComposerMode.Busy, vm.ui.value.composer)
+
+        shown.value = "plan" to TaskState.Idle
+        active.value = emptyList()
+        runCurrent()
+        assertEquals(listOf("What is the forecast?"), vm.ui.value.exchanges.map { it.goal })
+        assertEquals(ComposerMode.Idle, vm.ui.value.composer)
+    }
+
+    @Test fun explicitlyStoppingAQueuedTaskKeepsItsStoppedCard() = runTest {
+        val vm = ChatViewModel(backgroundScope, state, stage, actions, ConversationStore(tmp.newFolder()), io = testIo(),
+            shownTask = shown, activeConversations = active, runGoal = { "Rain is forecast" })
+        runCurrent()
+        vm.openConversation("plan")
+        val queued = TaskState.Held(GateReason.queued("One task ahead"))
+        shown.value = "plan" to queued
+        emit(queued)
+        assertEquals(ExchangeStatus.Queued("One task ahead"), vm.ui.value.exchanges.single().status)
+
+        vm.cancel()
+        assertTrue("cancel@plan" in calls)
+        emit(TaskState.Cancelled)
+
+        val card = vm.ui.value.exchanges.single()
+        assertEquals("Rain is forecast", card.goal)
+        assertEquals(ExchangeStatus.Cancelled(), card.status)
+        assertEquals(ComposerMode.Idle, vm.ui.value.composer)
+    }
+
     @Test fun workflowConversationCanOpenWhileRunningAndPreservesDraft() = runTest {
         val active = MutableStateFlow<List<String>>(emptyList())
         val vm = ChatViewModel(backgroundScope, state, stage, actions, ConversationStore(tmp.newFolder()),
