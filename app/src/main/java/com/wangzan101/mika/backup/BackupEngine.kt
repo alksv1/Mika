@@ -110,11 +110,6 @@ class BackupEngine(
     private val onRestored: (BackupManifest) -> Unit = {},
     /** [beforeExport] 出的错（记日志用）。 */
     private val onHookError: (Throwable) -> Unit = {},
-    /**
-     * 这是装好后第一次启动的进程（见 [FreshInstall]）：盘上的偏好和文件都是 App 自己写的（时区、随机 id、
-     * 种子列表、更新检查记录等），没有用户自己的设置，导入盖掉它们不用确认。聊天和服务商照样要「全部替换」。
-     */
-    private val freshInstall: () -> Boolean = { false },
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -203,7 +198,6 @@ class BackupEngine(
                 },
                 onRestored = { manifest -> BackupRestoreGate.markRestored(manifest) },
                 onHookError = { android.util.Log.w("BackupEngine", "mini app checkpoint before export failed", it) },
-                freshInstall = { FreshInstall.firstLaunch },
             )
         }
     }
@@ -328,7 +322,7 @@ class BackupEngine(
      * Restore a backup. Validates the whole ZIP (manifest, version, entry list, paths) before
      * writing anything. When [replace] is false, refuses if the install has chats or providers,
      * or if an incoming file would overwrite a local one with different content (preferences
-     * compared by value) — except on a fresh install's first launch, see [freshInstall].
+     * compared by value).
      * Returns the manifest of the restored backup, after [onRestored] has reported it.
      */
     fun import(input: InputStream, replace: Boolean): BackupManifest =
@@ -344,7 +338,7 @@ class BackupEngine(
         if (mode != BackupImportMode.REPLACE_ALL && hasChatsOrProviders()) {
             throw BackupReplaceRequiredException(BackupImportMode.REPLACE_ALL)
         }
-        if (mode == BackupImportMode.UNCONFIRMED && !freshInstall() && overwritesLocal(manifest, byPath, targets)) {
+        if (mode == BackupImportMode.UNCONFIRMED && overwritesLocal(manifest, byPath, targets)) {
             throw BackupReplaceRequiredException(BackupImportMode.OVERWRITE_MATCHING)
         }
         // 导入前盘上的偏好文件：「全部替换」会删掉备份里没有的那些，换完它们已不在盘上，也得让进程里的缓存重读

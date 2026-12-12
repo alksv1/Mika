@@ -572,33 +572,6 @@ class BackupEngineTest {
         assertEquals("memory-plain", String(importCipher.decrypt(File(dstFiles, "memory/memory.bin").readBytes())))
     }
 
-    @Test fun freshInstallFirstLaunchOverwritesAppWrittenStateWithoutConfirmation() {
-        val srcFiles = tmp.newFolder("fresh-src-files")
-        val srcPrefs = tmp.newFolder("fresh-src-prefs")
-        srcPrefs.write("triggers.xml", """<map><string name="device_timezone">Asia/Shanghai</string></map>""")
-        srcFiles.write("update-mirrors.json", """{"enabled":true,"mirrors":[{"id":"old-uuid","name":"A"}]}""")
-        val zip = exportBytes(srcFiles, srcPrefs)
-        // 全新安装首次启动时 App 自己写下的：本机时区、带随机 id 的内置列表
-        fun freshDst(name: String): Pair<File, File> {
-            val files = tmp.newFolder("$name-files")
-            val prefs = tmp.newFolder("$name-prefs")
-            prefs.write("triggers.xml", """<map><string name="device_timezone">Europe/Berlin</string></map>""")
-            files.write("update-mirrors.json", """{"enabled":true,"mirrors":[{"id":"new-uuid","name":"A"}]}""")
-            return files to prefs
-        }
-
-        val (usedFiles, usedPrefs) = freshDst("fresh-used")
-        assertThrows(BackupReplaceRequiredException::class.java) {
-            engine(usedFiles, usedPrefs, importCipher).import(ByteArrayInputStream(zip), replace = false)
-        }
-
-        val (files, prefs) = freshDst("fresh-first")
-        BackupEngine(files, prefs, { importCipher }, freshInstall = { true })
-            .import(ByteArrayInputStream(zip), replace = false)
-        assertTrue(File(files, "update-mirrors.json").readText().contains("old-uuid"))
-        assertTrue(File(prefs, "triggers.xml").readText().contains("Asia/Shanghai"))
-    }
-
     @Test fun voiceModelsNotBackedUp() {
         val srcFiles = tmp.newFolder("voice-source")
         val srcPrefs = tmp.newFolder("voice-source-prefs")

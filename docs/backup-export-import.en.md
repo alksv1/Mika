@@ -75,9 +75,9 @@ file that cannot be decrypted fails the whole export.
   confirmation when a file in the backup would overwrite a local file with different
   content (preferences compared by value, other files by plaintext). Only files in the
   backup are replaced; local-only files stay. A corrupt local preference file counts as
-  different, so a backup can restore it after confirmation. The process of a fresh
-  install's first launch is not asked: everything on disk then was written by the app
-  itself (time zone, random ids, built-in examples), not by the user.
+  different, so a backup can restore it after confirmation. The app writes some state
+  of its own (time zone, update checks), so restoring on a used phone, or on a freshly
+  installed one, usually asks this once.
 
 The ZIP contains all secrets in plaintext. The screen warns the user to keep it
 private, not share it, and delete it after importing. Nothing is uploaded anywhere.
