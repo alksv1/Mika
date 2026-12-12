@@ -109,6 +109,7 @@ class AppAccessClassificationTest {
         val store = AppAccessStore(file)
         val before = store.current()
         assertTrue(before.available)
+        assertFalse(bank.first in before.classifications)
         assertEquals(legacy, file.readText())
         val apps = listOf(bank, notes, "com.example.unclear" to "Fixture Unknown", "com.example.blocked" to "Fixture Blocked")
         val model = FixtureModel { bankReply }

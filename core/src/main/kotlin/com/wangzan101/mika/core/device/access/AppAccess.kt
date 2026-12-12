@@ -5,12 +5,7 @@ enum class AppCategory {
     Finance, Social, Game, Shopping, Productivity, Media, Other, Unknown;
 }
 
-data class AppClassification(
-    val category: AppCategory,
-    val reason: String = "",
-    val manual: Boolean = false,
-    val pending: Boolean = false,
-)
+data class AppClassification(val category: AppCategory, val reason: String = "", val manual: Boolean = false)
 
 data class AppAccessState(
     val blocked: Set<String> = emptySet(),

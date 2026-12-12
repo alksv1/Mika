@@ -12,10 +12,8 @@ import kotlinx.serialization.json.*
 
 private val blankAutomaticUnknown = AppClassification(AppCategory.Unknown)
 
-private fun AppClassification?.needsClassification(): Boolean = this == null || pending
-
 internal fun AppAccessState.appsNeedingClassification(apps: List<Pair<String, String>>): List<Pair<String, String>> =
-    apps.filter { (pkg, _) -> classifications[pkg].needsClassification() }
+    apps.filter { (pkg, _) -> pkg !in classifications }
 
 /** 应用权限与分类分开保存;没有记录的包名默认允许。 */
 class AppAccessStore(private val file: File) : AppAccessPolicy {
@@ -51,7 +49,7 @@ class AppAccessStore(private val file: File) : AppAccessPolicy {
 
     @Synchronized internal fun classifyAutomatically(values: Map<String, AppClassification>) {
         val existing = current().classifications
-        val updates = values.filterKeys { existing[it].needsClassification() }
+        val updates = values.filterKeys { it !in existing }
         if (updates.isNotEmpty()) classify(updates)
     }
 
@@ -93,17 +91,19 @@ class AppAccessStore(private val file: File) : AppAccessPolicy {
             val o = Json.parseToJsonElement(file.readText()).jsonObject
             require(o["version"]?.jsonPrimitive?.int == 1)
             fun strings(key: String) = o.getValue(key).jsonArray.map { it.jsonPrimitive.content }.toSet()
-            val classes = o.getValue("classifications").jsonObject.mapValues { (_, value) ->
-                val c = value.jsonObject
-                val classification = AppClassification(
-                    AppCategory.valueOf(c.getValue("category").jsonPrimitive.content),
-                    c.getValue("reason").jsonPrimitive.content,
-                    c.getValue("manual").jsonPrimitive.boolean,
-                )
-                // 旧版把失败和漏回写成空理由的自动 Unknown，和模型实际返回同样内容时无法区分。
-                if (classification == blankAutomaticUnknown && c["modelReturned"] != JsonPrimitive(true)) {
-                    classification.copy(pending = true)
-                } else classification
+            val classes = buildMap {
+                o.getValue("classifications").jsonObject.forEach { (pkg, value) ->
+                    val c = value.jsonObject
+                    val classification = AppClassification(
+                        AppCategory.valueOf(c.getValue("category").jsonPrimitive.content),
+                        c.getValue("reason").jsonPrimitive.content,
+                        c.getValue("manual").jsonPrimitive.boolean,
+                    )
+                    // 旧版把失败和漏回写成空理由的自动 Unknown，不带 modelReturned 标记时视作未分类，留待下次刷新补齐。
+                    if (classification != blankAutomaticUnknown || c["modelReturned"] == JsonPrimitive(true)) {
+                        put(pkg, classification)
+                    }
+                }
             }
             AppAccessState(strings("blocked"), strings("shareAllowed"), classes)
         }.getOrElse { AppAccessState(available = false) }

@@ -8,17 +8,22 @@ import org.junit.Test
 class AppClassifierTest {
     @Test fun keepsExplicitUnknownAndSkipsInvalidCategoriesAndInventedPackages() {
         val reply = """[
+            "not-an-object",
+            {"package":null,"category":"Finance"},
+            {"package":["bank"],"category":"Finance"},
             {"package":"bank","category":"Finance","reason":"银行"},
-            {"package":"unclear","category":"Unknown"},
+            {"package":"unclear","category":"Unknown","reason":null},
+            {"package":"notes","category":"Productivity","reason":["Notes"]},
             {"package":"invented","category":"Game"},
             {"package":"typo","category":"Finanace"},
             {"package":"missing","reason":"Notes"},
             {"package":"wrongType","category":["Game"]}
         ]"""
-        val parsed = AppClassifier.parse(reply, setOf("bank", "unclear", "typo", "missing", "wrongType"))
+        val parsed = AppClassifier.parse(reply, setOf("bank", "unclear", "notes", "typo", "missing", "wrongType"))
         assertEquals(mapOf(
             "bank" to AppClassification(AppCategory.Finance, "银行"),
             "unclear" to AppClassification(AppCategory.Unknown),
+            "notes" to AppClassification(AppCategory.Productivity),
         ), parsed)
     }
 
