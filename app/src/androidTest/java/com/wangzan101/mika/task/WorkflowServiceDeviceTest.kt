@@ -6,6 +6,7 @@ import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.ChineseUi
 import com.wangzan101.mika.cap.phone.a11y.DeviceSupport
 import com.wangzan101.mika.cap.phone.a11y.DeviceSupport.pollUntil
+import com.wangzan101.mika.core.agent.RunOutcome
 import com.wangzan101.mika.core.model.*
 import com.wangzan101.mika.workflow.*
 import org.junit.Assert.*
@@ -19,6 +20,108 @@ import java.util.concurrent.atomic.AtomicInteger
 @RunWith(AndroidJUnit4::class)
 class WorkflowServiceDeviceTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
+
+    @Test fun textOnlyStepsHandOffTheAnswerAndComplete() {
+        checkTextWorkflow("请您今天发一下报告，谢谢。", RunOutcome.Done)
+    }
+
+    @Test fun textOnlyStepsRequiringReviewDoNotDispatchAnotherStep() {
+        checkTextWorkflow("只改写了第一句。", RunOutcome.Partial, "第二句未改写")
+        checkTextWorkflow("请先提供原句。", RunOutcome.NotPossible, "缺少原句")
+        checkTextWorkflow("请您今天发一下报告，谢谢。", RunOutcome.Unknown)
+        checkTextWorkflow(null, null)
+    }
+
+    private fun checkTextWorkflow(firstAnswer: String?, verdict: RunOutcome?, reason: String = "") {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val app = context.applicationContext as MikaApp
+        val store = app.workflows.store
+        store.load()
+        assertFalse(app.taskState.busy.value)
+        val finalAnswer = "报告请于今天发出。"
+        val judgeCount = AtomicInteger()
+        val nextStepCount = AtomicInteger()
+        val model = object : ChatModel {
+            override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 64_000, reasoning = false)
+            override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
+                val text = messages.flatMap { it.parts }.filterIsInstance<Part.Text>().joinToString("\n") { it.text }
+                val answer = when {
+                    SideCalls.isRole(system, "outcome_judge") -> {
+                        judgeCount.incrementAndGet()
+                        val isLastStep = "TEXT_FIXTURE_TWO" in text
+                        assertTrue(text, if (isLastStep) finalAnswer in text else firstAnswer.orEmpty() in text)
+                        when {
+                            isLastStep -> """{"outcome":"done","reason":""}"""
+                            verdict == RunOutcome.Unknown -> "无法判断"
+                            else -> """{"outcome":"${checkNotNull(verdict).wire}","reason":"$reason"}"""
+                        }
+                    }
+                    !SideCalls.isMain(system) -> SideCalls.reply(system)
+                    "TEXT_FIXTURE_TWO" in text -> {
+                        nextStepCount.incrementAndGet()
+                        assertTrue(text, checkNotNull(firstAnswer) in text)
+                        finalAnswer
+                    }
+                    else -> firstAnswer ?: throw ModelError.Auth()
+                }
+                return ModelReply(listOf(Part.Text(answer)), StopReason.EndTurn, null)
+            }
+        }
+        val template = store.saveTemplate(UUID.randomUUID().toString(), 0, "纯文字流程", listOf(
+            WorkflowStep(title = "改写", instruction = "TEXT_FIXTURE_ONE 礼貌地改写原句。"),
+            WorkflowStep(title = "缩短", instruction = "TEXT_FIXTURE_TWO 缩短上一句。"),
+        ))
+        testTasks.modelFactory = { _, _ -> model }
+        testTasks.lightModelFactory = { _, _ -> model }
+        testTasks.visionModelFactory = { _, _ -> null }
+        var id: String? = null
+        try {
+            val runId = app.workflows.start(template, "今天发报告。")
+            id = runId
+            val run = checkNotNull(pollUntil(90_000) {
+                store.data.value.runs.find { it.id == runId }?.takeIf { it.phase in listOf(WorkflowPhase.Completed, WorkflowPhase.Review) }
+            })
+            val step = run.attempts.first().single()
+            assertEquals(firstAnswer.orEmpty(), step.result)
+            val turn = app.conversations.turns(step.conversationId).single()
+            if (firstAnswer != null) assertEquals(firstAnswer, turn.outcome) else assertEquals("failed", turn.status)
+            if (verdict == RunOutcome.Done) {
+                assertEquals(run.toString(), WorkflowPhase.Completed, run.phase)
+                assertEquals(2, run.completed)
+                assertEquals(1, nextStepCount.get())
+                assertEquals(2, judgeCount.get())
+                assertEquals(finalAnswer, run.result)
+                assertEquals(finalAnswer, app.conversations.turns(run.attempts.last().single().conversationId).single().outcome)
+            } else {
+                assertEquals(run.toString(), WorkflowPhase.Review, run.phase)
+                assertEquals(AttemptPhase.Review, step.phase)
+                assertEquals(0, nextStepCount.get())
+                assertTrue(run.attempts.last().isEmpty())
+                assertEquals("", run.result)
+                if (verdict == null) {
+                    assertEquals(0, judgeCount.get())
+                    assertTrue(step.problem.isNotBlank())
+                } else {
+                    assertTrue(judgeCount.get() > 0)
+                    assertEquals(reason, step.problem)
+                }
+            }
+        } finally {
+            if (pollUntil(10_000) { true.takeUnless { app.taskState.busy.value } } == null) {
+                TaskService.cancel(context)
+                pollUntil(10_000) { true.takeUnless { app.taskState.busy.value } }
+            }
+            testTasks.modelFactory = TaskEnvironment.defaultModelFactory
+            testTasks.lightModelFactory = TaskEnvironment.defaultLightModelFactory
+            testTasks.visionModelFactory = TaskEnvironment.defaultVisionModelFactory
+            id?.let { runId ->
+                store.data.value.runs.find { it.id == runId }?.attempts?.flatten()?.forEach { app.conversations.delete(it.conversationId) }
+                store.deleteRun(runId)
+            }
+            store.deleteTemplate(template.id, template.revision)
+        }
+    }
+
     @Test fun serviceOpensSettingsThenPassesResultToNextStep() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val app = context.applicationContext as MikaApp
