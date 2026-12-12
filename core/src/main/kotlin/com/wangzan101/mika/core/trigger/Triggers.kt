@@ -83,6 +83,12 @@ data class TriggerDefinition(
         else nextExecutionWindowAt(executionWindows, executionWindowZone!!, atMs)
 }
 
+/** 对照编辑器规范化后的钟点、时区和星期。 */
+internal fun TriggerDefinition.matchesCalendarRule(clocks: List<String>, zone: String, days: List<Int>): Boolean =
+    calendarTime != null && calendarDays.distinct().sorted() == days && runCatching {
+        ZoneId.of(calendarZone).id == zone && normalizedCalendarTimes(calendarClocks()) == clocks
+    }.getOrDefault(false)
+
 @Serializable
 enum class TriggerWindowState { Claimed, Dispatched, ActionDispatched, Delivered, Skipped, Failed, Unknown }
 
@@ -156,11 +162,7 @@ class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(),
     /** 保存编辑并终止旧条件检查的派发资格；已经开始的动作继续收尾。 */
     @Synchronized fun edit(trigger: TriggerDefinition, original: TriggerDefinition? = null): Boolean {
         val previous = triggers[trigger.id] ?: return false
-        // 编辑器打开期间可能已触发；固定间隔排期未改时，沿用账本已推进的下次时间。
-        val updated = if (original != null && trigger.intervalMs != null &&
-            trigger.intervalMs == original.intervalMs && trigger.intervalMs == previous.intervalMs &&
-            trigger.nextAtMs == original.nextAtMs
-        ) trigger.copy(nextAtMs = previous.nextAtMs) else trigger
+        val updated = if (original != null) trigger.withLatestSchedule(original, previous) else trigger
         if (previous.conditionGoal != null) {
             ledger.values.filter { it.triggerId == trigger.id &&
                 (it.state == TriggerWindowState.Claimed || it.state == TriggerWindowState.Dispatched) }
@@ -229,6 +231,27 @@ class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(),
             .map { it.id }
         retired.forEach { id -> triggers.remove(id); ledger.entries.removeAll { it.value.triggerId == id } }
     }
+}
+
+private fun TriggerDefinition.withLatestSchedule(original: TriggerDefinition, previous: TriggerDefinition): TriggerDefinition {
+    // 编辑器打开期间固定间隔可能已触发；排期未改时沿用账本已推进的下次时间。
+    if (intervalMs != null && intervalMs == original.intervalMs && intervalMs == previous.intervalMs &&
+        nextAtMs == original.nextAtMs
+    ) return copy(nextAtMs = previous.nextAtMs)
+
+    // 日历排期也可能已推进或被聊天改期。表单未改规则时沿用存储中更新过的排期。
+    val zone = calendarZone ?: return this
+    val clocks = calendarClocks()
+    if (!original.matchesCalendarRule(clocks, zone, calendarDays)) return this
+    if (previous.nextAtMs == original.nextAtMs && previous.matchesCalendarRule(clocks, zone, calendarDays)) return this
+    return copy(
+        nextAtMs = previous.nextAtMs,
+        intervalMs = previous.intervalMs,
+        calendarTime = previous.calendarTime,
+        calendarTimes = previous.calendarTimes,
+        calendarZone = previous.calendarZone,
+        calendarDays = previous.calendarDays,
+    )
 }
 
 /**

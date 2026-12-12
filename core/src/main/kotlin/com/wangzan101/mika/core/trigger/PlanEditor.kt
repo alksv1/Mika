@@ -255,9 +255,7 @@ fun editedTrigger(
             }
             // 对话可以把日历计划的首次时段设在将来；钟点、时区和星期未变时沿用这个时段。
             val originalStart = original?.takeIf {
-                preserveFutureCalendarStart && it.nextAtMs > nowMs && it.calendarTime != null &&
-                    ZoneId.of(it.calendarZone) == zone && it.calendarDays.distinct().sorted() == days &&
-                    runCatching { normalizedCalendarTimes(it.calendarClocks()) }.getOrNull() == clocks
+                preserveFutureCalendarStart && it.nextAtMs > nowMs && it.matchesCalendarRule(clocks, zone.id, days)
             }?.nextAtMs
             nextAt = originalStart ?: nextCalendarAt(clocks, zone.id, days, nowMs)
             calendarTime = clocks.first()
