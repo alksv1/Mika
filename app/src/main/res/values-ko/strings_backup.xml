@@ -18,7 +18,7 @@
     <string name="backup_import_confirm_title">현재 데이터를 교체할까요?</string>
     <string name="backup_import_confirm_body">가져오면 이 기기의 현재 데이터가 백업 내용으로 교체됩니다.</string>
     <string name="backup_replace">모두 교체</string>
-    <string name="backup_overwrite_confirm_title">일치하는 환경설정을 덮어쓸까요?</string>
+    <string name="backup_overwrite_confirm_title">일치하는 파일을 덮어쓸까요?</string>
     <string name="backup_overwrite_confirm_body">가져오면 백업에도 있는 기기의 파일이 교체되며, 환경설정 파일은 전체가 교체됩니다. 백업에 앱 언어가 지정되어 있으면 해당 언어도 적용됩니다.</string>
     <string name="backup_overwrite">가져오고 덮어쓰기</string>
     <string name="backup_imported_title">백업이 복원되었습니다</string>

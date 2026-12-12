@@ -18,7 +18,7 @@
     <string name="backup_import_confirm_title">Ganti data saat ini?</string>
     <string name="backup_import_confirm_body">Impor akan mengganti data saat ini di perangkat ini dengan isi cadangan.</string>
     <string name="backup_replace">Ganti semua</string>
-    <string name="backup_overwrite_confirm_title">Timpa preferensi yang cocok?</string>
+    <string name="backup_overwrite_confirm_title">Timpa file yang cocok?</string>
     <string name="backup_overwrite_confirm_body">Impor akan mengganti file lokal yang juga ada di cadangan, termasuk seluruh file preferensi. Bahasa aplikasi juga akan diterapkan jika ditentukan di cadangan.</string>
     <string name="backup_overwrite">Impor dan timpa</string>
     <string name="backup_imported_title">Cadangan dipulihkan</string>

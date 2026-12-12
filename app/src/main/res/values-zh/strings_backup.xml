@@ -18,7 +18,7 @@
     <string name="backup_import_confirm_title">替换当前数据？</string>
     <string name="backup_import_confirm_body">导入会用备份中的内容替换这台设备上的现有数据。</string>
     <string name="backup_replace">全部替换</string>
-    <string name="backup_overwrite_confirm_title">覆盖同名偏好？</string>
+    <string name="backup_overwrite_confirm_title">覆盖同名文件？</string>
     <string name="backup_overwrite_confirm_body">导入会替换本机与备份中同名的文件，包括整个偏好文件。如果备份指定了应用语言，也会应用该语言。</string>
     <string name="backup_overwrite">导入并覆盖</string>
     <string name="backup_imported_title">备份已恢复</string>

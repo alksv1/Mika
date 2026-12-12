@@ -18,7 +18,7 @@
     <string name="backup_import_confirm_title">取代目前資料？</string>
     <string name="backup_import_confirm_body">匯入會用備份中的內容取代這台裝置上的現有資料。</string>
     <string name="backup_replace">全部取代</string>
-    <string name="backup_overwrite_confirm_title">覆寫同名偏好設定？</string>
+    <string name="backup_overwrite_confirm_title">覆寫同名檔案？</string>
     <string name="backup_overwrite_confirm_body">匯入會取代裝置上與備份中同名的檔案，包括整個偏好設定檔。若備份指定了應用程式語言，也會套用該語言。</string>
     <string name="backup_overwrite">匯入並覆寫</string>
     <string name="backup_imported_title">備份已還原</string>

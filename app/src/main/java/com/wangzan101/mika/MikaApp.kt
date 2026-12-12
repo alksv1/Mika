@@ -776,6 +776,8 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         // 最先装上:之后的启动工作出错也有记录;顺带补记系统记下的上次退出(ANR、native 崩溃、低内存),数一下是不是连着崩
         t.step("log init") { MikaLog.init(filesDir) }
         t.step("crash guard") { com.wangzan101.mika.diag.CrashGuard.install(this) }
+        // 记下这是不是装好后的第一次启动：导入备份据此判断本机有没有用户自己的设置
+        t.step("fresh install") { com.wangzan101.mika.backup.FreshInstall.init(this) }
         // 发给模型的图一律转 JPEG:哪条路径没传编码器也用这一个(见 ModelImage.installed)
         com.wangzan101.mika.core.screen.vision.ModelImage.installed = com.wangzan101.mika.media.BitmapImageOps
         // 环形日志定期落盘(没有新的就不写)

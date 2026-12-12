@@ -19,7 +19,7 @@
     <string name="backup_import_confirm_title">Thay thế dữ liệu hiện tại?</string>
     <string name="backup_import_confirm_body">Thao tác nhập sẽ thay thế dữ liệu hiện tại trên thiết bị này bằng nội dung bản sao lưu.</string>
     <string name="backup_replace">Thay thế tất cả</string>
-    <string name="backup_overwrite_confirm_title">Ghi đè các tùy chọn trùng khớp?</string>
+    <string name="backup_overwrite_confirm_title">Ghi đè các tệp trùng khớp?</string>
     <string name="backup_overwrite_confirm_body">Khi nhập, các tệp trên thiết bị cũng có trong bản sao lưu sẽ được thay thế, bao gồm toàn bộ các tệp tùy chọn. Nếu bản sao lưu chỉ định ngôn ngữ ứng dụng, ngôn ngữ đó cũng sẽ được áp dụng.</string>
     <string name="backup_overwrite">Nhập và ghi đè</string>
     <string name="backup_imported_title">Đã khôi phục bản sao lưu</string>

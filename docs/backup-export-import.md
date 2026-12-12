@@ -42,6 +42,7 @@ files 目录和 SharedPreferences 里除下面列出的目录以外的全部内�
 - **128 MB 上限。** 导出的数据超过 128 MB 时报错停止；导入也拒绝内容超过 128 MB 的 ZIP（写入任何东西之前要把整个备份读进内存校验）。
 - **拒绝更新版本的备份。** 比当前安装更新的 Mika 导出的备份不导入，页面提示先升级 Mika。格式版本不认识的备份也拒绝。
 - **全部替换。** 这台安装上已有聊天或服务商时，导入要确认「全部替换」；备份里没有的文件会被删掉（上面不备份的目录除外）。
+- **覆盖同名文件。** 没有聊天和服务商，但备份里有文件会盖掉本机已有、内容不同的文件时（偏好按值比，其余文件按明文比），导入要确认「导入并覆盖」；只换备份里有的文件，本机独有的保留。本机损坏的偏好也算不同，可以确认后用备份恢复。装好后第一次启动的那次进程里不问：那时本机的偏好和文件都是 App 自己写的（时区、随机 id、内置示例等），没有用户自己的设置。
 
 ZIP 里所有密钥都是明文。页面提醒用户妥善保管、不要分享、导入后删除。不会上传到任何地方。
 
@@ -53,5 +54,5 @@ ZIP 里所有密钥都是明文。页面提醒用户妥善保管、不要分享�
 
 - `app/src/main/java/com/wangzan101/mika/backup/BackupEngine.kt`：ZIP 引擎、不备份的目录、加密文件登记、大小上限和清单。纯 JVM，不用 Android API，单测用假的 `KeyCipher` 跑。
 - `app/src/main/java/com/wangzan101/mika/backup/BackupPrefs.kt`：以 base64 密文存的 SharedPreferences 值，以及导出时解密、导入时重新加密的 XML 转换。
-- `app/src/main/java/com/wangzan101/mika/backup/ui/BackupScreen.kt`：设置页（经系统文件选择器导出；已有数据时导入要确认「全部替换」）。
+- `app/src/main/java/com/wangzan101/mika/backup/ui/BackupScreen.kt`：设置页（经系统文件选择器导出；导入时按引擎要求确认「全部替换」或「导入并覆盖」）。
 - `app/src/test/java/com/wangzan101/mika/backup/BackupEngineTest.kt`：两把不同密钥的往返、损坏的 ZIP、未来的格式版本、覆盖已有数据导入。

@@ -19,7 +19,7 @@
     <string name="backup_import_confirm_title">Replace current data?</string>
     <string name="backup_import_confirm_body">Importing will replace the current data on this device with the contents of the backup.</string>
     <string name="backup_replace">Replace all</string>
-    <string name="backup_overwrite_confirm_title">Overwrite matching preferences?</string>
+    <string name="backup_overwrite_confirm_title">Overwrite matching files?</string>
     <string name="backup_overwrite_confirm_body">Importing replaces local files that are also in the backup, including entire preference files. It also applies the app language if the backup specifies one.</string>
     <string name="backup_overwrite">Import and overwrite</string>
     <string name="backup_imported_title">Backup restored</string>

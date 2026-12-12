@@ -18,7 +18,7 @@
     <string name="backup_import_confirm_title">Mevcut veriler değiştirilsin mi?</string>
     <string name="backup_import_confirm_body">İçe aktarma, bu cihazdaki mevcut verileri yedeğin içeriğiyle değiştirir.</string>
     <string name="backup_replace">Tümünü değiştir</string>
-    <string name="backup_overwrite_confirm_title">Eşleşen tercihlerin üzerine yazılsın mı?</string>
+    <string name="backup_overwrite_confirm_title">Eşleşen dosyaların üzerine yazılsın mı?</string>
     <string name="backup_overwrite_confirm_body">İçe aktarma, yedekte de bulunan yerel dosyaları değiştirir. Tercih dosyaları bütünüyle değiştirilir. Yedekte uygulama dili belirtilmişse bu dil de uygulanır.</string>
     <string name="backup_overwrite">İçe aktar ve üzerine yaz</string>
     <string name="backup_imported_title">Yedek geri yüklendi</string>

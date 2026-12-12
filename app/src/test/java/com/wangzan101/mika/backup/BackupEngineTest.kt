@@ -304,20 +304,6 @@ class BackupEngineTest {
         assertEquals(0, out.size())
     }
 
-    @Test fun inspectDoesNotWriteAnything() {
-        val srcFiles = tmp.newFolder("src-files")
-        val srcPrefs = tmp.newFolder("src-prefs")
-        buildSource(srcFiles, srcPrefs)
-        val zip = exportBytes(srcFiles, srcPrefs)
-
-        val dstFiles = tmp.newFolder("dst-files")
-        val dstPrefs = tmp.newFolder("dst-prefs")
-        val manifest = engine(dstFiles, dstPrefs, importCipher).inspect(ByteArrayInputStream(zip))
-        assertEquals(1, manifest.formatVersion)
-        assertFalse(dstFiles.exists() && dstFiles.listFiles()?.isNotEmpty() == true)
-        assertTrue(dstPrefs.listFiles().isNullOrEmpty())
-    }
-
     @Test fun corruptZipFailsAndChangesNothing() {
         val srcFiles = tmp.newFolder("src-files")
         val srcPrefs = tmp.newFolder("src-prefs")
@@ -402,15 +388,10 @@ class BackupEngineTest {
         val dstPrefs = tmp.newFolder("newer-dst-prefs")
         val older = BackupEngine(dstFiles, dstPrefs, { importCipher }, appVersionCode = 59)
         try {
-            older.inspect(ByteArrayInputStream(zip))
-            fail("inspect must refuse a backup from a newer app")
-        } catch (e: BackupFromNewerAppException) {
-            assertEquals(60L, e.backupVersionCode)
-        }
-        try {
             older.import(ByteArrayInputStream(zip), replace = true)
             fail("import must refuse a backup from a newer app")
-        } catch (_: BackupFromNewerAppException) {
+        } catch (e: BackupFromNewerAppException) {
+            assertEquals(60L, e.backupVersionCode)
         }
         assertTrue(dstFiles.listFiles().isNullOrEmpty())
 
@@ -552,6 +533,70 @@ class BackupEngineTest {
         assertTrue(File(dstPrefs, "feature_flags.xml").readText().contains("keep_screen_on"))
         assertTrue(File(dstPrefs, "incoming_only.xml").readText().contains("count"))
         assertEquals("""<map><string name="name">Local</string></map>""", localOnly.readText())
+    }
+
+    @Test fun filesWithSameNameButDifferentContentNeedConfirmation() {
+        val srcFiles = tmp.newFolder("files-diff-src-files")
+        val srcPrefs = tmp.newFolder("files-diff-src-prefs")
+        srcFiles.write("settings/model-groups.json", """{"groups":[{"id":"backup"}]}""")
+        val zip = exportBytes(srcFiles, srcPrefs)
+        val dstFiles = tmp.newFolder("files-diff-dst-files")
+        val dstPrefs = tmp.newFolder("files-diff-dst-prefs")
+        val local = dstFiles.write("settings/model-groups.json", """{"groups":[{"id":"local"}]}""")
+        val dst = engine(dstFiles, dstPrefs, importCipher)
+
+        val confirmation = assertThrows(BackupReplaceRequiredException::class.java) {
+            dst.import(ByteArrayInputStream(zip), replace = false)
+        }
+        assertEquals(BackupImportMode.OVERWRITE_MATCHING, confirmation.mode)
+        assertTrue(local.readText().contains("local"))
+
+        dst.import(ByteArrayInputStream(zip), confirmation.mode)
+        assertTrue(local.readText().contains("backup"))
+    }
+
+    @Test fun filesWithSameContentImportWithoutConfirmation() {
+        val srcFiles = tmp.newFolder("files-same-src-files")
+        val srcPrefs = tmp.newFolder("files-same-src-prefs")
+        srcFiles.write("settings/model-groups.json", """{"groups":[]}""")
+        srcFiles.write("memory/memory.bin", exportCipher.encrypt("memory-plain".toByteArray()))
+        val zip = exportBytes(srcFiles, srcPrefs)
+        val dstFiles = tmp.newFolder("files-same-dst-files")
+        val dstPrefs = tmp.newFolder("files-same-dst-prefs")
+        dstFiles.write("settings/model-groups.json", """{"groups":[]}""")
+        // 同样的明文，用这台机器的密钥加密：密文不同，内容相同
+        dstFiles.write("memory/memory.bin", importCipher.encrypt("memory-plain".toByteArray()))
+
+        engine(dstFiles, dstPrefs, importCipher).import(ByteArrayInputStream(zip), replace = false)
+
+        assertEquals("memory-plain", String(importCipher.decrypt(File(dstFiles, "memory/memory.bin").readBytes())))
+    }
+
+    @Test fun freshInstallFirstLaunchOverwritesAppWrittenStateWithoutConfirmation() {
+        val srcFiles = tmp.newFolder("fresh-src-files")
+        val srcPrefs = tmp.newFolder("fresh-src-prefs")
+        srcPrefs.write("triggers.xml", """<map><string name="device_timezone">Asia/Shanghai</string></map>""")
+        srcFiles.write("update-mirrors.json", """{"enabled":true,"mirrors":[{"id":"old-uuid","name":"A"}]}""")
+        val zip = exportBytes(srcFiles, srcPrefs)
+        // 全新安装首次启动时 App 自己写下的：本机时区、带随机 id 的内置列表
+        fun freshDst(name: String): Pair<File, File> {
+            val files = tmp.newFolder("$name-files")
+            val prefs = tmp.newFolder("$name-prefs")
+            prefs.write("triggers.xml", """<map><string name="device_timezone">Europe/Berlin</string></map>""")
+            files.write("update-mirrors.json", """{"enabled":true,"mirrors":[{"id":"new-uuid","name":"A"}]}""")
+            return files to prefs
+        }
+
+        val (usedFiles, usedPrefs) = freshDst("fresh-used")
+        assertThrows(BackupReplaceRequiredException::class.java) {
+            engine(usedFiles, usedPrefs, importCipher).import(ByteArrayInputStream(zip), replace = false)
+        }
+
+        val (files, prefs) = freshDst("fresh-first")
+        BackupEngine(files, prefs, { importCipher }, freshInstall = { true })
+            .import(ByteArrayInputStream(zip), replace = false)
+        assertTrue(File(files, "update-mirrors.json").readText().contains("old-uuid"))
+        assertTrue(File(prefs, "triggers.xml").readText().contains("Asia/Shanghai"))
     }
 
     @Test fun voiceModelsNotBackedUp() {
