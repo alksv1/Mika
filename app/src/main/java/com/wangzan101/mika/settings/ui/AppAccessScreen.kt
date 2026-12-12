@@ -183,7 +183,7 @@ fun AppAccessScreen(
             val classifier = AppClassifier(model, app.providers.modelFor(ModelRole.Main), language)
             for (batch in pending.chunked(30)) {
                 val classified = withContext(Dispatchers.IO) { classifier.classify(batch) }
-                save { accessStore.classifyAutomatically(batch, classified) }
+                if (classified.isNotEmpty()) save { accessStore.classifyAutomatically(classified) }
             }
         } catch (e: CancellationException) {
             throw e

@@ -35,6 +35,7 @@ class AppAccessClassificationTest {
         val failed = FixtureModel { throw ModelError.Server(503) }
         refresh(AppAccessStore(file), listOf(bank), failed)
         assertEquals(listOf(listOf(bank.first)), failed.requests)
+        assertFalse(file.exists())
 
         val reopened = AppAccessStore(file)
         val recovered = FixtureModel { bankReply }
@@ -53,6 +54,7 @@ class AppAccessClassificationTest {
         assertEquals(listOf(bank), recommendedApps(apps, store.current()))
 
         val reopened = AppAccessStore(file)
+        assertFalse(notes.first in reopened.current().classifications)
         val recovered = FixtureModel { notesReply }
         refresh(reopened, apps, recovered)
         assertEquals(listOf(listOf(notes.first)), recovered.requests)
@@ -107,10 +109,36 @@ class AppAccessClassificationTest {
         assertEquals(store.current().classifications, reopened.current().classifications)
     }
 
+    @Test fun explicitUnknownWithoutAReasonRemainsClassifiedAfterReopening() = runTest {
+        val store = AppAccessStore(file)
+        val model = FixtureModel { """[{"package":"${bank.first}","category":"Unknown","reason":""}]""" }
+        refresh(store, listOf(bank), model)
+        store.setBlocked(bank.first, true)
+
+        val reopened = AppAccessStore(file)
+        val second = FixtureModel { bankReply }
+        refresh(reopened, listOf(bank), second)
+        assertTrue(second.requests.isEmpty())
+        assertEquals(AppClassification(AppCategory.Unknown), reopened.current().classifications[bank.first])
+    }
+
+    @Test fun lateModelReplyKeepsClassificationsRecordedInTheMeantime() = runTest {
+        val store = AppAccessStore(file)
+        val manual = AppClassification(AppCategory.Unknown, manual = true)
+        val automatic = AppClassification(AppCategory.Other, "Previously classified")
+        val model = FixtureModel {
+            store.classify(mapOf(bank.first to manual, notes.first to automatic))
+            "${bankReply.dropLast(1)},${notesReply.drop(1)}"
+        }
+        refresh(store, listOf(bank, notes), model)
+        assertEquals(listOf(listOf(bank.first, notes.first)), model.requests)
+        assertEquals(mapOf(bank.first to manual, notes.first to automatic), AppAccessStore(file).current().classifications)
+    }
+
     private suspend fun refresh(store: AppAccessStore, apps: List<Pair<String, String>>, model: ChatModel) {
         val classifier = AppClassifier(model)
         for (batch in store.current().appsNeedingClassification(apps).chunked(30)) {
-            store.classifyAutomatically(batch, classifier.classify(batch))
+            store.classifyAutomatically(classifier.classify(batch))
         }
     }
 
