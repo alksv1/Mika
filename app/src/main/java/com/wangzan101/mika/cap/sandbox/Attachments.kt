@@ -20,11 +20,15 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 
-/** 附加进来的一批文件:[added] 是 (沙箱路径, 大小),[rejected] 是没收下的文件名(太大或读不了)。 */
+/**
+ * 附加进来的一批文件:[added] 是 (沙箱路径, 大小),[rejected] 是没收下的文件名(太大或读不了)。
+ * [discard] 删掉这批新建的副本:消息最后没发出去(草稿留着、用户会再发)时调用。
+ */
 data class ImportResult(
     val added: List<Pair<String, Long>>,
     val rejected: List<String>,
     val failures: List<AttachmentFailure> = rejected.map { AttachmentFailure(it, AttachmentFailureReason.IO_ERROR) },
+    val discard: suspend () -> Unit = {},
 )
 
 data class AttachmentFailure(val name: String, val reason: AttachmentFailureReason)
@@ -46,14 +50,6 @@ object Attachments {
     private const val CHECK_EVERY = 16L shl 20
     private const val MAX_NAME = 120
     private const val TAG = "MikaAttachments"
-    private val pendingInboxFiles = mutableMapOf<File, GatedFile>()
-
-    /** 重发只认可已导入的附件；创建文件与登记待提交路径对这里是同一步。 */
-    internal fun committedInboxSize(workspace: File, relative: String, gate: WorkspaceFileGate): Long? =
-        synchronized(pendingInboxFiles) {
-            if (File(workspace, relative) in pendingInboxFiles) null
-            else gate.openRead(workspace, relative).use { it.currentSize() }
-        }
 
     /** 去掉路径分隔符、控制字符和格式字符,保留中文与空格,不超过 120 字;什么都不剩时叫 attachment。 */
     fun safeName(display: String): String {
@@ -90,7 +86,8 @@ object Attachments {
     /**
      * 复制到 [workspace] 下的 inbox/,名字没有扩展名时按类型补上(见 [withExtension]);每个文件 ≤ [AttachmentLimits.maxFileBytes](超过的删掉、记进 rejected)。
      * 每个文件开始前(复制中每 16 MB 也)看一次空间:手机可用空间低于 500 MB、或工作区超过 [AttachmentLimits.workspaceMaxBytes] 就不收。
-     * 经 [gate] 在 inbox/ 里新建(不覆盖、按句柄核实);有任何文件被拒时，按句柄清理本批新建的副本。
+     * 经 [gate] 在 inbox/ 里新建(不覆盖、按句柄核实):inbox 被沙箱里的命令换成链接也写不出去;有任何文件被拒时,按句柄清理本批新建的副本。
+     * 全部收下时,结果的 [ImportResult.discard] 可在消息没发出去时删掉这批副本。
      */
     suspend fun importInto(
         context: Context, uris: List<Uri>, workspace: File, gate: WorkspaceFileGate, tree: SandboxTree,
@@ -104,9 +101,10 @@ object Attachments {
                 context.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open attachment")
             }
         }
-        importBatch(workspace, gate, sources, freeBytes, workspaceBytes, limits, logFailure = { base, e ->
+        val result = importBatch(workspace, gate, sources, freeBytes, workspaceBytes, limits, logFailure = { base, e ->
             Log.w(TAG, "Attachment import failed for \"$base\" (${e.javaClass.simpleName}: ${e.message})")
         })
+        result.copy(discard = { tree.shared { withContext(Dispatchers.IO) { result.discard() } } })
     } }
 
     private fun roomFailure(freeBytes: () -> Long, workspaceBytes: () -> Long, limits: AttachmentLimits): AttachmentFailureReason? = when {
@@ -132,7 +130,6 @@ object Attachments {
         logFailure: (String, Exception) -> Unit = { _, _ -> },
     ): ImportResult {
         val created = mutableListOf<GatedFile>()
-        val pending = mutableMapOf<File, GatedFile>()
         var keep = false
         try {
             val added = mutableListOf<Pair<String, Long>>()
@@ -142,15 +139,7 @@ object Attachments {
                 try {
                     val room = { roomFailure(freeBytes, workspaceBytes, limits) }
                     room()?.let { throw AttachmentLimitException(it) }
-                    val file = copyOne(room, open, limits.maxFileBytes, { error -> logFailure(base, error) }) {
-                        synchronized(pendingInboxFiles) {
-                            val (name, file) = gate.createNumbered(workspace, INBOX, base, max = 1000)
-                            val path = File(workspace, "$INBOX/$name")
-                            pendingInboxFiles[path] = file
-                            pending[path] = file
-                            file
-                        }
-                    }
+                    val file = copyOne(workspace, gate, base, room, open, limits.maxFileBytes) { error -> logFailure(base, error) }
                     created += file
                     added += file.entry()
                 } catch (e: CancellationException) {
@@ -165,16 +154,16 @@ object Attachments {
             currentCoroutineContext().ensureActive()
             added.forEach(onCopied)
             keep = true
-            return ImportResult(added, emptyList())
+            val names = created.map { it.name }
+            return ImportResult(added, emptyList(), discard = {
+                for (name in names) {
+                    try { gate.delete(workspace, "$INBOX/$name") } catch (e: Exception) { logFailure(name, e) }
+                }
+            })
         } finally {
             for (file in created) {
                 if (!keep) file.discard { error -> logFailure(file.name, error) }
                 file.close()
-            }
-            synchronized(pendingInboxFiles) {
-                for ((path, file) in pending) {
-                    if (pendingInboxFiles[path] === file) pendingInboxFiles.remove(path)
-                }
             }
         }
     }
@@ -191,9 +180,7 @@ object Attachments {
         try {
             for ((name, source) in sources) {
                 if (!room()) throw IOException("Not enough space for task attachments")
-                created += copyOne({ if (room()) null else AttachmentFailureReason.IO_ERROR }, { source.inputStream() }, limits.maxFileBytes) {
-                    gate.createNumbered(workspace, INBOX, safeName(name), max = 1000).second
-                }
+                created += copyOne(workspace, gate, safeName(name), { if (room()) null else AttachmentFailureReason.IO_ERROR }, { source.inputStream() }, limits.maxFileBytes)
             }
             launch(created.map { it.entry() })
         } catch (e: Throwable) {
@@ -203,10 +190,10 @@ object Attachments {
     }
 
     private suspend fun copyOne(
-        room: () -> AttachmentFailureReason?, open: () -> InputStream, maxFileBytes: Long,
-        logCleanupFailure: (Exception) -> Unit = {}, create: () -> GatedFile,
+        workspace: File, gate: WorkspaceFileGate, base: String, room: () -> AttachmentFailureReason?,
+        open: () -> InputStream, maxFileBytes: Long = MAX_BYTES, logCleanupFailure: (Exception) -> Unit = {},
     ): GatedFile {
-        val g = create()
+        val (_, g) = gate.createNumbered(workspace, INBOX, base, max = 1000)
         var size = 0L
         try {
             open().use { input ->

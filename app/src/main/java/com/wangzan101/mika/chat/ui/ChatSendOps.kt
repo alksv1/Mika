@@ -194,7 +194,8 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
      * 全部复制成功后,把每个附件写成一行「附件:<路径>(<大小>)」接在话后面,交给前台派成一件新任务
      * (见 [DeskChatOps.sendFiles]);没接前台时照旧在这条会话里开始任务。
      * 有附件没收下时保留草稿并列出失败项,由用户重试或移除后再发送。
-     * 复制期间换了对话或开始了别的任务就不发了(复制进去的文件留在原对话的工作区里)。
+     * 复制期间换了对话、对话被删或开始了别的任务就不发了,草稿和附件选择留着;
+     * 凡是复制成功却没发出去的路,都删掉这次新建的副本([ImportResult.discard]),用户再发时不会多出一份。
      * 编辑后重发([fromDraft] 为 false)走同一条路:附件是这条会话工作区里已有的文件,不动输入框里的草稿;
      * 它把截掉旧轮次的 [commit] 留给这里:确定要发了(附件都收下了、还在这个对话里)才做,返回 false 就不发。
      */
@@ -257,25 +258,26 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
                 session.releaseUnusedLibraryCopies()
             }
             session.updateDraft(id) { it.copy(importing = false, rejected = r.failures) }
-            if (r.rejected.isNotEmpty()) return@launch
-            val goal = withAttachments(text, r.added)
-            val now = _ui.value
-            if (goal.isEmpty() || now.conversationId != id || id in _deleted.value) return@launch
-            // 交给前台时不看有没有任务在跑;不走前台时照旧:复制期间开始了别的任务就不发了,草稿和附件留着
-            val accepted = desk != null || now.composer == ComposerMode.Idle
-            // 编辑后重发到这里才截掉旧轮次,编辑前输入框里的草稿也在那一步放回来:当前的附件等它做完再读
-            if (accepted && !commit()) return@launch
-            val currentAttachments = _ui.value.attachments
-            val draftReplaced = !fromDraft || sharedDraftSerial != serialBefore
-            val keepNewerAttachments = draftReplaced || currentAttachments != submitted.attachments
-            if (accepted && desk != null) {
-                if (!keepNewerAttachments) vm.drafting.discardSharedDraft()
-                claim(id)
-                desk.line(id).sendFiles(text, goal, r.added, deskTitle(text, items), editHistory)
-            } else if (accepted) {
-                begin(goal, id, clearDraftAttachments = !keepNewerAttachments, editHistory = editHistory)
-            }
-            if (accepted) {
+            // 没发出去的每条路都落到 sent = false:草稿留着,删掉这次新建的副本
+            val sent = run send@{
+                if (r.rejected.isNotEmpty()) return@send false
+                val goal = withAttachments(text, r.added)
+                val now = _ui.value
+                if (goal.isEmpty() || now.conversationId != id || id in _deleted.value) return@send false
+                // 交给前台时不看有没有任务在跑;不走前台时照旧:复制期间开始了别的任务就不发了,草稿和附件留着
+                if (desk == null && now.composer != ComposerMode.Idle) return@send false
+                // 编辑后重发到这里才截掉旧轮次,编辑前输入框里的草稿也在那一步放回来:当前的附件等它做完再读
+                if (!commit()) return@send false
+                val currentAttachments = _ui.value.attachments
+                val draftReplaced = !fromDraft || sharedDraftSerial != serialBefore
+                val keepNewerAttachments = draftReplaced || currentAttachments != submitted.attachments
+                if (desk != null) {
+                    if (!keepNewerAttachments) vm.drafting.discardSharedDraft()
+                    claim(id)
+                    desk.line(id).sendFiles(text, goal, r.added, deskTitle(text, items), editHistory)
+                } else {
+                    begin(goal, id, clearDraftAttachments = !keepNewerAttachments, editHistory = editHistory)
+                }
                 vm.flushPendingMainModel(id)
                 if (!draftReplaced) vm.drafting.discardSharedDraft()
                 _ui.update {
@@ -286,7 +288,9 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
                     )
                 }
                 session.releaseUnusedLibraryCopies()
+                true
             }
+            if (!sent) r.discard()
         }
         desk?.line(id)?.trackAttachmentImport(preparing)
         return true

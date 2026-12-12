@@ -1,7 +1,6 @@
 package com.wangzan101.mika.chat
 
 import android.content.Context
-import com.wangzan101.mika.cap.sandbox.Attachments
 import com.wangzan101.mika.cap.sandbox.SandboxDirs
 import com.wangzan101.mika.cap.sandbox.WorkspaceKey
 import com.wangzan101.mika.core.workspace.SandboxPaths
@@ -149,9 +148,7 @@ internal fun checkRetryAttachments(workspace: File, paths: List<String>, gate: W
         val rel = retryRelative(path)
         if (rel == null) RetryAttachmentResult(path, RetryAttachmentStatus.FAILED)
         else try {
-            val size = Attachments.committedInboxSize(workspace, rel, gate)
-            if (size == null) RetryAttachmentResult(path, RetryAttachmentStatus.MISSING)
-            else RetryAttachmentResult(path, RetryAttachmentStatus.COPIED, size)
+            gate.openRead(workspace, rel).use { RetryAttachmentResult(path, RetryAttachmentStatus.COPIED, it.currentSize()) }
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
             RetryAttachmentResult(path, failureStatus(e))
         }

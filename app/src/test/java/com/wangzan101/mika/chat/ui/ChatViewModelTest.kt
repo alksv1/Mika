@@ -9,7 +9,6 @@ import com.wangzan101.mika.cap.sandbox.AttachmentLimits
 import com.wangzan101.mika.cap.sandbox.Attachments
 import com.wangzan101.mika.cap.sandbox.ImportResult
 import com.wangzan101.mika.cap.sandbox.JVM_GATE
-import com.wangzan101.mika.cap.sandbox.SandboxDirs
 import com.wangzan101.mika.chat.BranchCopyResult
 import com.wangzan101.mika.chat.BranchOrigin
 import com.wangzan101.mika.chat.BranchWorkspace
@@ -21,9 +20,6 @@ import com.wangzan101.mika.chat.DeleteBatch
 import com.wangzan101.mika.chat.SharedDraft
 import com.wangzan101.mika.chat.SharedDraftAttachment
 import com.wangzan101.mika.chat.SharedDraftStore
-import com.wangzan101.mika.chat.ProjectStore
-import com.wangzan101.mika.chat.WorkspaceResolver
-import com.wangzan101.mika.chat.checkRetryAttachments
 import com.wangzan101.mika.task.ConfirmationNotifier
 import com.wangzan101.mika.core.agent.FailKind
 import com.wangzan101.mika.core.agent.GateReason
@@ -49,7 +45,6 @@ import com.wangzan101.mika.task.QueuedSource
 import com.wangzan101.mika.chat.ui.PipPhysics.Corner
 import com.wangzan101.mika.core.agent.AttachedPage
 import com.wangzan101.mika.core.screen.user.UserScreenMessage
-import com.wangzan101.mika.core.workspace.SandboxTree
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -2108,6 +2103,67 @@ class ChatViewModelTest {
             calls.filter { it.startsWith("start:") })
     }
 
+    /** 复制好了却没发出去(换了对话、这条对话开始了别的任务):新副本删掉,草稿留着;再发只留一份。 */
+    @Test fun copiedAttachmentsThatWereNotSentAreDiscardedSoResendLeavesOneCopy() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        val id = store.newConversation()
+        val other = store.newConversation()
+        val workspace = tmp.newFolder()
+        val inbox = File(workspace, "inbox")
+        var release = CompletableDeferred<Unit>()
+        val vm = ChatViewModel(
+            backgroundScope, state, stage, actions, store,
+            sandboxReady = MutableStateFlow(true),
+            importAttachments = { _, uris ->
+                val r = Attachments.importBatch(
+                    workspace, JVM_GATE, uris.asSequence().map { "报表.csv" to { "new".toByteArray().inputStream() } },
+                    freeBytes = { Attachments.MIN_FREE }, workspaceBytes = { 0 }, limits = AttachmentLimits(),
+                )
+                release.await()
+                r
+            },
+            describeAttachments = { uris -> uris.map { PendingAttachment(it, "报表.csv", 3L) } },
+            shownTask = shown, activeConversations = active,
+        ).also { runCurrent() }
+        vm.openConversation(id)
+        vm.attach(listOf("content://x/1"))
+        runCurrent()
+        vm.input("汇总")
+
+        // 复制期间换到别的对话:不发,副本删掉;回来时草稿和附件选择都在
+        assertTrue(vm.send(vm.ui.value.input, ok))
+        runCurrent()
+        assertEquals(listOf("报表.csv"), inbox.list()!!.toList())
+        vm.openConversation(other)
+        release.complete(Unit)
+        runCurrent()
+        assertTrue(calls.none { it.startsWith("start:") })
+        assertTrue(inbox.list()!!.isEmpty())
+        vm.openConversation(id)
+        runCurrent()
+        assertEquals("汇总", vm.ui.value.input)
+        assertEquals(listOf("content://x/1"), vm.ui.value.attachments.map { it.uri })
+
+        // 复制期间这条对话开始了别的任务(没接前台):同样不发、删掉副本
+        release = CompletableDeferred()
+        assertTrue(vm.send(vm.ui.value.input, ok))
+        runCurrent()
+        startedIn = id
+        emit(TaskState.Running(1, "在做"))
+        release.complete(Unit)
+        runCurrent()
+        assertTrue(calls.none { it.startsWith("start:") })
+        assertTrue(inbox.list()!!.isEmpty())
+        assertEquals(listOf("content://x/1"), vm.ui.value.attachments.map { it.uri })
+
+        // 任务结束后再发:发出去,工作区里只有这一份
+        emit(TaskState.Succeeded("好了"))
+        assertTrue(vm.send(vm.ui.value.input, ok))
+        runCurrent()
+        assertEquals(listOf("start:汇总\n附件:/workspace/inbox/报表.csv(3 B)"), calls.filter { it.startsWith("start:") })
+        assertEquals(listOf("报表.csv"), inbox.list()!!.toList())
+    }
+
     @Test fun attachmentsAloneCanBeSent() = runTest {
         val vm = ChatViewModel(
             backgroundScope, state, stage, actions, ConversationStore(tmp.newFolder()),
@@ -3699,67 +3755,6 @@ class ChatViewModelTest {
         assertEquals(0, vm.ui.value.editing?.turnIndex)
         assertEquals("再看看", vm.ui.value.input)
         assertEquals(listOf("a.pdf"), vm.ui.value.rejectedAttachments.map { it.name })
-    }
-
-    @Test fun resendingAnEditedTurnCannotUseAnotherConversationsUncommittedAttachment() = runTest {
-        val store = ConversationStore(tmp.newFolder())
-        val projects = ProjectStore(tmp.newFolder())
-        val project = projects.create("项目").getOrThrow()
-        val resolver = WorkspaceResolver(store, projects)
-        val dirs = SandboxDirs(tmp.newFolder(), tmp.newFolder(), tmp.newFolder(), JVM_GATE, SandboxTree())
-        val importing = store.newConversation()
-        val editing = store.newConversation()
-        assertTrue(store.setProject(importing, project.id))
-        assertTrue(store.setProject(editing, project.id))
-        val workspace = dirs.workspace(resolver.resolve(importing))
-        assertEquals(workspace, dirs.workspace(resolver.resolve(editing)))
-        val path = "/workspace/inbox/a.pdf"
-        val existingPath = "/workspace/inbox/keep.pdf"
-        val original = "看看\n附件:$path(2 B)"
-        store.append(editing, Turn(original, "好", "succeeded"))
-        store.append(editing, Turn("后来的一句", "也好", "succeeded"))
-        JVM_GATE.createNew(workspace, "inbox/keep.pdf").use { it.write(byteArrayOf(1)) }
-        val uris = listOf("content://files/a.pdf", "content://files/big.pdf")
-        val branch = object : BranchWorkspace {
-            override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long) = null
-            override suspend fun checkInboxAttachments(targetId: String, paths: List<String>) =
-                checkRetryAttachments(dirs.workspace(resolver.resolve(targetId)), paths, JVM_GATE)
-        }
-        lateinit var vm: ChatViewModel
-        vm = ChatViewModel(
-            backgroundScope, state, stage, actions, store, branchWorkspace = branch,
-            sandboxReady = MutableStateFlow(true), projectStore = projects, workspaceResolver = resolver,
-            importAttachments = { id, _ ->
-                val sources = sequence {
-                    yield("a.pdf" to { byteArrayOf(1, 2).inputStream() })
-                    assertEquals(2L, File(workspace, "inbox/a.pdf").length())
-                    assertEquals(RetryAttachmentResult(existingPath, RetryAttachmentStatus.COPIED, 1),
-                        checkRetryAttachments(workspace, listOf(existingPath), JVM_GATE).single())
-                    vm.openConversation(editing)
-                    assertTrue(vm.startEditMessage(0))
-                    vm.input("再看看")
-                    assertTrue(vm.saveEditAndResend(ok))
-                    runCurrent()
-                    assertTrue(File(workspace, "inbox/a.pdf").exists())
-                    yield("big.pdf" to { ByteArray(9).inputStream() })
-                }
-                Attachments.importBatch(dirs.workspace(resolver.resolve(id)), JVM_GATE, sources,
-                    freeBytes = { Attachments.MIN_FREE }, workspaceBytes = { 0 }, limits = AttachmentLimits(maxFileBytes = 8))
-            }, shownTask = shown, activeConversations = active,
-        ).also { runCurrent() }
-        vm.openConversation(importing)
-        vm.attach(uris)
-        runCurrent()
-        assertEquals(uris, vm.ui.value.attachments.map { it.uri })
-        assertTrue(vm.send("导入文件", ok))
-        runCurrent()
-
-        assertEquals(listOf(original, "后来的一句"), store.turns(editing).map { it.userText })
-        assertTrue(calls.none { it.startsWith("start:") })
-        assertEquals(0, vm.ui.value.editing?.turnIndex)
-        assertEquals("再看看", vm.ui.value.input)
-        assertEquals(listOf("a.pdf"), vm.ui.value.rejectedAttachments.map { it.name })
-        assertEquals(setOf("keep.pdf"), File(workspace, "inbox").list()!!.toSet())
     }
 
     /** 第一轮之前没有轮次:新对话是空的;原消息带附件时提示重新添加。 */
