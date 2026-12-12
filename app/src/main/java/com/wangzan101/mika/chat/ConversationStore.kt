@@ -621,8 +621,8 @@ class ConversationStore(
     }
 
     /**
-     * 子对话可归到已保存或本进程已派活的前台对话下。父对话删掉了,或重启后找不到它的记录,
-     * 就单独打开子对话,原有派活关系仍由 [deskParent] 读取。
+     * 已保存或本进程已派活的前台对话。父对话删掉了,或重启后找不到它的记录,
+     * 聊天就单独打开子对话。通话归属仍沿用 [deskParent] 记录的派活关系。
      */
     @Synchronized
     internal fun availableDeskParent(id: String): String? =
