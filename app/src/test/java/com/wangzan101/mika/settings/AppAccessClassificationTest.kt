@@ -63,6 +63,38 @@ class AppAccessClassificationTest {
         assertEquals(listOf(bank), recommendedApps(apps, reopened.current()))
     }
 
+    @Test fun refreshRetriesOnlyPackagesWithInvalidCategories() = runTest {
+        val weather = "com.example.weather" to "Fixture Weather"
+        val apps = listOf(bank, notes, weather)
+        val partial = FixtureModel {
+            """[
+                {"package":"${bank.first}","category":"Finance","reason":"Payments"},
+                {"package":"${notes.first}","reason":"Notes"},
+                {"package":"${weather.first}","category":"Productivty"}
+            ]"""
+        }
+        refresh(AppAccessStore(file), apps, partial)
+        assertEquals(listOf(apps.map { it.first }), partial.requests)
+
+        val reopened = AppAccessStore(file)
+        val firstClassifications = reopened.current().classifications
+        val recovered = FixtureModel {
+            """[
+                {"package":"${notes.first}","category":"Productivity","reason":"Notes"},
+                {"package":"${weather.first}","category":"Other","reason":"Weather"}
+            ]"""
+        }
+        refresh(reopened, apps, recovered)
+
+        assertEquals(listOf(listOf(notes.first, weather.first)), recovered.requests)
+        assertEquals(mapOf(bank.first to AppClassification(AppCategory.Finance, "Payments")), firstClassifications)
+        assertEquals(firstClassifications + mapOf(
+            notes.first to AppClassification(AppCategory.Productivity, "Notes"),
+            weather.first to AppClassification(AppCategory.Other, "Weather"),
+        ), AppAccessStore(file).current().classifications)
+        assertEquals(listOf(bank), recommendedApps(apps, reopened.current()))
+    }
+
     @Test fun refreshRetriesLegacyPlaceholderAndKeepsRecordedChoices() = runTest {
         val legacy = """{
             "version":1,"blocked":["com.example.blocked"],"shareAllowed":["com.example.blocked"],

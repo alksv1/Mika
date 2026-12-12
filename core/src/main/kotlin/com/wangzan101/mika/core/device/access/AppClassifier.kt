@@ -43,8 +43,8 @@ class AppClassifier(
                 val o = item.jsonObject
                 val pkg = o["package"]?.jsonPrimitive?.content ?: return@mapNotNull null
                 if (pkg !in packages) return@mapNotNull null
-                val category = o["category"]?.jsonPrimitive?.content?.let { value -> AppCategory.entries.firstOrNull { it.name == value } }
-                    ?: AppCategory.Unknown
+                val categoryName = (o["category"] as? JsonPrimitive)?.contentOrNull
+                val category = AppCategory.entries.firstOrNull { it.name == categoryName } ?: return@mapNotNull null
                 pkg to AppClassification(category, o["reason"]?.jsonPrimitive?.content.orEmpty().take(240))
             }.toMap()
         }.getOrDefault(emptyMap())
