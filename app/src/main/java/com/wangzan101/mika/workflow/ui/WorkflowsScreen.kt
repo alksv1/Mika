@@ -229,8 +229,9 @@ internal fun WorkflowsScreen(runtime: WorkflowRuntime, onBack: () -> Unit, onOpe
                     Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("workflow-continue"), size = ButtonSize.Medium, enabled = !busy)
                 WorkflowPhase.Review -> {
                     val current = run.current
-                    if (current != null && current.problem.isNotBlank()) {
-                        NoticeBanner(stepProblem(current.problem), Modifier.padding(bottom = 12.dp))
+                    val problem = current?.reviewProblem.orEmpty()
+                    if (problem.isNotBlank()) {
+                        NoticeBanner(stepProblem(problem), Modifier.padding(bottom = 12.dp))
                     }
                     PageIntro(stringResource(R.string.workflow_review_note))
                     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -393,13 +394,14 @@ internal fun WorkflowsScreen(runtime: WorkflowRuntime, onBack: () -> Unit, onOpe
             dismissButton = { TextButton({ retrying = null }, enabled = !busy) { Text(stringResource(R.string.cancel)) } })
     }
     viewing?.let { (stepTitle, attempt) ->
+        val problem = attempt.reviewProblem
         MikaDialog(onDismissRequest = { viewing = null }, title = { Text(stringResource(R.string.workflow_result_label)) },
             text = { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stepTitle, style = MikaType.BodyStrong, color = c.ink)
                 if (attempt.manual) CapabilityTag(stringResource(R.string.workflow_manual_result), tone = TagTone.Accent)
-                if (attempt.problem.isNotBlank()) Text(stepProblem(attempt.problem), style = MikaType.Caption, color = c.bad)
+                if (problem.isNotBlank()) Text(stepProblem(problem), style = MikaType.Caption, color = c.bad)
                 if (attempt.result.isNotBlank()) SelectionContainer { Text(attempt.result, style = MikaType.Body, color = c.ink) }
-                else if (attempt.problem.isBlank()) Text(stringResource(attemptLabel(attempt.phase)), style = MikaType.Caption, color = c.ink3)
+                else if (problem.isBlank()) Text(stringResource(attemptLabel(attempt.phase)), style = MikaType.Caption, color = c.ink3)
                 if (onOpenConversation != null) MikaButton(stringResource(R.string.workflow_view_chat),
                     { viewing = null; onOpenConversation(attempt.conversationId) },
                     Modifier.fillMaxWidth(), kind = ButtonKind.Tonal, size = ButtonSize.Medium)

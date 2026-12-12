@@ -83,11 +83,22 @@ class TelegramRuntime(
     override fun ownerDeliveryPeer() = store.account()?.let(store::messagePeer)
     override fun isRevoked(e: Exception) = e.isRevokedToken()
 
+    @Volatile private var verifiedConnection = false
+
+    override fun onMonitorStart() {
+        verifiedConnection = false
+    }
+
     override suspend fun runSession(connected: () -> Unit) {
-        if (channel.pollOnce() != null) connected()
+        val timeout = if (verifiedConnection) TelegramApi.DEFAULT_POLL_TIMEOUT_SEC else 0
+        if (channel.pollOnce(timeout) != null) {
+            verifiedConnection = true
+            connected()
+        }
     }
 
     override suspend fun onSessionFailure(e: Exception) {
+        verifiedConnection = false
         if (e is TelegramApiException && e.code == 409) {
             val token = store.account()?.botToken
             if (token != null) runCatching { api.deleteWebhook(token) }

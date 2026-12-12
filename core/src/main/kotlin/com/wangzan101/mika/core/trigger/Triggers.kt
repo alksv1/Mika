@@ -154,14 +154,19 @@ class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(),
     @Synchronized override fun upsert(trigger: TriggerDefinition) { triggers[trigger.id] = trigger.storable() }
 
     /** 保存编辑并终止旧条件检查的派发资格；已经开始的动作继续收尾。 */
-    @Synchronized fun edit(trigger: TriggerDefinition): Boolean {
+    @Synchronized fun edit(trigger: TriggerDefinition, original: TriggerDefinition? = null): Boolean {
         val previous = triggers[trigger.id] ?: return false
+        // 编辑器打开期间可能已触发；固定间隔排期未改时，沿用账本已推进的下次时间。
+        val updated = if (original != null && trigger.intervalMs != null &&
+            trigger.intervalMs == original.intervalMs && trigger.intervalMs == previous.intervalMs &&
+            trigger.nextAtMs == original.nextAtMs
+        ) trigger.copy(nextAtMs = previous.nextAtMs) else trigger
         if (previous.conditionGoal != null) {
             ledger.values.filter { it.triggerId == trigger.id &&
                 (it.state == TriggerWindowState.Claimed || it.state == TriggerWindowState.Dispatched) }
                 .forEach { mark(it.key, TriggerWindowState.Skipped, CONDITION_PLAN_EDITED) }
         }
-        triggers[trigger.id] = trigger.storable().withConditionHistoryFrom(previous)
+        triggers[trigger.id] = updated.storable().withConditionHistoryFrom(previous)
         return true
     }
 

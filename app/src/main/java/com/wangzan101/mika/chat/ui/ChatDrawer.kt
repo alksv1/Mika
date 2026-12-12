@@ -93,9 +93,9 @@ fun ChatDrawer(
     onToggleSelect: (DrawerConversation) -> Unit = {},
     onSelectAll: () -> Unit = {},
     onDeleteSelected: () -> Unit = {},
-    /** 归档视图里多选后「取消归档」;普通侧栏里用不到。 */
+    /** 批量取消归档。 */
     onUnarchiveSelected: () -> Unit = {},
-    /** 普通侧栏里多选后「归档」;归档视图里用不到。 */
+    /** 批量归档。 */
     onArchiveSelected: () -> Unit = {},
     /** 批量删除的进度和结果;在底部显示,删完过几秒由外面清掉。 */
     deleteBatch: DeleteBatch? = null,
@@ -123,14 +123,13 @@ fun ChatDrawer(
     onShowScreen: (() -> Unit)? = null,
 ) {
     val c = MikaTheme.colors
-    // 能勾的就是此刻列在侧栏里、已经存过的对话(还没存过的当前草稿没有编号,删不了);归档视图里是归档的那些
-    val selectableIds = remember(sections, archived, archivedView) {
-        drawerSelectableIds(sections, archived, archivedView)
+    val searchActive = canSearch && !archivedView && query.isNotBlank()
+    val searchResults = search.takeIf { searchActive }
+    val selectableIds = remember(sections, archived, archivedView, searchResults) {
+        drawerSelectableIds(sections, archived, archivedView, searchResults)
     }
     val selectedCount = selected.count { it in selectableIds }
     val allSelected = selectableIds.isNotEmpty() && selectedCount == selectableIds.size
-    // 搜索时把几个入口收起来，把高度让给结果;清空后原样回来。搜索框在入口上面，位置不跳
-    val searchActive = canSearch && !selecting && !archivedView && query.isNotBlank()
     Column(
         modifier.fillMaxHeight().then(if (permanent) Modifier else Modifier.widthIn(max = DrawerWidth)).fillMaxWidth()
             .background(containerColor)
@@ -160,7 +159,7 @@ fun ChatDrawer(
             DrawerSearchField(query, onQueryChange, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp))
         }
         // 搜索时搜索框下面按归档状态筛;归档视图里没有搜索,自然也没有这一行
-        if (searchActive) SearchArchiveFilterRow(searchFilter, onSearchFilterChange)
+        if (searchActive && !selecting) SearchArchiveFilterRow(searchFilter, onSearchFilterChange)
         // 普通列表的滚动位置在抽屉收起和切入搜索/归档期间保留;收起时不挂载 LazyColumn,避免空列表把位置夹回顶部
         val normalList = rememberLazyListState()
         val normalFirst = drawerNormalFirstKey(sections, showProjectsSection, hasArchiveEntry = !selecting && archived.isNotEmpty())
@@ -199,7 +198,11 @@ fun ChatDrawer(
                         if (search?.searching != false) item("searching") { SearchHint(stringResource(R.string.drawer_searching)) }
                         items(search?.hits.orEmpty(), key = { "s-${it.id}" }) {
                             // 「只看已归档」时每一行都是归档的,不用再标;其余筛选用归档小图标把收起来的对话标出来
-                            ConversationEntry(it, onOpen, onActions, terms, showArchivedMark = searchFilter != SearchArchiveFilter.Archived, showProjectMark = true)
+                            ConversationEntry(
+                                it, onOpen, onActions, terms,
+                                selecting = selecting, selected = it.id in selected, onToggleSelect = onToggleSelect,
+                                showArchivedMark = searchFilter != SearchArchiveFilter.Archived, showProjectMark = true,
+                            )
                         }
                         if (search != null && !search.searching && search.hits.isEmpty()) {
                             item("search-empty") { SearchEmpty(query) }
@@ -294,7 +297,8 @@ fun ChatDrawer(
         archiveBatch?.let { ArchiveStatusBar(it) }
         if (!selecting) archiveUndo?.let { ArchiveUndoBar(it, onUndoArchive) }
         if (selecting) {
-            SelectBar(selectedCount, allSelected, onSelectAll, archivedView, onArchiveSelected, onUnarchiveSelected, onDeleteSelected)
+            val archivedSelection = if (searchResults == null) archivedView else searchResults.selectedArchiveState(selected, searchFilter)
+            SelectBar(selectedCount, allSelected, onSelectAll, archivedSelection, onArchiveSelected, onUnarchiveSelected, onDeleteSelected)
         } else {
             // 设置固定在侧栏最底下靠左;有新版时右边才出现「更新」带红点,点它进「关于 Mika」
             Row(

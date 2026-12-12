@@ -1,21 +1,107 @@
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.trigger.ConditionNotify
+import com.wangzan101.mika.core.trigger.PlanDraft
+import com.wangzan101.mika.core.trigger.PlanRepeat
 import com.wangzan101.mika.core.trigger.TriggerDefinition
+import com.wangzan101.mika.core.trigger.TriggerEngine
+import com.wangzan101.mika.core.trigger.TriggerSnapshot
 import com.wangzan101.mika.core.trigger.TriggerSource
 import com.wangzan101.mika.core.trigger.TriggerWindowState
-import com.wangzan101.mika.core.trigger.TriggerSnapshot
+import com.wangzan101.mika.core.trigger.editedTrigger
+import com.wangzan101.mika.core.trigger.toPlanDraft
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FileTriggerStoreTest {
+    @Test fun savingReminderTextAfterDeliveryKeepsTheAdvancedSchedule() {
+        assertReminderEditKeepsCadence(openAfterDelivery = false, saveAfterDelivery = true)
+    }
+
+    @Test fun savingReminderTextBeforeDeliveryKeepsTheSchedule() {
+        assertReminderEditKeepsCadence(openAfterDelivery = false, saveAfterDelivery = false)
+    }
+
+    @Test fun reopeningTheEditorAfterDeliveryKeepsTheAdvancedSchedule() {
+        assertReminderEditKeepsCadence(openAfterDelivery = true, saveAfterDelivery = true)
+    }
+
+    private fun assertReminderEditKeepsCadence(openAfterDelivery: Boolean, saveAfterDelivery: Boolean) {
+        val file = Files.createTempDirectory("trigger-reminder-edit").resolve("triggers.json").toFile()
+        val first = 1_800_000_000_123L
+        val interval = 120_000L
+        val second = first + interval
+        val original = editedTrigger(
+            PlanDraft("old text", reminder = true, repeat = PlanRepeat.Interval,
+                firstAt = Instant.ofEpochMilli(first).toString(), zone = "UTC", intervalMinutes = "2"),
+            null, "reminder", "thread", first - 1_000,
+        )
+        val store = FileTriggerStore(file)
+        store.upsert(original)
+        var armed: Long? = null
+        val delivered = mutableListOf<Pair<Long, String?>>()
+        fun engine(store: FileTriggerStore) = TriggerEngine(store, { armed = it }) { trigger, window ->
+            delivered += window.dueAtMs to trigger.reminderText
+            store.mark(window.key, TriggerWindowState.Delivered)
+            store.retireDeliveredOneShots()
+        }
+        val initialEngine = engine(store)
+        initialEngine.rearm(first - 1_000)
+        assertEquals(first, armed)
+
+        if (openAfterDelivery) initialEngine.fire(first + 1_000)
+        val opened = store.get(original.id)!!
+        val draft = opened.toPlanDraft().copy(content = "new text")
+        if (saveAfterDelivery && !openAfterDelivery) initialEngine.fire(first + 1_000)
+        val savedAt = first + if (saveAfterDelivery) 2_000 else -100
+        val edited = editedTrigger(draft, opened, "unused", "unused", savedAt)
+        val savingStore = FileTriggerStore(file)
+        assertTrue(savingStore.edit(edited, original = opened))
+        val saved = FileTriggerStore(file).get(original.id)!!
+        assertTrue(saved.enabled)
+        assertEquals("new text", saved.reminderText)
+        assertEquals(if (saveAfterDelivery) second else first, saved.nextAtMs)
+
+        val updatedEngine = engine(savingStore)
+        updatedEngine.rearm(savedAt)
+        assertEquals(if (saveAfterDelivery) second else first, armed)
+        if (!saveAfterDelivery) updatedEngine.fire(first + 1_000)
+        assertEquals(second, armed)
+        updatedEngine.fire(second + 1_000)
+        val firstText = if (saveAfterDelivery) "old text" else "new text"
+        assertEquals(listOf(first to firstText, second to "new text"), delivered)
+        assertEquals(second + interval, armed)
+    }
+
+    @Test fun changingTheReminderScheduleReplacesTheAdvancedTime() {
+        val file = Files.createTempDirectory("trigger-reminder-reschedule").resolve("triggers.json").toFile()
+        val first = 1_800_000_000_123L
+        val opened = TriggerDefinition("reminder", "thread", "text", first, intervalMs = 120_000, reminderText = "text")
+        val store = FileTriggerStore(file)
+        store.upsert(opened)
+        val window = store.claimDue(first + 1_000).single()
+        store.mark(window.key, TriggerWindowState.Delivered)
+        val newTime = first + 180_000
+        val draft = opened.toPlanDraft().copy(firstAt = Instant.ofEpochMilli(newTime).toString())
+        for (minutes in listOf("2", "4")) {
+            val edited = editedTrigger(draft.copy(intervalMinutes = minutes), opened, "unused", "unused", first + 2_000)
+            assertTrue(store.edit(edited, original = opened))
+            var armed: Long? = null
+            val reopened = FileTriggerStore(file)
+            TriggerEngine(reopened, { armed = it }) { _, _ -> }.rearm(first + 2_000)
+            assertEquals(newTime, armed)
+            assertEquals(minutes.toLong() * 60_000, reopened.get(opened.id)!!.intervalMs)
+        }
+    }
+
     @Test fun failedSidecarWriteKeepsPreviousScheduleInMemoryAndOnDisk() {
         assertInterruptedEditKeepsPreviousSchedule("triggers.json.conditions.tmp")
     }
