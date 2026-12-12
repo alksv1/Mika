@@ -243,6 +243,28 @@ class PlanEditorTest {
         assertNull(weekly.intervalMs)
     }
 
+    @Test fun calendarEditsRecalculateChangedSchedulesAndElapsedStarts() {
+        val first = Instant.parse("2026-11-20T01:00:00Z").toEpochMilli()
+        val original = TriggerDefinition(
+            "plan", "thread", "goal", first,
+            calendarTime = "09:00", calendarZone = zone, calendarDays = listOf(5),
+        )
+        val draft = original.toPlanDraft()
+        val changes = listOf(
+            draft.copy(clock = "10:00") to "2026-11-06T02:00:00Z",
+            draft.copy(zone = "UTC") to "2026-11-06T09:00:00Z",
+            draft.copy(weekdays = setOf(1)) to "2026-11-09T01:00:00Z",
+            draft.copy(repeat = PlanRepeat.Daily) to "2026-11-06T01:00:00Z",
+        )
+        for ((changed, expected) in changes) {
+            val edited = editedTrigger(changed, original, "unused", "unused", now)
+            assertEquals(Instant.parse(expected).toEpochMilli(), edited.nextAtMs)
+        }
+
+        val edited = editedTrigger(draft.copy(content = "new goal"), original, "unused", "unused", first)
+        assertEquals(Instant.parse("2026-11-27T01:00:00Z").toEpochMilli(), edited.nextAtMs)
+    }
+
     @Test fun editsWithoutChangingOwnershipOrUnrelatedConditionHistory() {
         val original = TriggerDefinition(
             "plan", "thread", "old", now + 60_000,

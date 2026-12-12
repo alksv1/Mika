@@ -10,6 +10,7 @@ import com.wangzan101.mika.core.trigger.TriggerSource
 import com.wangzan101.mika.core.trigger.TriggerWindowState
 import com.wangzan101.mika.core.trigger.editedTrigger
 import com.wangzan101.mika.core.trigger.toPlanDraft
+import com.wangzan101.mika.core.trigger.upcoming
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -22,6 +23,49 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FileTriggerStoreTest {
+    @Test fun savingTextKeepsTheDelayedStartOfDailyAndWeeklyReminders() {
+        val now = Instant.parse("2026-12-14T08:00:00Z").toEpochMilli()
+        val early = Instant.parse("2026-12-14T09:00:00Z").toEpochMilli()
+        val first = Instant.parse("2026-12-30T09:00:00Z").toEpochMilli()
+        val second = Instant.parse("2026-12-30T17:00:00Z").toEpochMilli()
+
+        for (days in listOf(emptyList(), listOf(3, 1))) {
+            val file = Files.createTempDirectory("trigger-calendar-edit").resolve("triggers.json").toFile()
+            val store = FileTriggerStore(file)
+            store.upsert(TriggerDefinition(
+                "reminder", "chat", "old text", first, reminderText = "old text",
+                calendarTime = "09:00", calendarTimes = listOf("09:00", "17:00"),
+                calendarZone = "UTC", calendarDays = days,
+            ))
+            val opened = store.get("reminder")!!
+            val draft = opened.toPlanDraft().copy(content = "new text")
+            val preview = editedTrigger(draft, opened, "unused", "unused", now)
+            assertEquals(listOf(first, second), upcoming(preview, now, 2))
+
+            val savedAt = now + 60_000
+            val edited = editedTrigger(draft, opened, "unused", "unused", savedAt)
+            assertTrue(store.edit(edited, original = opened))
+            val reopened = FileTriggerStore(file)
+            val saved = reopened.get(opened.id)!!
+            assertEquals(first, saved.nextAtMs)
+            assertEquals("new text", saved.reminderText)
+
+            var armed: Long? = null
+            val delivered = mutableListOf<Pair<Long, String?>>()
+            val engine = TriggerEngine(reopened, { armed = it }) { trigger, window ->
+                delivered += window.dueAtMs to trigger.reminderText
+                reopened.mark(window.key, TriggerWindowState.Delivered)
+            }
+            engine.rearm(savedAt)
+            assertEquals(first, armed)
+            engine.fire(early)
+            assertTrue(delivered.isEmpty())
+            engine.fire(first)
+            assertEquals(listOf(first to "new text"), delivered)
+            assertEquals(second, armed)
+        }
+    }
+
     @Test fun savingReminderTextAfterDeliveryKeepsTheAdvancedSchedule() {
         assertReminderEditKeepsCadence(openAfterDelivery = false, saveAfterDelivery = true)
     }
