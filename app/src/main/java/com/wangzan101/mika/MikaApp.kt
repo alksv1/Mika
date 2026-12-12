@@ -737,6 +737,9 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                                 .map(com.wangzan101.mika.core.frontdesk.LlmBrain::toolSpec),
                             background = desks.background(id),
                             log = { MikaLog.w("MikaDesk", it) },
+                            // 「嘴上答应了却没开工」的检查用轻量模型,没配时用前台自己的
+                            judge = tasks.modelSnapshot(this@MikaApp, com.wangzan101.mika.core.model.ModelSession.of(id), mainOverride)
+                                .oneShotLight ?: model,
                         )
                     }
                 },

@@ -541,4 +541,23 @@ class TelegramStoreAndChannelTest {
         assertEquals(62L, store.offset())
         reg.close()
     }
+
+    @Test
+    fun `pollOnce passes explicit timeoutSeconds for instant initial probe`() = runBlocking {
+        store.saveAccount(testAccount)
+        store.setEnabled(true)
+        val reg = channel.start(ChannelInputSink { })
+
+        server.enqueue(MockResponse().setBody("""{"ok":true,"result":[]}"""))
+        server.enqueue(MockResponse().setBody("""{"ok":true,"result":[]}"""))
+
+        assertEquals(emptyList<Any>(), channel.pollOnce(timeoutSeconds = 0))
+        assertEquals(emptyList<Any>(), channel.pollOnce())
+
+        val probeBody = server.takeRequest().body.readUtf8()
+        val longPollBody = server.takeRequest().body.readUtf8()
+        assertTrue(probeBody, probeBody.contains("\"timeout\":0"))
+        assertTrue(longPollBody, longPollBody.contains("\"timeout\":30"))
+        reg.close()
+    }
 }

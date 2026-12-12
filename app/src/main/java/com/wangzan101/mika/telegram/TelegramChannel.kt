@@ -108,7 +108,9 @@ class TelegramChannel(
             }
         }
 
-    suspend fun pollOnce(): List<TelegramUpdate>? = pollLock.withLock {
+    suspend fun pollOnce(
+        timeoutSeconds: Int = TelegramApi.DEFAULT_POLL_TIMEOUT_SEC,
+    ): List<TelegramUpdate>? = pollLock.withLock {
         val input = sink ?: return@withLock null
         val account = store.account()?.takeIf { store.enabled() } ?: return@withLock null
         store.pending().forEach { pending ->
@@ -121,7 +123,7 @@ class TelegramChannel(
             dispatchPending(pending, account, input)
         }
         val buffered = store.bufferedAlbumUpdates()
-        val updates = receiveUpdates(account, input, buffered.isNotEmpty()) ?: return@withLock null
+        val updates = receiveUpdates(account, input, buffered.isNotEmpty(), timeoutSeconds) ?: return@withLock null
         if (store.account() != account || sink !== input || !store.enabled()) return@withLock null
 
         // 满页时后面的相册消息可能被分页挡住。同一页的普通消息照常处理，相册部分留待下一页。
@@ -159,9 +161,14 @@ class TelegramChannel(
      * 有相册时给后续图片留一点到达时间，普通消息可能穿插在它们之间。
      * 满页后由调用方先保存进度，再从下一个 offset 拉取。
      */
-    private suspend fun receiveUpdates(account: TelegramAccount, input: ChannelInputSink, hasBufferedAlbum: Boolean): List<TelegramUpdate>? {
+    private suspend fun receiveUpdates(
+        account: TelegramAccount,
+        input: ChannelInputSink,
+        hasBufferedAlbum: Boolean,
+        timeoutSeconds: Int,
+    ): List<TelegramUpdate>? {
         val offset = store.offset()
-        val timeout = if (hasBufferedAlbum) 1 else TelegramApi.DEFAULT_POLL_TIMEOUT_SEC
+        val timeout = if (hasBufferedAlbum) minOf(timeoutSeconds, 1) else timeoutSeconds
         var updates = api.getUpdatesCancellable(account.botToken, offset, timeout)
         if (!current(account, input)) return null
         if (updates.size >= TelegramApi.MAX_UPDATE_PAGE_SIZE) return updates
