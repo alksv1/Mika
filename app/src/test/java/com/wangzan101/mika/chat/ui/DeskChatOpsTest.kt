@@ -1284,6 +1284,7 @@ class DeskChatOpsTest {
         )
         assertEquals(1, deleter.impact("parent").keptChildren)
         deleter.delete("parent")
+        assertEquals("parent", store.deskParent("child"))
     }
 
     @Test fun retainedChildOpensItsSavedHistoryFromTheDrawer() = runTest {
@@ -1318,6 +1319,8 @@ class DeskChatOpsTest {
         assertEquals("child", h.vm.ui.value.conversationId)
         assertEquals("child", h.vm.jump.value?.conversationId)
         assertEquals(hit.target, h.vm.jump.value?.target)
+        val exchange = h.vm.ui.value.exchanges.single()
+        assertEquals("最早一班七点发车", (exchange.status as ExchangeStatus.Done).answer)
     }
 
     @Test fun completedChildStillNavigatesToItsSavedParentAfterRestart() = runTest {
