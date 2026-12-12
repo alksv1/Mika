@@ -3984,6 +3984,23 @@ class ChatViewModelTest {
         assertNull(vm.ui.value.projectId)
     }
 
+    @Test fun deletingProjectImmediatelyMarksItsHiddenConversationForDeletion() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        store.append("parent", Turn("安排任务", "已完成", "desk"))
+        store.setProject("parent", "project")
+        store.append("member", Turn("办任务", "已完成", "succeeded"))
+        store.setDeskParent("member", "parent")
+        store.setProject("member", "project")
+        store.append("legacy", Turn("旧任务", "已完成", "succeeded"))
+        store.setDeskParent("legacy", "parent")
+        val vm = vm(store)
+
+        assertEquals(listOf("parent"), store.list().map { it.id })
+        vm.deleteProject("project")
+
+        assertEquals(setOf("parent", "member"), vm.deleted.value)
+    }
+
     @Test fun choosingMainModelWaitsForFirstMessageBeforeWritingSidecar() = runTest {
         val store = ConversationStore(tmp.newFolder())
         val choice = ModelChoice.Model("cfg-2")
