@@ -64,6 +64,7 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -71,6 +72,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -416,7 +419,15 @@ class TaskRun(
         internal set
     /** 已接上的手机侧;浮层恢复声音据此找到当前目标 App,收尾时清空。 */
     @Volatile internal var phone: PhoneSide? = null
+    @Volatile private var workflowJudge: Job? = null
+
     fun cancel() {
+        // 回答已交出时，只撤掉工作流的判定，后续还要写回步骤、释放运行槽。
+        if (workflowAttemptId != null && state.value is TaskState.Succeeded) {
+            stopPressed = true
+            workflowJudge?.cancel()
+            return
+        }
         runControl.cancel()
         if (manualControl.state.value != com.wangzan101.mika.core.run.ManualControl.State.Automatic) {
             scope.launch { manualControl.close() }
@@ -852,6 +863,20 @@ class TaskRun(
      * 放弃、失败、取消的不判(结局已经清楚),返回 null;判不成是 [RunOutcome.Unknown]。
      */
     suspend fun settleOutcome(end: TaskState, conversations: ConversationStore): JudgedOutcome? = runTeardown.settleOutcome(end, conversations)
+
+    internal suspend fun settleWorkflowOutcome(end: TaskState.Succeeded, conversations: ConversationStore): JudgedOutcome? = coroutineScope {
+        val judge = async(start = CoroutineStart.LAZY) { runCatching { settleOutcome(end, conversations) }.getOrNull() }
+        workflowJudge = judge
+        if (stopPressed) judge.cancel()
+        try {
+            judge.await()
+        } catch (_: CancellationException) {
+            ensureActive()
+            null
+        } finally {
+            workflowJudge = null
+        }
+    }
 
     /**
      * 结果通知发出之后调用:记下用到的个人技能的结果、提取记忆、起草技能,提示挂到这一轮的结果卡片上并存进对话。

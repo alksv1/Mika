@@ -294,15 +294,19 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
         if (!run.conditionCheck) recordTurn(store, run, end, run.runId.value, run.sharedFiles.value, run.audios.value, run.photos.value, run.videos.value, run.joinedSteers(), run.usedGroups, run.joinedInterrupted(), run.joinedFinished())
         // Sequential workflows must know whether the step actually completed before dispatching the next one.
         // Reuse the existing outcome judge once; unknown/partial results remain for the user to resolve.
-        val workflowJudged = if (run.workflowAttemptId != null) runCatching { run.settleOutcome(end, store) }.getOrNull() else null
+        val workflowJudged = if (run.workflowAttemptId != null && end is TaskState.Succeeded) run.settleWorkflowOutcome(end, store) else null
         run.workflowAttemptId?.let { attempt ->
             withContext(Dispatchers.IO) {
                 // 用户停下这一步时记下原因:暂停 Mika 引起的沿用暂停的说法,其余(界面、渠道、胶囊等)记为被用户停止
-                val problem = (end as? TaskState.Failed)?.reason
-                    ?: if (end != TaskState.Cancelled) workflowJudged?.reason.orEmpty()
-                    else if (pausedBlocks()) PauseFlag.REASON else "stopped"
+                val paused = pausedBlocks()
+                val stopped = end == TaskState.Cancelled || (end is TaskState.Succeeded && (run.stopPressed || paused))
+                val problem = when {
+                    stopped -> if (paused) PauseFlag.REASON else "stopped"
+                    end is TaskState.Failed -> end.reason
+                    else -> workflowJudged?.reason.orEmpty()
+                }
                 (application as com.wangzan101.mika.MikaApp).workflows.complete(attempt,
-                    end is TaskState.Succeeded && workflowJudged?.outcome == RunOutcome.Done,
+                    !stopped && workflowJudged?.outcome == RunOutcome.Done,
                     (end as? TaskState.Succeeded)?.answer.orEmpty(),
                     problem)
             }
