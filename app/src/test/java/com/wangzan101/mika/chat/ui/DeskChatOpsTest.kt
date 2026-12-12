@@ -3,6 +3,7 @@ package com.wangzan101.mika.chat.ui
 import com.wangzan101.mika.cap.sandbox.ImportResult
 import com.wangzan101.mika.chat.BranchCopyResult
 import com.wangzan101.mika.chat.BranchWorkspace
+import com.wangzan101.mika.chat.ConversationDeleter
 import com.wangzan101.mika.chat.ConversationSettings
 import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.chat.RetryAttachmentResult
@@ -65,6 +66,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -1260,13 +1262,74 @@ class DeskChatOpsTest {
         assertEquals(h.vm.ui.value.exchanges.single().runId, saved.runId)
     }
 
-    // 用户只看得到 Mika:通知、小画面、旧链接要打开 Mika 办事用的子对话时,打开的是它所属的那条聊天
+    // 父对话首轮尚未落盘时，任务入口也应回到发起任务的对话。
     @Test fun openingAChildConversationOpensItsParent() = runTest {
         val h = harness(ScriptBrain({ _, _ -> }))
         h.store.setDeskParent("child-9", "c")
         h.vm.openConversation("child-9")
         runCurrent()
         assertEquals("c", h.vm.ui.value.conversationId)
+    }
+
+    private fun completedDeskTask(store: ConversationStore) {
+        store.setDeskParent("child", "parent")
+        store.append("parent", Turn("查一下车次", "我让后台去查了", DeskTurn.STATUS, deskTasks = listOf("child")))
+        store.append("child", Turn("查询明早车次", "最早一班七点发车", "succeeded"))
+    }
+
+    private suspend fun deleteParent(store: ConversationStore) {
+        val deleter = ConversationDeleter(
+            store, MutableStateFlow(emptyList()), cancelTasks = {}, schedulesOf = { emptyList() },
+            deleteWorkspace = {}, io = EmptyCoroutineContext,
+        )
+        assertEquals(1, deleter.impact("parent").keptChildren)
+        deleter.delete("parent")
+    }
+
+    @Test fun retainedChildOpensItsSavedHistoryFromTheDrawer() = runTest {
+        val h = harness(null)
+        completedDeskTask(h.store)
+        deleteParent(h.store)
+        val row = h.store.list().single()
+        assertEquals("child", row.id)
+        assertEquals("最早一班七点发车", h.store.turns(row.id).single().outcome)
+
+        h.vm.openConversation(row.id)
+
+        assertEquals("child", h.vm.ui.value.conversationId)
+        val exchange = h.vm.ui.value.exchanges.single()
+        assertEquals("查询明早车次", exchange.goal)
+        assertEquals("最早一班七点发车", (exchange.status as ExchangeStatus.Done).answer)
+    }
+
+    @Test fun retainedChildBodyHitOpensAtItsMessageAfterRestart() = runTest {
+        val dir = tmp.newFolder()
+        val store = ConversationStore(dir)
+        completedDeskTask(store)
+        deleteParent(store)
+        val h = harness(null, store = ConversationStore(dir))
+        val hit = h.store.search.search("七点发车", h.store.list(includeArchived = true)).hits.single()
+        assertEquals("child", hit.id)
+        assertFalse(hit.inTitle)
+        assertEquals(ChatTarget.Status(0), hit.target)
+
+        h.vm.openConversationAt(hit.id, requireNotNull(hit.target))
+
+        assertEquals("child", h.vm.ui.value.conversationId)
+        assertEquals("child", h.vm.jump.value?.conversationId)
+        assertEquals(hit.target, h.vm.jump.value?.target)
+    }
+
+    @Test fun completedChildStillNavigatesToItsSavedParentAfterRestart() = runTest {
+        val dir = tmp.newFolder()
+        completedDeskTask(ConversationStore(dir))
+        val h = harness(null, store = ConversationStore(dir))
+        assertEquals(listOf("parent"), h.store.list().map { it.id })
+
+        h.vm.openConversation("child")
+
+        assertEquals("parent", h.vm.ui.value.conversationId)
+        assertEquals("查一下车次", h.vm.ui.value.exchanges.single().goal)
     }
 
     @Test fun deskReplyAndNoticeMeterTokensAndContextIntoConversation() = runTest {
