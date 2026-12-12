@@ -38,6 +38,7 @@ import com.wangzan101.mika.cap.phone.a11y.launchableApps
 import com.wangzan101.mika.core.device.access.*
 import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.settings.AppAccessStore
+import com.wangzan101.mika.settings.appsNeedingClassification
 import com.wangzan101.mika.settings.modelFor
 import com.wangzan101.mika.ui.components.*
 import com.wangzan101.mika.ui.theme.MikaIcons
@@ -107,6 +108,10 @@ internal fun resolveAppAccessListMode(
 internal fun currentCategoryFor(state: AppAccessState, pkg: String): AppCategory =
     state.classifications[pkg]?.category ?: AppCategory.Unknown
 
+// 推荐只含还在允许范围内的金融应用:已经禁用的不再重复出现。
+internal fun recommendedApps(apps: List<Pair<String, String>>, state: AppAccessState): List<Pair<String, String>> =
+    apps.filter { (pkg, _) -> state.classifications[pkg]?.category == AppCategory.Finance && pkg !in state.blocked }
+
 internal fun shouldSaveCategoryChange(current: AppClassification?, selected: AppCategory): Boolean =
     current == null || current.category != selected || !current.manual
 
@@ -148,11 +153,8 @@ fun AppAccessScreen(
     var editing by remember { mutableStateOf<String?>(null) }
     DisposableEffect(accessStore) { val protection = accessStore.protectUi(); onDispose { protection.close() } }
 
-    // 推荐只含还在允许范围内的金融应用:已经禁用的不再重复出现。
     val recommended = remember(apps, state.classifications, state.blocked) {
-        apps.filter { (pkg, _) ->
-            state.classifications[pkg]?.category == AppCategory.Finance && pkg !in state.blocked
-        }
+        recommendedApps(apps, state)
     }
 
     fun save(action: () -> Unit) {
@@ -171,7 +173,7 @@ fun AppAccessScreen(
             if (!classifyNow || !classifyApps) return
             val latest = accessStore.current()
             if (!latest.available) return
-            val pending = apps.filter { latest.classifications[it.first] == null }
+            val pending = latest.appsNeedingClassification(apps)
             if (pending.isEmpty()) return
             val model = app.providers.modelFor(ModelRole.Light) ?: app.providers.modelFor(ModelRole.Main)
             if (model == null) {
@@ -181,9 +183,7 @@ fun AppAccessScreen(
             val classifier = AppClassifier(model, app.providers.modelFor(ModelRole.Main), language)
             for (batch in pending.chunked(30)) {
                 val classified = withContext(Dispatchers.IO) { classifier.classify(batch) }
-                save {
-                    accessStore.classify(batch.associate { it.first to (classified[it.first] ?: AppClassification(AppCategory.Unknown)) })
-                }
+                save { accessStore.classifyAutomatically(batch, classified) }
             }
         } catch (e: CancellationException) {
             throw e
@@ -243,7 +243,7 @@ fun AppAccessScreen(
                     first = true,
                     titleColor = if (refreshEnabled) c.ink else c.ink3,
                     onClick = if (!refreshEnabled) null else ({
-                        val pending = apps.filter { state.classifications[it.first] == null }
+                        val pending = state.appsNeedingClassification(apps)
                         if (classifyApps && pending.isNotEmpty()) confirmingClassify = true
                         else scope.launch { refresh(false) }
                     }),

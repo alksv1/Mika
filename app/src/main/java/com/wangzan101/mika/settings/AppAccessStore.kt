@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
 
+internal fun AppAccessState.appsNeedingClassification(apps: List<Pair<String, String>>): List<Pair<String, String>> =
+    apps.filter { (pkg, _) -> classifications[pkg] == null }
+
 /** 应用权限与分类分开保存;没有记录的包名默认允许。 */
 class AppAccessStore(private val file: File) : AppAccessPolicy {
     private val mutable = MutableStateFlow(load())
@@ -41,6 +44,9 @@ class AppAccessStore(private val file: File) : AppAccessPolicy {
     @Synchronized fun classify(values: Map<String, AppClassification>) = update { s ->
         s.copy(classifications = s.classifications + values.filter { (pkg, c) -> c.manual || s.classifications[pkg]?.manual != true })
     }
+
+    internal fun classifyAutomatically(batch: List<Pair<String, String>>, values: Map<String, AppClassification>) =
+        classify(batch.associate { (pkg, _) -> pkg to (values[pkg] ?: AppClassification(AppCategory.Unknown)) })
 
     @Synchronized fun blockPackages(packages: Set<String>) = update {
         it.copy(blocked = it.blocked + packages, shareAllowed = it.shareAllowed - packages)
