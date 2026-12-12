@@ -642,6 +642,15 @@ class ConversationStore(
         runCatching { projectFile(conversationId).takeIf { it.isFile }?.readText()?.trim() }
             .getOrNull()?.takeIf(ProjectStore::isValidId)
 
+    /** 按项目旁文件找成员，包括已保存的隐藏子对话、归档对话，以及已派发但首轮还没落盘的对话。 */
+    internal fun projectConversationIds(projectId: String, active: List<String>): List<String> {
+        ensureIndex()
+        return synchronized(this) {
+            val saved = metas!!.filter { (id, meta) -> meta.saved && meta.projectId == projectId && id !in deleted }.keys
+            (saved + active.filter { projectId(it) == projectId }).toList()
+        }
+    }
+
     /** 绑定对话所属的项目;null 表示解除绑定(删掉旁文件)。删掉的对话或非法项目编号不动。写进去了返回 true。 */
     @Synchronized
     fun setProject(conversationId: String, projectId: String?): Boolean {

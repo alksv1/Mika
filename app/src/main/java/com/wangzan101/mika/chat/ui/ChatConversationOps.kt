@@ -103,7 +103,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
 
     /** 删除项目及其全部成员对话和共享工作区 `p-<projectId>`。 */
     fun deleteProject(projectId: String) {
-        val members = store.list(includeArchived = true).filter { it.projectId == projectId }.map { it.id }
+        val members = store.projectConversationIds(projectId, activeConversations.value)
         val draftMembers = drafts.value.filterValues { it.projectId == projectId }.keys
         val openMember = _ui.value.conversationId?.takeIf {
             _ui.value.projectId == projectId || store.projectId(it) == projectId
