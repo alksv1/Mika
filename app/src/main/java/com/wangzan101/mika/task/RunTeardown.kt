@@ -114,7 +114,7 @@ internal class RunTeardown(
      */
     suspend fun settleOutcome(end: TaskState, conversations: ConversationStore): JudgedOutcome? {
         val k = kit() ?: return null
-        if (end !is TaskState.Succeeded || (!k.agent.handsOn && workflowAttemptId() == null)) return null
+        if (!shouldJudgeOutcome(end, k.agent.handsOn, workflowAttemptId())) return null
         val judged = OutcomeJudge(k.light ?: k.model, k.model).judge(k.agent.taskText ?: goal, end.answer, k.priorTurns)
         val runId = state._runId.value
         if (runId != null) withContext(Dispatchers.IO) {
@@ -205,3 +205,6 @@ internal class RunTeardown(
         const val TAG = "MikaTask"
     }
 }
+
+internal fun shouldJudgeOutcome(end: TaskState, handsOn: Boolean, workflowAttemptId: String?): Boolean =
+    end is TaskState.Succeeded && (handsOn || workflowAttemptId != null)

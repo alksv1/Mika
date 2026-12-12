@@ -13,6 +13,7 @@ import com.wangzan101.mika.chat.ConversationTitler
 import com.wangzan101.mika.memory.MemoryRuntime
 import com.wangzan101.mika.core.model.ModelSession
 import com.wangzan101.mika.core.agent.FailKind
+import com.wangzan101.mika.core.agent.JudgedOutcome
 import com.wangzan101.mika.core.agent.RunOutcome
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.trigger.ConditionOutcome
@@ -294,21 +295,17 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
         if (!run.conditionCheck) recordTurn(store, run, end, run.runId.value, run.sharedFiles.value, run.audios.value, run.photos.value, run.videos.value, run.joinedSteers(), run.usedGroups, run.joinedInterrupted(), run.joinedFinished())
         // Sequential workflows must know whether the step actually completed before dispatching the next one.
         // Reuse the existing outcome judge once; unknown/partial results remain for the user to resolve.
-        val workflowJudged = if (run.workflowAttemptId != null && end is TaskState.Succeeded) run.settleWorkflowOutcome(end, store) else null
+        val pausedBeforeJudge = run.workflowAttemptId != null && pausedBlocks()
+        val workflowJudged = if (run.workflowAttemptId != null && end is TaskState.Succeeded && !pausedBeforeJudge) {
+            run.settleWorkflowOutcome(end, store)
+        } else null
         run.workflowAttemptId?.let { attempt ->
             withContext(Dispatchers.IO) {
                 // 用户停下这一步时记下原因:暂停 Mika 引起的沿用暂停的说法,其余(界面、渠道、胶囊等)记为被用户停止
-                val paused = pausedBlocks()
-                val stopped = end == TaskState.Cancelled || (end is TaskState.Succeeded && (run.stopPressed || paused))
-                val problem = when {
-                    stopped -> if (paused) PauseFlag.REASON else "stopped"
-                    end is TaskState.Failed -> end.reason
-                    else -> workflowJudged?.reason.orEmpty()
-                }
-                (application as com.wangzan101.mika.MikaApp).workflows.complete(attempt,
-                    !stopped && workflowJudged?.outcome == RunOutcome.Done,
-                    (end as? TaskState.Succeeded)?.answer.orEmpty(),
-                    problem)
+                val completion = workflowStepCompletion(end, workflowJudged, run.stopPressed, pausedBeforeJudge || pausedBlocks())
+                (application as com.wangzan101.mika.MikaApp).workflows.complete(
+                    attempt, completion.successful, completion.result, completion.problem,
+                )
             }
         }
         stopRunId?.let { summarizeStop(run, it, draft, store) }
@@ -380,4 +377,25 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
     }
     // 收尾前被取消(服务退出)、放出来还没跑就被停掉时,替它拿着的屏幕锁没交出去也没放开:这里放开
     run.job?.invokeOnCompletion { waitingLockWatcher.cancel(); cpu.close(); run.wakeHandoff?.release(); run.wakeHandoff = null }
+}
+
+internal data class WorkflowStepCompletion(val successful: Boolean, val result: String, val problem: String)
+
+internal fun workflowStepCompletion(
+    end: TaskState,
+    judged: JudgedOutcome?,
+    stopPressed: Boolean,
+    paused: Boolean,
+): WorkflowStepCompletion {
+    val stopped = end == TaskState.Cancelled || (end is TaskState.Succeeded && (stopPressed || paused))
+    val problem = when {
+        stopped -> if (paused) PauseFlag.REASON else "stopped"
+        end is TaskState.Failed -> end.reason
+        else -> judged?.reason.orEmpty()
+    }
+    return WorkflowStepCompletion(
+        successful = !stopped && judged?.outcome == RunOutcome.Done,
+        result = (end as? TaskState.Succeeded)?.answer.orEmpty(),
+        problem = problem,
+    )
 }

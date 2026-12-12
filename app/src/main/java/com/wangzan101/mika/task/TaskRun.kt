@@ -864,19 +864,12 @@ class TaskRun(
      */
     suspend fun settleOutcome(end: TaskState, conversations: ConversationStore): JudgedOutcome? = runTeardown.settleOutcome(end, conversations)
 
-    internal suspend fun settleWorkflowOutcome(end: TaskState.Succeeded, conversations: ConversationStore): JudgedOutcome? = coroutineScope {
-        val judge = async(start = CoroutineStart.LAZY) { runCatching { settleOutcome(end, conversations) }.getOrNull() }
-        workflowJudge = judge
-        if (stopPressed) judge.cancel()
-        try {
-            judge.await()
-        } catch (_: CancellationException) {
-            ensureActive()
-            null
-        } finally {
-            workflowJudge = null
-        }
-    }
+    internal suspend fun settleWorkflowOutcome(end: TaskState.Succeeded, conversations: ConversationStore): JudgedOutcome? =
+        runCancellableWorkflowJudge(
+            alreadyStopped = { stopPressed },
+            register = { workflowJudge = it },
+            judge = { settleOutcome(end, conversations) },
+        )
 
     /**
      * 结果通知发出之后调用:记下用到的个人技能的结果、提取记忆、起草技能,提示挂到这一轮的结果卡片上并存进对话。
@@ -933,5 +926,31 @@ class TaskRun(
         val NO_PHONE_HELPER_USB: String get() = tr(R.string.task_no_phone_helper_usb)
         val NO_PHONE_HELPER_SHIZUKU: String get() = tr(R.string.task_no_phone_helper_shizuku)
         const val TAG = "MikaTask"
+    }
+}
+
+internal suspend fun runCancellableWorkflowJudge(
+    alreadyStopped: () -> Boolean,
+    register: (Job?) -> Unit,
+    judge: suspend () -> JudgedOutcome?,
+): JudgedOutcome? = coroutineScope {
+    val task = async(start = CoroutineStart.LAZY) {
+        try {
+            judge()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+    register(task)
+    if (alreadyStopped()) task.cancel()
+    try {
+        task.await()
+    } catch (_: CancellationException) {
+        ensureActive()
+        null
+    } finally {
+        register(null)
     }
 }
