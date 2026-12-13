@@ -142,7 +142,9 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
             resolveWorkspace = { workspaceKey }, conversationIdFor = { conversationId },
             limits = { FeatureFlags.get(service).attachmentLimits() }) // 每次导入现取档位,与聊天附件同一套
     } else null
-    val folders = sandbox.folderFiles as? GrantedFolderFiles
+    val folders = (sandbox.folderFiles as? GrantedFolderFiles)?.takeIf {
+        com.wangzan101.mika.files.safAvailableForTask(sandbox.status(), runSpec.capabilities, runSpec.readOnly)
+    }
     // 相册里找到的文件复制进工作区:读媒体同一项权限,定时、渠道任务也能用
     val mediaImports = deviceImports ?: if (!runSpec.readOnly) {
         DeviceWorkspaceImports(SandboxDirs(service), sandbox::freeBytes, DeviceImportStore.get(service),

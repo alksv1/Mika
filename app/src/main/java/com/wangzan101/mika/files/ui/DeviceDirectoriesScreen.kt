@@ -20,7 +20,9 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.wangzan101.mika.R
 import com.wangzan101.mika.cap.phone.shell.HelperHub
 import com.wangzan101.mika.cap.sandbox.GrantedFolderFiles
-import com.wangzan101.mika.settings.DeviceDirectory
+import com.wangzan101.mika.files.UnifiedDeviceDirectory
+import com.wangzan101.mika.files.discoverDeviceDirectories
+import com.wangzan101.mika.files.toSnapshot
 import com.wangzan101.mika.settings.DeviceDirectoryStore
 import com.wangzan101.mika.ui.components.*
 import kotlinx.coroutines.CancellationException
@@ -41,12 +43,9 @@ internal class FolderGrantPicker(write: Boolean) : ActivityResultContract<Unit, 
     }
 }
 
-private class DirectoryState(val grants: List<FolderGrantInfo>, val saved: List<DeviceDirectory>, val helperReads: Set<String>)
-
 /**
  * 设置 › 手机操作 › 文件夹:Mika 能读的文件夹。聊天和任务里从手机存储挑文件复制进来一直可以,不在这里开关。「添加文件夹」打开系统的文件夹选择器,要读写两项,持久保存系统实际给的(任何安卓手机都能读,
- * 提供方允许时还能保存);共享存储里的目录同时记下路径并允许内置助手读取,助手的读取范围在每次读文件前自动同步。
- * 内置助手连着时还可以手动填写路径(如选择器选不了的 /sdcard/Download),只经助手读取。
+ * 提供方允许时还能保存)。内置助手连着时还可以手动填写路径(如选择器选不了的 /sdcard/Download),只经助手读取。
  */
 @Composable
 fun DeviceDirectoriesScreen(
@@ -59,29 +58,28 @@ fun DeviceDirectoriesScreen(
     val scope = rememberCoroutineScope()
     val lock = remember { Mutex() }
     val shell by hub.shell.collectAsState()
-    var state by remember { mutableStateOf(DirectoryState(emptyList(), emptyList(), emptySet())) }
+    var rows by remember { mutableStateOf<List<UnifiedDeviceDirectory>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var grantFailed by remember { mutableStateOf(false) }
     var writeFailed by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf<DirectoryRow?>(null) }
+    var selected by remember { mutableStateOf<UnifiedDeviceDirectory?>(null) }
     var typing by remember { mutableStateOf(false) }
 
-    fun load(): DirectoryState {
-        val grants = folders.grants().map { FolderGrantInfo(it.uri.toString(), it.name, it.displayLocation, it.available, it.writable) }
-        val saved = store.directories()
-        val withGrant = grants.mapNotNull { it.location?.let(store::canonical) }.toSet()
-        // A saved folder without a grant (added before folders were picked) is readable only through the helper.
-        val helperReads = if (hub.shell.value == null) emptySet() else saved
-            .filter { it.allowed && store.canonical(it.path) !in withGrant }
-            .filter { d -> try { hub.listFiles(d.path, null, 1).getString("status") == "ok" } catch (_: Exception) { false } }
-            .map { it.path }.toSet()
-        return DirectoryState(grants, saved, helperReads)
-    }
+    fun load(): List<UnifiedDeviceDirectory> = discoverDeviceDirectories(
+        grants = folders.grants().map { it.toSnapshot() },
+        saved = store.directories(),
+        canonical = store::canonical,
+        shellStatus = { d ->
+            if (hub.shell.value == null) "helper_unavailable"
+            else try { hub.listFiles(d.path, null, 1).getString("status") ?: "helper_error" }
+            catch (_: Exception) { "helper_unavailable" }
+        },
+    )
     fun refresh(action: () -> Unit = {}) {
         scope.launch { lock.withLock {
             busy = true
             try {
-                state = withContext(Dispatchers.IO) { action(); load() }
+                rows = withContext(Dispatchers.IO) { action(); load() }
                 grantFailed = false
                 writeFailed = false
             } catch (e: CancellationException) { throw e }
@@ -93,8 +91,6 @@ fun DeviceDirectoriesScreen(
     val picker = rememberLauncherForActivityResult(remember { FolderGrantPicker(write = true) }) { result ->
         if (result != null) refresh {
             folders.authorize(result.first, result.second)
-            val grant = folders.grants().first { it.uri == result.first }
-            grant.displayLocation?.takeIf(store::accepts)?.let { store.add(it, grant.name) }
         }
     }
     fun pick() {
@@ -103,7 +99,6 @@ fun DeviceDirectoriesScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh() }
     LaunchedEffect(shell) { refresh() }
 
-    val rows = directoryRows(state.grants, state.saved, { it in state.helperReads }, store::canonical)
     PageScaffold(stringResource(R.string.device_dirs_title), onBack) {
         GroupLabel(stringResource(R.string.device_dirs_group))
         GroupCard(note = stringResource(R.string.device_dirs_footer)) {
@@ -151,16 +146,17 @@ fun DeviceDirectoriesScreen(
         )
     }
     selected?.let { row ->
+        val detail = row.displayLocation ?: row.providerAuthority
         MikaDialog(
             onDismissRequest = { selected = null },
             title = { Text(row.name) },
-            text = row.location?.let { location -> { Text(location) } },
+            text = detail?.let { location -> { Text(location) } },
             confirmButton = {
                 TextButton({
                     selected = null
                     refresh {
-                        row.grantUri?.let { folders.revoke(Uri.parse(it)) }
-                        row.savedPath?.let(store::remove)
+                        row.grantUris.forEach { folders.revoke(Uri.parse(it)) }
+                        row.savedPaths.forEach(store::remove)
                     }
                 }) { Text(stringResource(R.string.device_dirs_remove)) }
             },

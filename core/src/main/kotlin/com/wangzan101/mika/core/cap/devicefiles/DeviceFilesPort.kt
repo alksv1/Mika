@@ -5,8 +5,18 @@ import com.wangzan101.mika.core.workspace.DeviceFileImport
 import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
 import com.wangzan101.mika.core.workspace.DeviceFileSearchResult
 
-data class DeviceFilePage(val entries: List<DeviceFileEntry>, val nextCursor: String? = null)
-data class DeviceDirectoryHint(val path: String, val name: String, val description: String, val source: String, val status: String)
+data class DeviceFilePage(val entries: List<DeviceFileEntry>, val nextCursor: String? = null, val truncated: Boolean = false)
+data class DeviceDirectoryHint(
+    val path: String,
+    val name: String,
+    val description: String,
+    val source: String,
+    val status: String,
+    val displayLocation: String? = null,
+    val writable: Boolean = false,
+    val recursive: Boolean = false,
+    val provider: String? = null,
+)
 
 /**
  * Platform access to user-visible device files. Null path lists accessible roots.

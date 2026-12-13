@@ -222,10 +222,42 @@ class FolderFileRoutingTest {
     @Test fun unsupportedSandboxDoesNotDisableTheHelperOrExposeSaf() = runTest {
         fake.status = SandboxStatus.Unsupported("unsupported")
         val tools = dispatcher()
+        val shellRoot = FolderFiles.shellRootPath("/storage/emulated/0/Download")
         assertFalse(tools.definitions().any { it.name == "list_folder_files" })
         assertEquals(listOf("$helperRoot/scan.pdf"), tools.call("search_device_files", """{"path":"$helperRoot"}""").paths())
+        assertEquals(listOf("$helperRoot/scan.pdf"), tools.call("search_device_files", """{"path":"$shellRoot"}""").paths())
+        assertEquals(JsonPrimitive("/workspace/inbox/scan.pdf"), tools.call("copy_device_file", """{"path":"$shellRoot/scan.pdf"}""")["path"])
         assertEquals(JsonPrimitive(false), tools.call("copy_device_file", """{"path":"$folderRoot/note.txt"}""")["ok"])
-        assertNull(helper.imported)
+        assertEquals("$shellRoot/scan.pdf" to "notes", helper.imported)
         assertNull(folderImport)
+    }
+
+    @Test fun shellFolderIdentifiersRouteToHelperWhileRevokedSafNeverFallsBack() = runTest {
+        val shellRoot = FolderFiles.shellRootPath("/storage/emulated/0/Download")
+        val tools = dispatcher()
+        val searched = tools.call("search_device_files", """{"path":"$shellRoot","name":"scan"}""")
+        assertEquals(shellRoot, helper.query?.path)
+        assertEquals(listOf("$helperRoot/scan.pdf"), searched.paths())
+        assertNull(folderQuery)
+
+        val copied = tools.call("copy_device_file", """{"path":"$shellRoot/scan.pdf"}""")
+        assertEquals("$shellRoot/scan.pdf" to "notes", helper.imported)
+        assertEquals(JsonPrimitive("/workspace/inbox/scan.pdf"), copied["path"])
+        assertNull(folderImport)
+
+        val safOnly = dispatcher(capabilities = setOf("web", "sandbox"))
+        assertEquals(JsonPrimitive(false), safOnly.call("search_device_files", """{"path":"$shellRoot"}""")["ok"])
+
+        val helperOnly = dispatcher(capabilities = setOf("web", "device_files"))
+        assertEquals(JsonPrimitive(true), helperOnly.call("search_device_files", """{"path":"$shellRoot"}""")["ok"])
+        assertEquals(JsonPrimitive(false), helperOnly.call("copy_device_file", """{"path":"$folderRoot/note.txt"}""")["ok"])
+
+        revoked = true
+        helper.query = null
+        helper.imported = null
+        assertEquals(JsonPrimitive("folder_access_denied"), tools.call("search_device_files", """{"path":"$folderRoot"}""")["error"])
+        assertEquals(JsonPrimitive("folder_access_denied"), tools.call("copy_device_file", """{"path":"$folderRoot/note.txt"}""")["error"])
+        assertNull(helper.query)
+        assertNull(helper.imported)
     }
 }

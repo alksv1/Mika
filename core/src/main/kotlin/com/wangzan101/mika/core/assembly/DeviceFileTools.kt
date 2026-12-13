@@ -29,7 +29,7 @@ private class CopyDeviceFile(override val capability: String) : DeviceFileTool {
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext) = o.argStr("path")
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution = guardDeviceFiles {
         val source = a.str("path", max = 4096)!!
-        val imported = if (FolderFiles.owns(source)) {
+        val imported = if (FolderFiles.owns(source) && !FolderFiles.isShellPath(source)) {
             ctx.sandboxRunner?.importFolderFile(source) ?: unavailable("System folder")
         } else {
             val helper = ctx[DeviceFilesCapability.KEY] ?: unavailable("Phone helper")
@@ -57,7 +57,7 @@ private class SearchDeviceFiles(override val capability: String) : DeviceFileToo
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution = guardDeviceFiles {
         fun timestamp(key: String): Long? = a.str(key, max = 19)?.let { it.toLongOrNull()?.takeIf { n -> n >= 0 } ?: throw SandboxError("invalid", "Invalid timestamp.", true) }
         val query = DeviceFileSearchQuery(a.str("path", max = 4096)!!, a.str("name", max = 255), a.str("extension", max = 255), timestamp("modified_after"), timestamp("modified_before"), a.int("max_depth", 0, 10) ?: 3, a.int("max_entries", 1, 5000) ?: 1000, a.int("timeout_ms", 1, 5000) ?: 2000)
-        val result = if (FolderFiles.owns(query.path)) {
+        val result = if (FolderFiles.owns(query.path) && !FolderFiles.isShellPath(query.path)) {
             ctx.sandboxRunner?.searchFolders(query) ?: unavailable("System folder")
         } else {
             val helper = ctx[DeviceFilesCapability.KEY] ?: unavailable("Phone helper")

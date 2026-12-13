@@ -107,12 +107,14 @@ class BuiltinHelperDeviceTest {
                 importPrefs.edit().clear().commit()
                 val store = com.wangzan101.mika.task.DeviceImportStore(importPrefs)
                 val deviceFiles = com.wangzan101.mika.task.AndroidDeviceFiles(testHub, dirs, sandbox, hintStore, store)
-                val hint = runBlocking { deviceFiles.listDirectoryHints().single { it.path == dir } }
+                val hint = runBlocking { deviceFiles.listDirectoryHints().single { it.displayLocation == dir } }
+                assertEquals(com.wangzan101.mika.core.cap.sandbox.FolderFiles.shellRootPath(hintStore.canonical(dir)), hint.path)
                 assertEquals("ok", hint.status)
-                val updated = runBlocking { deviceFiles.updateDirectoryDescription(dir, "Reports") }
+                val updated = runBlocking { deviceFiles.updateDirectoryDescription(hint.path, "Reports") }
                 assertEquals("mika", updated.source)
                 assertEquals("Reports", hintStore.directories().single { it.path == dir }.description)
-                val copied = runBlocking { deviceFiles.importFile("$dir/sample.txt", workspaceId) }
+                val samplePath = "${hint.path}/sample.txt"
+                val copied = runBlocking { deviceFiles.importFile(samplePath, workspaceId) }
                 assertEquals("/workspace/inbox/sample.txt", copied.path)
                 assertEquals(6L, copied.size)
                 val key = WorkspaceKey.Conversation(workspaceId)
@@ -120,12 +122,12 @@ class BuiltinHelperDeviceTest {
                     assertEquals("bridge", it.input().readBytes().toString(Charsets.UTF_8))
                 }
                 val record = com.wangzan101.mika.task.DeviceImportStore(importPrefs).list(workspaceId).single()
-                assertEquals("$dir/sample.txt", record.sourcePath)
+                assertEquals(samplePath, record.sourcePath)
                 assertEquals(copied.path, record.workspacePath)
-                assertEquals(copied, runBlocking { deviceFiles.importFile("$dir/sample.txt", workspaceId) })
+                assertEquals(copied, runBlocking { deviceFiles.importFile(samplePath, workspaceId) })
                 assertEquals(record.id, store.list(workspaceId).single().id)
                 java.io.File(dirs.workspace(key), "inbox/sample.txt").delete()
-                val replacement = runBlocking { deviceFiles.importFile("$dir/sample.txt", workspaceId) }
+                val replacement = runBlocking { deviceFiles.importFile(samplePath, workspaceId) }
                 assertEquals(copied.path, replacement.path)
                 assertEquals(2, store.list(workspaceId).size)
                 importPrefs.edit().clear().commit()

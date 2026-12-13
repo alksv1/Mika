@@ -37,6 +37,6 @@
 
 本地覆盖工具路由、中文分页、版本参数、导出分支、路径检查、大小上限，以及远程/无人值守任务不可访问。已有工作区工具、目录授权、资源与提示词检查一并回归。
 
-`DeviceDirectoryStoreTest`、`DeviceDirectoryRowsTest`、`DeviceFolderPathTest` 覆盖：选好的目录保存为可读取、含子目录；`/sdcard` 与 `/storage/emulated/<用户>` 视为同一目录；旧版未授权的线索再选一次即授权；只有授权失败的目录显示「无法读取」；助手没连时设备路径映射到包含它的最内层系统授权。
+`DeviceDirectoryStoreTest`、`DeviceDirectoriesTest`、`GrantedFolderPaginationTest` 覆盖：统一 `/folders/...` 标识发现与去重（优先系统授权、不按文件夹名合并）、`/sdcard` 与 `/storage/emulated/<用户>` 别名归并、实时校权与失效不降级、嵌套 SAF 子目录校权、以及大目录游标分页。
 
 `GrantedFolderFilesDeviceTest` 使用真实系统选择器和专用 MikaFolderTest645 文件夹，覆盖授权持久化、只读授权、Markdown 的版本校验与导出、搜索列表预览以外的文件、导入超过 1 MiB 的二进制文件，以及在「手机目录」页移除目录后同一任务内不可再访问。运行前创建空的专用目录，运行中在系统选择器中选择它，结束后清理测试文件。

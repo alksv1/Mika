@@ -42,4 +42,29 @@ class DeviceFileBrowserTest {
             crumbsIntoDirectory(base, "/sdcard/Download", entry),
         )
     }
+
+    @Test
+    fun crumbsAndRelativeSubdirWorkWhenShellParentUpgradesIntoCanonicalSafChild() {
+        val inDownload = listOf(DeviceBreadcrumb("Download", "/folders/shell-dl"))
+        val qqSaf = com.wangzan101.mika.core.workspace.DeviceFileEntry("QQ", "/folders/safqq", isDirectory = true)
+        val inQq = crumbsIntoDirectory(inDownload, "/folders/shell-dl", qqSaf)
+        assertEquals(
+            listOf(
+                DeviceBreadcrumb("Download", "/folders/shell-dl"),
+                DeviceBreadcrumb("QQ", "/folders/safqq"),
+            ),
+            inQq,
+        )
+        val nested = com.wangzan101.mika.core.workspace.DeviceFileEntry("Invoices", "/folders/safqq/2026/Invoices", isDirectory = true)
+        assertEquals(
+            listOf(
+                DeviceBreadcrumb("Download", "/folders/shell-dl"),
+                DeviceBreadcrumb("QQ", "/folders/safqq"),
+                DeviceBreadcrumb("2026", "/folders/safqq/2026"),
+                DeviceBreadcrumb("Invoices", "/folders/safqq/2026/Invoices"),
+            ),
+            crumbsIntoDirectory(inQq, "/folders/safqq", nested),
+        )
+        assertEquals("2026/Invoices", relativeSubdir("/folders/safqq/2026/Invoices/report.pdf", "/folders/safqq"))
+    }
 }

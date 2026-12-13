@@ -193,6 +193,7 @@ internal class SandboxTools(
                 e.displayLocation?.let { put("displayLocation", it) }
             } }))
             put("truncated", page.truncated)
+            page.nextCursor?.let { put("nextCursor", it) }
             if (page.entries.isEmpty() && !page.truncated && (path == null || path == "/folders"))
                 put("hint", "To grant a folder, use Mika settings > Device folders.")
         })

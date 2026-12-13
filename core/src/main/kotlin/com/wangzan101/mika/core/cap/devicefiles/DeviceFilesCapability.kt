@@ -52,14 +52,23 @@ private object ListDeviceFiles : DeviceFileTool {
             put("entries", JsonArray(page.entries.map { entry -> buildJsonObject {
                 put("name", entry.name); put("path", entry.path); put("isDirectory", entry.isDirectory)
                 entry.size?.let { put("size", it) }
+                entry.displayLocation?.let { put("displayLocation", it) }
+                entry.provider?.let { put("provider", it) }
+                entry.description?.takeIf { it.isNotBlank() }?.let { put("description", it) }
+                entry.writable?.let { put("writable", it) }
             } }))
             page.nextCursor?.let { put("nextCursor", it) }
+            if (page.truncated) put("truncated", true)
         })
     }
 }
 
 private fun hintJson(h: DeviceDirectoryHint) = buildJsonObject {
     put("path", h.path); put("name", h.name); put("description", h.description); put("source", h.source); put("status", h.status)
+    h.displayLocation?.let { put("displayLocation", it) }
+    h.provider?.let { put("provider", it) }
+    put("writable", h.writable)
+    put("recursive", h.recursive)
 }
 private object ListDirectoryHints : DeviceFileTool {
     override val verb = Verb.ListDeviceDirectoryHints

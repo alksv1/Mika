@@ -1,7 +1,17 @@
 package com.wangzan101.mika.core.workspace
 
 /** A device-visible entry. [path] is an opaque identifier understood by this port. */
-data class DeviceFileEntry(val name: String, val path: String, val isDirectory: Boolean, val size: Long? = null, val modifiedAt: Long? = null)
+data class DeviceFileEntry(
+    val name: String,
+    val path: String,
+    val isDirectory: Boolean,
+    val size: Long? = null,
+    val modifiedAt: Long? = null,
+    val displayLocation: String? = null,
+    val description: String? = null,
+    val writable: Boolean? = null,
+    val provider: String? = null,
+)
 data class DeviceFileImport(val path: String, val size: Long)
 data class DeviceFileSearchQuery(
     val path: String,

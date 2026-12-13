@@ -34,7 +34,7 @@ class DeviceFileBrowserUiTest {
 
     private class FakeDeviceFiles : DeviceFilesPort {
         override suspend fun list(path: String?, cursor: String?, limit: Int): DeviceFilePage = when (path) {
-            null -> DeviceFilePage(listOf(DeviceFileEntry("Download", "/sdcard/Download", isDirectory = true)))
+            null -> DeviceFilePage(listOf(DeviceFileEntry("Download", "/sdcard/Download", isDirectory = true, description = "下载目录")))
             "/sdcard/Download" -> DeviceFilePage(
                 listOf(
                     DeviceFileEntry("Work", "/sdcard/Download/Work", isDirectory = true),
@@ -86,7 +86,6 @@ class DeviceFileBrowserUiTest {
             MikaTheme {
                 DeviceFileBrowserDialog(
                     files = FakeDeviceFiles(),
-                    loadRootDescriptions = { mapOf("/sdcard/Download" to "下载目录") },
                     records = records,
                     onAddSelected = { added += it },
                     onClose = { closed = true },

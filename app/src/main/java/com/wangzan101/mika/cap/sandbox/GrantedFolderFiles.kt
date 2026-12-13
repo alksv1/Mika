@@ -49,6 +49,80 @@ internal fun grantedFolderLocation(authority: String?, documentId: String, volum
     return location.takeUnless { it.drop(1).split('/').any { part -> part.isEmpty() || part == "." || part == ".." } }
 }
 
+internal data class SafPagedEntries<T>(val entries: List<T>, val nextCursor: String?, val truncated: Boolean)
+
+/**
+ * Bounded cursor pagination over an arbitrary-order SAF child stream, ordered ascending by display
+ * name after [afterName]. Duplicate sibling names and invalid names are excluded and reflected in
+ * [SafPagedEntries.truncated]. Memory stays O(limit + duplicateNames).
+ */
+internal fun <T> paginateSafEntries(
+    items: Iterator<T>,
+    nameOf: (T) -> String,
+    validName: (String) -> Boolean,
+    afterName: String?,
+    limit: Int,
+    providerLoading: Boolean = false,
+    maxScan: Int = 20_000,
+): SafPagedEntries<T> {
+    val boundedLimit = limit.coerceAtLeast(1)
+    val window = java.util.TreeMap<String, T>()
+    val duplicates = HashSet<String>()
+    var overflowMin: String? = null
+    var skipped = false
+    var scanned = 0
+    var scanCapped = false
+
+    while (items.hasNext()) {
+        if (scanned >= maxScan) {
+            scanCapped = true
+            break
+        }
+        scanned++
+        val item = items.next()
+        val name = nameOf(item)
+        if (!validName(name)) {
+            skipped = true
+            continue
+        }
+        if (afterName != null && name <= afterName) continue
+        if (name in duplicates) {
+            skipped = true
+            continue
+        }
+        if (window.containsKey(name)) {
+            window.remove(name)
+            duplicates.add(name)
+            skipped = true
+            continue
+        }
+        if (overflowMin != null && name >= overflowMin) continue
+        if (window.size < boundedLimit + 1) {
+            window[name] = item
+        } else {
+            val lastKey = window.lastKey()
+            if (name < lastKey) {
+                window.pollLastEntry()
+                overflowMin = if (overflowMin == null || lastKey < overflowMin) lastKey else overflowMin
+                window[name] = item
+            } else {
+                overflowMin = if (overflowMin == null || name < overflowMin) name else overflowMin
+            }
+        }
+    }
+
+    val ordered = window.entries.toList()
+    val page = ordered.take(boundedLimit)
+    val hasMore = ordered.size > boundedLimit || overflowMin != null
+    val nextCursor = when {
+        !hasMore -> null
+        page.isNotEmpty() -> page.last().key
+        else -> overflowMin?.let { bound -> duplicates.filter { it < bound }.maxOrNull() }
+    }
+    val truncated = providerLoading || skipped || scanCapped || hasMore
+    return SafPagedEntries(page.map { it.value }, nextCursor, truncated)
+}
+
 /** SAF grants are the authority. Display locations are never used for access. */
 class GrantedFolderFiles(private val context: Context) : FolderFiles {
     private val resolver get() = context.contentResolver
@@ -62,11 +136,12 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
     fun grants(): List<Grant> = synchronized(lock) {
         permissions().map { permission ->
             val uri = permission.uri
-            val doc = try { metadata(document(uri, Docs.getTreeDocumentId(uri))) } catch (_: Exception) { null }
+            val treeId = Docs.getTreeDocumentId(uri)
+            val doc = try { metadata(document(uri, treeId)) } catch (_: Exception) { null }
             val available = doc?.directory == true
             Grant(uri, rootPath(uri), doc?.name ?: uri.lastPathSegment.orEmpty(), permission.isWritePermission, available,
                 available && permission.isWritePermission && doc?.writable == true,
-                doc?.takeIf { it.directory }?.let { grantedFolderLocation(uri.authority, it.id, ::volumeRoot) })
+                grantedFolderLocation(uri.authority, doc?.takeIf { it.directory }?.id ?: treeId, ::volumeRoot))
         }
     }
 
@@ -97,24 +172,47 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
         resolver.releasePersistableUriPermission(uri, flags)
     }
 
-    override fun list(path: String?): FolderPage = guarded {
-        if (path == null || path == "/folders") return@guarded FolderPage(grants().map {
+    override fun list(path: String?): FolderPage = list(path, cursor = null, limit = LIST_LIMIT)
+
+    fun list(path: String?, cursor: String?, limit: Int = LIST_LIMIT): FolderPage = guarded {
+        if (path == null || path == "/folders" || path == "/folders/") return@guarded FolderPage(grants().filter { it.available }.map {
             FolderEntry(it.path, it.name, true, it.canCreate, displayLocation = it.displayLocation)
         })
+        if (cursor != null && (cursor.length > 4096 || '/' in cursor || '\u0000' in cursor)) {
+            fail("invalid", "Invalid listing cursor.")
+        }
         val (tree, parts) = resolveGrant(path)
         val parent = descend(tree, parts)
         if (!parent.directory) fail("not_a_directory", "The selected path is not a folder.")
         val canWrite = permissions().any { it.uri == tree && it.isWritePermission }
         val uri = Docs.buildChildDocumentsUriUsingTree(tree, parent.id)
-        resolver.query(uri, columns, null, null, null)?.use { cursor ->
-            val entries = buildList { while (size <= LIST_LIMIT && cursor.moveToNext()) add(row(cursor)) }
-            val counts = entries.groupingBy { it.name }.eachCount()
-            val listed = entries.take(LIST_LIMIT).mapNotNull { doc ->
-                val child = childPath(path, doc.name) ?: return@mapNotNull null
-                if (counts[doc.name] != 1) return@mapNotNull null
-                FolderEntry(child, doc.name, doc.directory, canWrite && doc.writable, doc.size)
+        resolver.query(uri, columns, null, null, null)?.use { rows ->
+            val iter = object : Iterator<Doc> {
+                private var fetched = false
+                private var hasRow = false
+                override fun hasNext(): Boolean {
+                    if (!fetched) { hasRow = rows.moveToNext(); fetched = true }
+                    return hasRow
+                }
+                override fun next(): Doc {
+                    if (!hasNext()) throw NoSuchElementException()
+                    fetched = false
+                    return row(rows)
+                }
             }
-            FolderPage(listed, cursor.extras.getBoolean(Docs.EXTRA_LOADING) || entries.size > listed.size)
+            val paged = paginateSafEntries(
+                items = iter,
+                nameOf = Doc::name,
+                validName = { name -> childPath(path, name) != null },
+                afterName = cursor,
+                limit = limit.coerceIn(1, LIST_LIMIT),
+                providerLoading = rows.extras.getBoolean(Docs.EXTRA_LOADING),
+                maxScan = PAGE_SCAN_LIMIT,
+            )
+            val listed = paged.entries.map { doc ->
+                FolderEntry(childPath(path, doc.name)!!, doc.name, doc.directory, canWrite && doc.writable, doc.size)
+            }
+            FolderPage(listed, paged.truncated, paged.nextCursor)
         } ?: throw IOException("Cannot list folder")
     }
 
@@ -362,7 +460,7 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
     }
     private fun permissions() = resolver.persistedUriPermissions.filter { Docs.isTreeUri(it.uri) && it.isReadPermission }
     private fun document(tree: Uri, id: String) = Docs.buildDocumentUriUsingTree(tree, id)
-    private fun rootPath(uri: Uri) = "/folders/" + FolderFiles.hash(uri.toString().toByteArray()).take(24)
+    private fun rootPath(uri: Uri) = FolderFiles.safRootPath(uri.toString())
     private fun <T> guarded(block: () -> T): T = synchronized(lock) {
         try { block() }
         catch (e: SandboxError) { throw e }
@@ -374,6 +472,7 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
     companion object {
         private val lock = Any()
         private const val LIST_LIMIT = 200
+        private const val PAGE_SCAN_LIMIT = 20_000
         private const val LOOKUP_LIMIT = 2000
         private val accessFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         private val columns = arrayOf(Docs.Document.COLUMN_DOCUMENT_ID, Docs.Document.COLUMN_DISPLAY_NAME,

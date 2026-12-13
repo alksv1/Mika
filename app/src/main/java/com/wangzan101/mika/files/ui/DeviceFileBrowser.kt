@@ -88,9 +88,7 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.ui.theme.MikaRadius
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 import com.wangzan101.mika.chat.ui.ChatViewModel
@@ -144,11 +142,6 @@ internal fun DeviceFileBrowser(vm: ChatViewModel, conversationId: String, onClos
     val workspaceId = remember(context, conversationId) { WorkspaceResolver.resolveFor(context, conversationId).wire }
     DeviceFileBrowserDialog(
         files = files,
-        loadRootDescriptions = { authorized ->
-            withContext(Dispatchers.IO) {
-                directories.directories().filter { it.path in authorized }.associate { it.path to it.description }
-            }
-        },
         records = records.filter { it.workspaceId == workspaceId }.asReversed(),
         onAddSelected = { selectedPaths ->
             vm.importDeviceAttachments(conversationId, selectedPaths, files::importFile)
@@ -161,7 +154,6 @@ internal fun DeviceFileBrowser(vm: ChatViewModel, conversationId: String, onClos
 @Composable
 internal fun DeviceFileBrowserDialog(
     files: DeviceFilesPort,
-    loadRootDescriptions: suspend (Set<String>) -> Map<String, String> = { emptyMap() },
     records: List<DeviceImportRecord> = emptyList(),
     onAddSelected: (List<String>) -> Unit,
     onClose: () -> Unit,
@@ -170,7 +162,6 @@ internal fun DeviceFileBrowserDialog(
     ActivitySizedDialog(onDismiss = { backSignal++ }, dismissOnClickOutside = false) { safeArea ->
         DeviceFileBrowserScreen(
             files = files,
-            loadRootDescriptions = loadRootDescriptions,
             records = records,
             backSignal = backSignal,
             safeAreaModifier = safeArea,
@@ -183,7 +174,6 @@ internal fun DeviceFileBrowserDialog(
 @Composable
 internal fun DeviceFileBrowserScreen(
     files: DeviceFilesPort,
-    loadRootDescriptions: suspend (Set<String>) -> Map<String, String> = { emptyMap() },
     records: List<DeviceImportRecord> = emptyList(),
     backSignal: Int = 0,
     safeAreaModifier: Modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars).imePadding(),
@@ -196,7 +186,6 @@ internal fun DeviceFileBrowserScreen(
     var entries by remember { mutableStateOf<List<DeviceFileEntry>>(emptyList()) }
     var cursor by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
-    var rootDescriptions by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var error by remember { mutableStateOf(false) }
     var request by remember { mutableIntStateOf(0) }
     var append by remember { mutableStateOf(false) }
@@ -280,13 +269,9 @@ internal fun DeviceFileBrowserScreen(
                 truncated = result.truncated
             } else {
                 val page = files.list(path, if (append) cursor else null, 128)
-                if (path == null) {
-                    val authorized = page.entries.map { it.path }.toSet()
-                    rootDescriptions = loadRootDescriptions(authorized)
-                }
                 entries = if (append) entries + page.entries else page.entries
                 cursor = page.nextCursor
-                truncated = false
+                truncated = page.truncated && page.nextCursor == null
             }
         } catch (e: CancellationException) {
             throw e
@@ -381,7 +366,11 @@ internal fun DeviceFileBrowserScreen(
                                 itemsIndexed(entries, key = { _, item -> item.path }) { index, entry ->
                                     val isSelected = !entry.isDirectory && entry.path in selected
                                     val subtitle = when {
-                                        entry.isDirectory && path == null -> rootDescriptions[entry.path]?.takeIf { it.isNotBlank() }
+                                        entry.isDirectory && path == null -> {
+                                            val desc = entry.description?.takeIf { it.isNotBlank() }
+                                            val loc = entry.displayLocation ?: entry.provider
+                                            listOfNotNull(desc, loc).joinToString(" · ").takeIf { it.isNotEmpty() }
+                                        }
                                         else -> {
                                             val typeTag = if (!entry.isDirectory) fileBadge(entry.name).second else null
                                             val sizeLabel = entry.size?.takeIf { !entry.isDirectory }?.let { ChatViewModel.sizeLabel(it) }

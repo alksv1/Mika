@@ -80,4 +80,37 @@ class DeviceFilesTest {
         val failure = dispatcher.execute(call("copy_device_file", """{"path":"bad"}"""), ActionPass()).content
         assertEquals("denied", failure.getValue("error").jsonPrimitive.content)
     }
+
+    @Test fun listAndHintsExposeUnifiedMetadataFields() = runTest {
+        val port = object : DeviceFilesPort {
+            override suspend fun list(path: String?, cursor: String?, limit: Int) = DeviceFilePage(listOf(
+                DeviceFileEntry("Mika", "/folders/a1b2", true, displayLocation = "/storage/emulated/0/Download/Mika", description = "Work files", writable = true),
+                DeviceFileEntry("Mika", "/folders/c3d4", true, provider = "com.google.android.apps.docs.storage", writable = false),
+            ), nextCursor = "Mika", truncated = true)
+            override suspend fun importFile(path: String, workspace: String) = DeviceFileImport("/workspace/inbox/a.txt", 1)
+            override suspend fun search(query: DeviceFileSearchQuery) = DeviceFileSearchResult(emptyList(), 0, false)
+            override suspend fun listDirectoryHints() = listOf(
+                DeviceDirectoryHint("/folders/a1b2", "Mika", "Work files", "user", "ok", displayLocation = "/storage/emulated/0/Download/Mika", writable = true, recursive = true),
+                DeviceDirectoryHint("/folders/c3d4", "Mika", "", "user", "ok", provider = "com.google.android.apps.docs.storage", writable = false, recursive = true),
+            )
+        }
+        val dispatcher = toolDispatcher(FakeScreen(), deviceFiles = port)
+        val listResponse = dispatcher.execute(call("list_device_files", "{}"), ActionPass()).content
+        assertEquals("Mika", listResponse["nextCursor"]?.jsonPrimitive?.content)
+        assertEquals("true", listResponse["truncated"]?.jsonPrimitive?.content)
+        val entries = listResponse.getValue("entries").jsonArray.map { it.jsonObject }
+        assertEquals("/storage/emulated/0/Download/Mika", entries[0]["displayLocation"]?.jsonPrimitive?.content)
+        assertEquals("Work files", entries[0]["description"]?.jsonPrimitive?.content)
+        assertEquals("true", entries[0]["writable"]?.jsonPrimitive?.content)
+        assertNull(entries[0]["provider"])
+        assertNull(entries[1]["displayLocation"])
+        assertEquals("com.google.android.apps.docs.storage", entries[1]["provider"]?.jsonPrimitive?.content)
+        assertNull(entries[1]["description"])
+
+        val hints = dispatcher.execute(call("list_device_directory_hints", "{}"), ActionPass()).content.getValue("directories").jsonArray.map { it.jsonObject }
+        assertEquals("/storage/emulated/0/Download/Mika", hints[0]["displayLocation"]?.jsonPrimitive?.content)
+        assertEquals("true", hints[0]["writable"]?.jsonPrimitive?.content)
+        assertEquals("true", hints[0]["recursive"]?.jsonPrimitive?.content)
+        assertEquals("com.google.android.apps.docs.storage", hints[1]["provider"]?.jsonPrimitive?.content)
+    }
 }
