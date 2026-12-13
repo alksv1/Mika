@@ -14,6 +14,8 @@
     <string name="device_dirs_remove">삭제</string>
     <string name="device_dirs_save">저장</string>
     <string name="device_dirs_cancel">취소</string>
-    <string name="device_dirs_footer">고른 폴더는 Mika가 읽을 수 있고, 쓰기를 허용한 폴더에는 텍스트도 저장할 수 있습니다.</string>
+    <string name="device_dirs_footer">Mika가 선택한 폴더를 탐색하고 검색할 수 있어요. 쓰기 권한이 있으면 텍스트 파일도 저장할 수 있어요.</string>
     <string name="device_dirs_write_failed">폴더 설정을 저장할 수 없습니다. 앱을 다시 시작한 후 다시 시도해 주세요.</string>
+    <string name="device_dirs_internal">내부 저장소</string>
+    <string name="device_dirs_remove_hint">이 폴더에 대한 Mika의 접근 권한을 삭제할까요? 이미 가져온 파일은 계속 사용할 수 있어요.</string>
 </resources>

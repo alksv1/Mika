@@ -14,6 +14,8 @@
     <string name="device_dirs_remove">Remove</string>
     <string name="device_dirs_save">Save</string>
     <string name="device_dirs_cancel">Cancel</string>
-    <string name="device_dirs_footer">Mika can read the folders you pick; it can save text into those that allow writing.</string>
+    <string name="device_dirs_footer">Choose folders for Mika to browse and search. With write access, Mika can also save text files there.</string>
     <string name="device_dirs_write_failed">Could not save folder settings. Restart the app and try again.</string>
+    <string name="device_dirs_internal">Internal storage</string>
+    <string name="device_dirs_remove_hint">Remove Mika’s access to this folder? Files you already imported will still be available.</string>
 </resources>

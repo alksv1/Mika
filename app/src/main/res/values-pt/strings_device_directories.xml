@@ -14,6 +14,8 @@
     <string name="device_dirs_remove">Remover</string>
     <string name="device_dirs_save">Salvar</string>
     <string name="device_dirs_cancel">Cancelar</string>
-    <string name="device_dirs_footer">O Mika lê as pastas escolhidas e salva texto nas que permitem gravação.</string>
+    <string name="device_dirs_footer">O Mika pode navegar e pesquisar nas pastas escolhidas. Com permissão de escrita, também pode salvar arquivos de texto.</string>
     <string name="device_dirs_write_failed">Não foi possível salvar as configurações de pasta. Reinicie o aplicativo e tente novamente.</string>
+    <string name="device_dirs_internal">Armazenamento interno</string>
+    <string name="device_dirs_remove_hint">Remover o acesso do Mika a esta pasta? Os arquivos importados continuarão disponíveis.</string>
 </resources>

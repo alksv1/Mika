@@ -14,6 +14,8 @@
     <string name="device_dirs_remove">Убрать</string>
     <string name="device_dirs_save">Сохранить</string>
     <string name="device_dirs_cancel">Отмена</string>
-    <string name="device_dirs_footer">Mika читает выбранные папки и может сохранять текст в те, где разрешена запись.</string>
+    <string name="device_dirs_footer">Mika может просматривать выбранные папки и искать в них файлы. При наличии прав на запись можно также сохранять текстовые файлы.</string>
     <string name="device_dirs_write_failed">Не удалось сохранить настройки папок. Перезапустите приложение и повторите попытку.</string>
+    <string name="device_dirs_internal">Внутренняя память</string>
+    <string name="device_dirs_remove_hint">Закрыть Mika доступ к этой папке? Импортированные файлы останутся доступны.</string>
 </resources>

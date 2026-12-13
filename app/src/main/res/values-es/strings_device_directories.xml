@@ -14,6 +14,8 @@
     <string name="device_dirs_remove">Quitar</string>
     <string name="device_dirs_save">Guardar</string>
     <string name="device_dirs_cancel">Cancelar</string>
-    <string name="device_dirs_footer">Mika puede leer las carpetas elegidas y guardar texto en las que permiten escritura.</string>
+    <string name="device_dirs_footer">Mika puede explorar las carpetas que elijas y buscar en ellas. Con permiso de escritura, también puede guardar archivos de texto.</string>
     <string name="device_dirs_write_failed">No se pudieron guardar los ajustes de carpetas. Reinicia la aplicación y vuelve a intentarlo.</string>
+    <string name="device_dirs_internal">Almacenamiento interno</string>
+    <string name="device_dirs_remove_hint">¿Quitar el acceso de Mika a esta carpeta? Los archivos importados seguirán disponibles.</string>
 </resources>

@@ -14,6 +14,8 @@
     <string name="device_dirs_remove">移除</string>
     <string name="device_dirs_save">儲存</string>
     <string name="device_dirs_cancel">取消</string>
-    <string name="device_dirs_footer">選好的資料夾 Mika 能讀；允許寫入的也能把文字存進去。</string>
+    <string name="device_dirs_footer">Mika 可以瀏覽和搜尋你選的資料夾。有寫入權限時，也能在裡面儲存文字檔。</string>
     <string name="device_dirs_write_failed">無法儲存目錄設定，請重新啟動應用程式後再試。</string>
+    <string name="device_dirs_internal">內部儲存空間</string>
+    <string name="device_dirs_remove_hint">移除後，Mika 將失去這個資料夾的存取權。已匯入的檔案仍可使用。</string>
 </resources>

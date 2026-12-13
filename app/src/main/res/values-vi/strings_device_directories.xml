@@ -14,6 +14,8 @@
     <string name="device_dirs_remove">Gỡ</string>
     <string name="device_dirs_save">Lưu</string>
     <string name="device_dirs_cancel">Hủy</string>
-    <string name="device_dirs_footer">Mika đọc được các thư mục đã chọn; thư mục cho phép ghi thì lưu được văn bản.</string>
+    <string name="device_dirs_footer">Mika có thể duyệt và tìm kiếm trong các thư mục bạn chọn. Nếu có quyền ghi, Mika cũng có thể lưu tệp văn bản.</string>
     <string name="device_dirs_write_failed">Không thể lưu cài đặt thư mục. Khởi động lại ứng dụng và thử lại.</string>
+    <string name="device_dirs_internal">Bộ nhớ trong</string>
+    <string name="device_dirs_remove_hint">Xóa quyền truy cập của Mika vào thư mục này? Các tệp đã nhập vẫn dùng được.</string>
 </resources>

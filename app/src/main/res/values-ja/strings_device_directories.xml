@@ -14,6 +14,8 @@
     <string name="device_dirs_remove">削除</string>
     <string name="device_dirs_save">保存</string>
     <string name="device_dirs_cancel">キャンセル</string>
-    <string name="device_dirs_footer">選んだフォルダは Mika が読めます。書き込みを許可したフォルダにはテキストも保存できます。</string>
+    <string name="device_dirs_footer">Mika は選んだフォルダを閲覧・検索できます。書き込み権限があれば、テキストファイルも保存できます。</string>
     <string name="device_dirs_write_failed">フォルダ設定を保存できませんでした。アプリを再起動して、もう一度お試しください。</string>
+    <string name="device_dirs_internal">内部ストレージ</string>
+    <string name="device_dirs_remove_hint">このフォルダへの Mika のアクセス権を取り消しますか？取り込み済みのファイルは引き続き使えます。</string>
 </resources>

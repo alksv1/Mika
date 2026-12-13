@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -20,6 +21,7 @@ import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
 import com.wangzan101.mika.core.workspace.DeviceFileSearchResult
 import com.wangzan101.mika.core.cap.devicefiles.DeviceFilesPort
 import com.wangzan101.mika.task.DeviceImportRecord
+import com.wangzan101.mika.ui.components.MikaButton
 import com.wangzan101.mika.ui.theme.MikaTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,8 +35,12 @@ class DeviceFileBrowserUiTest {
     @get:Rule val compose = createComposeRule()
 
     private class FakeDeviceFiles : DeviceFilesPort {
+        var granted = true
+
         override suspend fun list(path: String?, cursor: String?, limit: Int): DeviceFilePage = when (path) {
-            null -> DeviceFilePage(listOf(DeviceFileEntry("Download", "/folders/docs", isDirectory = true, description = "下载目录")))
+            null -> if (!granted) DeviceFilePage(emptyList()) else DeviceFilePage(
+                listOf(DeviceFileEntry("Download", "/folders/docs", isDirectory = true, description = "下载目录")),
+            )
             "/folders/docs" -> DeviceFilePage(
                 listOf(
                     DeviceFileEntry("Work", "/folders/docs/Work", isDirectory = true),
@@ -64,6 +70,39 @@ class DeviceFileBrowserUiTest {
             visited = 4,
             truncated = true,
         )
+    }
+
+    @Test
+    fun manageFromEmptyBrowserRefreshesRootsAndDropsRevokedSelections() {
+        val files = FakeDeviceFiles().apply { granted = false }
+        compose.setContent {
+            MikaTheme {
+                DeviceFileBrowserDialog(
+                    files = files,
+                    manageFolders = { back ->
+                        MikaButton("切换授权", onClick = {
+                            files.granted = !files.granted
+                            back()
+                        })
+                    },
+                    onAddSelected = {},
+                    onClose = {},
+                )
+            }
+        }
+        fun toggleGrant() {
+            compose.onNodeWithText("管理文件夹").performClick()
+            compose.onNodeWithText("切换授权").performClick()
+        }
+        toggleGrant()
+        compose.onNodeWithText("Download").performClick()
+        compose.onNodeWithText("notes.txt").performClick()
+        compose.onNodeWithText("已授权的文件夹").performClick()
+        compose.onNodeWithTag("device-browser-add").assertIsEnabled()
+        toggleGrant()
+        compose.onNodeWithText("Download").assertDoesNotExist()
+        toggleGrant()
+        compose.onNodeWithTag("device-browser-add").assertIsNotEnabled()
     }
 
     @Test
@@ -132,8 +171,11 @@ class DeviceFileBrowserUiTest {
         compose.onNodeWithTag("device-browser-history-toggle").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("old.png").assertIsDisplayed()
+        compose.onNodeWithText("/workspace/inbox/old.png").assertDoesNotExist()
         compose.onNodeWithTag("device-browser-history-toggle").performClick()
         compose.waitForIdle()
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithText("Work/VeryDeepFolderName").assertIsDisplayed()
 
         // Confirm selection
         compose.onNodeWithTag("device-browser-add").performClick()

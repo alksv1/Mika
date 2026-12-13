@@ -101,7 +101,8 @@ fun PhoneOpsScreen(
             GroupCard(Modifier.padding(top = 12.dp)) {
                 ListRow(
                     MikaIcons.Folder, stringResource(R.string.device_dirs_entry),
-                    names.joinToString(stringResource(R.string.phone_data_list_separator)).ifEmpty { null },
+                    names.joinToString(stringResource(R.string.phone_data_list_separator), limit = 3, truncated = "…")
+                        .ifEmpty { null },
                     first = true,
                     onClick = onOpenFolders, modifier = Modifier.testTag("phone-folders"),
                 ) { RowChevron() }

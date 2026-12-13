@@ -14,6 +14,8 @@
     <string name="device_dirs_remove">Kaldır</string>
     <string name="device_dirs_save">Kaydet</string>
     <string name="device_dirs_cancel">İptal</string>
-    <string name="device_dirs_footer">Mika seçtiğiniz klasörleri okuyabilir; yazmaya izin verenlere metin de kaydedebilir.</string>
+    <string name="device_dirs_footer">Mika seçtiğiniz klasörlere göz atabilir ve bu klasörlerde arama yapabilir. Yazma izni varsa metin dosyaları da kaydedebilir.</string>
     <string name="device_dirs_write_failed">Klasör ayarları kaydedilemedi. Uygulamayı yeniden başlatın ve tekrar deneyin.</string>
+    <string name="device_dirs_internal">Dahili depolama</string>
+    <string name="device_dirs_remove_hint">Mika’nın bu klasöre erişimi kaldırılsın mı? İçe aktarılan dosyalar kullanılabilir durumda kalır.</string>
 </resources>

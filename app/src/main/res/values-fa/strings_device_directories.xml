@@ -14,6 +14,8 @@
     <string name="device_dirs_remove">حذف</string>
     <string name="device_dirs_save">ذخیره</string>
     <string name="device_dirs_cancel">لغو</string>
-    <string name="device_dirs_footer">Mika پوشه‌های انتخاب‌شده را می‌خواند و در آن‌هایی که اجازه نوشتن دارند متن ذخیره می‌کند.</string>
+    <string name="device_dirs_footer">Mika می‌تواند پوشه‌های انتخابی را مرور و جستجو کند. با مجوز نوشتن می‌تواند فایل‌های متنی را نیز در آن‌ها ذخیره کند.</string>
     <string name="device_dirs_write_failed">ذخیره تنظیمات پوشه ممکن نشد. برنامه را دوباره باز کنید و دوباره تلاش کنید.</string>
+    <string name="device_dirs_internal">حافظه داخلی</string>
+    <string name="device_dirs_remove_hint">دسترسی Mika به این پوشه برداشته شود؟ فایل‌های واردشده همچنان در دسترس خواهند بود.</string>
 </resources>
