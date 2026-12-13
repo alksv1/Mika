@@ -2,8 +2,14 @@ package com.wangzan101.mika.ui.terminal
 
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,13 +18,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -27,12 +37,28 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.wangzan101.mika.MikaApp
@@ -47,10 +73,13 @@ import com.wangzan101.mika.ui.components.MikaDialog
 import com.wangzan101.mika.ui.components.PageBackground
 import com.wangzan101.mika.ui.components.TopBar
 import com.wangzan101.mika.ui.theme.MikaIcons
+import com.wangzan101.mika.ui.theme.MikaRadius
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
-import com.wangzan101.mika.ui.theme.MikaRadius
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 /** 终端页的入口:打开(或附着)这个工作区或对话的会话,把状态交给 [TerminalScreen]。 */
 @Composable
@@ -139,11 +168,23 @@ private fun TerminalScreen(
     val c = MikaTheme.colors
     val context = LocalContext.current
     var confirmClose by remember { mutableStateOf(false) }
+    var moreExpanded by remember(session) { mutableStateOf(false) }
     val finished = phase != TerminalSession.Phase.Running
 
-    val handle = remember(session) { session?.let { createTerminalWebView(context, it) } }
-    DisposableEffect(handle) {
+    val modifierController = remember(session) { TerminalModifierController() }
+    val modifiers by modifierController.state.collectAsState()
+    val handle = remember(session, modifierController) {
+        session?.let { createTerminalWebView(context, it, modifierController) }
+    }
+    LaunchedEffect(session, finished) {
+        if (finished) {
+            modifierController.reset()
+            moreExpanded = false
+        }
+    }
+    DisposableEffect(handle, modifierController) {
         onDispose {
+            modifierController.reset()
             (handle?.view?.parent as? ViewGroup)?.removeView(handle.view)
             handle?.close()
         }
@@ -175,15 +216,24 @@ private fun TerminalScreen(
                         modifier = Modifier.padding(end = 2.dp),
                     )
                     BarIconButton(
+                        MikaIcons.Keyboard,
+                        tr(R.string.terminal_keyboard),
+                        onClick = { handle?.showKeyboard() },
+                        enabled = handle != null && !finished,
+                        modifier = Modifier.testTag("terminal-keyboard"),
+                    )
+                    BarIconButton(
                         MikaIcons.Copy,
                         tr(R.string.terminal_copy_all),
                         onClick = { handle?.copyAll() },
                         enabled = handle != null,
+                        modifier = Modifier.testTag("terminal-copy-all"),
                     )
                     BarIconButton(
                         MikaIcons.Close,
                         tr(R.string.terminal_close),
                         onClick = { if (finished) onBack() else confirmClose = true },
+                        modifier = Modifier.testTag("terminal-close"),
                     )
                 },
             )
@@ -220,15 +270,16 @@ private fun TerminalScreen(
 
             if (!opening && error == null && session != null && !finished) {
                 ExtraKeys(
-                    onEsc = { send(byteArrayOf(27)) },
-                    onTab = { send(byteArrayOf(9)) },
-                    onCtrlC = { send(byteArrayOf(3)) },
-                    onLeft = { send(byteArrayOf(27, 91, 68)) },
-                    onRight = { send(byteArrayOf(27, 91, 67)) },
-                    onUp = { send(byteArrayOf(27, 91, 65)) },
-                    onDown = { send(byteArrayOf(27, 91, 66)) },
-                    onKeyboard = { handle?.focus() },
-                    onStop = { confirmClose = true },
+                    modifiers = modifiers,
+                    moreExpanded = moreExpanded,
+                    onKey = { send(modifierController.encodeKey(it)) },
+                    onChar = { send(modifierController.encodeChar(it)) },
+                    onCombo = { send(modifierController.encodeCombo(it)) },
+                    onTapCtrl = { modifierController.tapCtrl(); handle?.focus() },
+                    onLongPressCtrl = { modifierController.longPressCtrl(); handle?.focus() },
+                    onTapAlt = { modifierController.tapAlt(); handle?.focus() },
+                    onLongPressAlt = { modifierController.longPressAlt(); handle?.focus() },
+                    onToggleMore = { moreExpanded = !moreExpanded; handle?.focus() },
                 )
             }
         }
@@ -279,48 +330,353 @@ private fun ResultBanner(phase: TerminalSession.Phase, exitCode: Int?, onRetry: 
 
 @Composable
 private fun ExtraKeys(
-    onEsc: () -> Unit,
-    onTab: () -> Unit,
-    onCtrlC: () -> Unit,
-    onLeft: () -> Unit,
-    onRight: () -> Unit,
-    onUp: () -> Unit,
-    onDown: () -> Unit,
-    onKeyboard: () -> Unit,
-    onStop: () -> Unit,
+    modifiers: TerminalModifiers,
+    moreExpanded: Boolean,
+    onKey: (TerminalKey) -> Unit,
+    onChar: (Char) -> Unit,
+    onCombo: (TerminalCombo) -> Unit,
+    onTapCtrl: () -> Unit,
+    onLongPressCtrl: () -> Unit,
+    onTapAlt: () -> Unit,
+    onLongPressAlt: () -> Unit,
+    onToggleMore: () -> Unit,
 ) {
     val c = MikaTheme.colors
-    Row(
-        Modifier.fillMaxWidth().background(c.surface).navigationBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Key("Esc", onEsc)
-        Key("Tab", onTab)
-        Key("^C", onCtrlC)
-        Key("←", onLeft)
-        Key("↑", onUp)
-        Key("↓", onDown)
-        Key("→", onRight)
-        Key("⌨", onKeyboard)
-        Spacer(Modifier.weight(1f))
-        Key(tr(R.string.terminal_stop), onStop, bad = true)
+    Column(Modifier.fillMaxWidth().background(c.surface).navigationBarsPadding()) {
+        Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.hair))
+        if (moreExpanded) {
+            MorePanel(onKey = onKey, onChar = onChar, onCombo = onCombo)
+            Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.hair))
+        }
+        // 快捷栏含倒 T 方向键，固定从左到右排列，避免 RTL 语言把左右箭头镜像。
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp).testTag("terminal-extra-keys"),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Key("Esc", "terminal-key-esc", onClick = { onKey(TerminalKey.Esc) }, modifier = Modifier.weight(1f))
+                    Key("Tab", "terminal-key-tab", onClick = { onKey(TerminalKey.Tab) }, modifier = Modifier.weight(1f))
+                    ModifierKey("Ctrl", modifiers.ctrl, "terminal-key-ctrl", onTapCtrl, onLongPressCtrl, Modifier.weight(1f))
+                    ModifierKey("Alt", modifiers.alt, "terminal-key-alt", onTapAlt, onLongPressAlt, Modifier.weight(1f))
+                    Key("Home", "terminal-key-home", onClick = { onKey(TerminalKey.Home) }, modifier = Modifier.weight(1f))
+                    RepeatableKey("↑", tr(R.string.terminal_key_up), "terminal-key-up", { onKey(TerminalKey.Up) }, Modifier.weight(1f))
+                    Key("End", "terminal-key-end", onClick = { onKey(TerminalKey.End) }, modifier = Modifier.weight(1f))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Key("/", "terminal-key-slash", onClick = { onChar('/') }, modifier = Modifier.weight(1f))
+                    Key("-", "terminal-key-dash", onClick = { onChar('-') }, modifier = Modifier.weight(1f))
+                    Key(
+                        "^C",
+                        "terminal-key-ctrl-c",
+                        onClick = { onCombo(TerminalCombo.CtrlC) },
+                        modifier = Modifier.weight(1f),
+                        contentDescription = "Ctrl+C, ${tr(R.string.terminal_combo_interrupt)}",
+                    )
+                    Key(
+                        tr(R.string.terminal_key_more),
+                        "terminal-key-more",
+                        onClick = onToggleMore,
+                        modifier = Modifier.weight(1f),
+                        active = moreExpanded,
+                    )
+                    RepeatableKey("←", tr(R.string.terminal_key_left), "terminal-key-left", { onKey(TerminalKey.Left) }, Modifier.weight(1f))
+                    RepeatableKey("↓", tr(R.string.terminal_key_down), "terminal-key-down", { onKey(TerminalKey.Down) }, Modifier.weight(1f))
+                    RepeatableKey("→", tr(R.string.terminal_key_right), "terminal-key-right", { onKey(TerminalKey.Right) }, Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun Key(text: String, onClick: () -> Unit, bad: Boolean = false) {
+private fun MorePanel(
+    onKey: (TerminalKey) -> Unit,
+    onChar: (Char) -> Unit,
+    onCombo: (TerminalCombo) -> Unit,
+) {
     val c = MikaTheme.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(max = 240.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 6.dp, vertical = 6.dp)
+            .testTag("terminal-more-panel"),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        PanelSectionLabel(tr(R.string.terminal_group_symbols))
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TerminalShellSymbols.chunked(8).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        row.forEach { sym ->
+                            Key(
+                                text = sym.text,
+                                tag = "terminal-sym-${sym.tag}",
+                                onClick = { onChar(sym.text[0]) },
+                                modifier = Modifier.weight(1f),
+                                height = PanelKeyHeight,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        PanelSectionLabel(tr(R.string.terminal_group_nav), Modifier.padding(top = 4.dp))
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Key("PgUp", "terminal-key-pgup", onClick = { onKey(TerminalKey.PgUp) }, modifier = Modifier.weight(1f), height = PanelKeyHeight)
+                Key("PgDn", "terminal-key-pgdn", onClick = { onKey(TerminalKey.PgDn) }, modifier = Modifier.weight(1f), height = PanelKeyHeight)
+                Key("Ins", "terminal-key-ins", onClick = { onKey(TerminalKey.Ins) }, modifier = Modifier.weight(1f), height = PanelKeyHeight)
+                RepeatableKey("Del", "Del", "terminal-key-del", { onKey(TerminalKey.Del) }, Modifier.weight(1f), height = PanelKeyHeight)
+                val bksp = tr(R.string.terminal_key_backspace)
+                RepeatableKey(bksp, bksp, "terminal-key-backspace", { onKey(TerminalKey.Backspace) }, Modifier.weight(1f), height = PanelKeyHeight)
+                Key(tr(R.string.terminal_key_enter), "terminal-key-enter", onClick = { onKey(TerminalKey.Enter) }, modifier = Modifier.weight(1f), height = PanelKeyHeight)
+            }
+        }
+
+        PanelSectionLabel(tr(R.string.terminal_group_combos), Modifier.padding(top = 4.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            TerminalCombo.entries.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    row.forEach { combo ->
+                        val label = tr(comboLabelRes(combo))
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(ComboKeyHeight)
+                                .clip(KeyShape)
+                                .background(c.fill, KeyShape)
+                                .clickable(role = Role.Button, onClickLabel = label, onClick = { onCombo(combo) })
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = "${combo.badge}, $label"
+                                }
+                                .padding(horizontal = 6.dp)
+                                .testTag("terminal-combo-${combo.tag}"),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    combo.badge,
+                                    style = MikaType.Hint.copy(fontWeight = FontWeight.Medium),
+                                    color = c.ink,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                                Text(
+                                    label,
+                                    style = MikaType.Micro,
+                                    color = c.ink2,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PanelSectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        Modifier
-            .background(c.fill, RoundedCornerShape(MikaRadius.BubbleTail))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        style = MikaType.Caption,
-        color = if (bad) c.bad else c.ink,
+        modifier.padding(horizontal = 2.dp),
+        style = MikaType.Micro,
+        color = MikaTheme.colors.ink3,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }
+
+@Composable
+private fun Key(
+    text: String,
+    tag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = MainKeyHeight,
+    active: Boolean? = null,
+    contentDescription: String? = null,
+) {
+    val c = MikaTheme.colors
+    val isActive = active == true
+    Box(
+        modifier
+            .height(height)
+            .clip(KeyShape)
+            .background(if (isActive) c.accentSoft else c.fill, KeyShape)
+            .then(if (isActive) Modifier.border(1.dp, c.accent, KeyShape) else Modifier)
+            .clickable(role = Role.Button, onClickLabel = contentDescription ?: text, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                if (contentDescription != null) this.contentDescription = contentDescription
+                if (active != null) selected = active
+            }
+            .padding(horizontal = 2.dp)
+            .testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            style = if (isActive) MikaType.Caption.copy(fontWeight = FontWeight.Medium) else MikaType.Caption,
+            color = if (isActive) c.accent else c.ink,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ModifierKey(
+    label: String,
+    state: ModifierState,
+    tag: String,
+    onTap: () -> Unit,
+    onLongPress: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = MikaTheme.colors
+    val bg = when (state) {
+        ModifierState.Off -> c.fill
+        ModifierState.OneShot -> c.accentSoft
+        ModifierState.Locked -> c.accent
+    }
+    val fg = when (state) {
+        ModifierState.Off -> c.ink
+        ModifierState.OneShot -> c.accent
+        ModifierState.Locked -> c.onAccent
+    }
+    val stateDesc = when (state) {
+        ModifierState.Off -> null
+        ModifierState.OneShot -> tr(R.string.terminal_mod_armed)
+        ModifierState.Locked -> tr(R.string.terminal_mod_locked)
+    }
+    Box(
+        modifier
+            .height(MainKeyHeight)
+            .clip(KeyShape)
+            .background(bg, KeyShape)
+            .then(if (state == ModifierState.OneShot) Modifier.border(1.dp, c.accent, KeyShape) else Modifier)
+            .combinedClickable(
+                role = Role.Button,
+                onClickLabel = label,
+                onClick = onTap,
+                onLongClick = onLongPress,
+            )
+            .semantics(mergeDescendants = true) {
+                selected = state.active
+                if (stateDesc != null) stateDescription = stateDesc
+            }
+            .padding(horizontal = 2.dp)
+            .testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = if (state == ModifierState.Off) MikaType.Caption else MikaType.Caption.copy(fontWeight = FontWeight.SemiBold),
+            color = fg,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun RepeatableKey(
+    label: String,
+    contentDescription: String,
+    tag: String,
+    onTrigger: () -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = MainKeyHeight,
+) {
+    val c = MikaTheme.colors
+    val currentTrigger by rememberUpdatedState(onTrigger)
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        modifier
+            .height(height)
+            .clip(KeyShape)
+            .background(if (pressed) c.greySoft else c.fill, KeyShape)
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                this.contentDescription = contentDescription
+                onClick(label = contentDescription) {
+                    currentTrigger()
+                    true
+                }
+            }
+            .pointerInput(Unit) {
+                coroutineScope {
+                    this@pointerInput.awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        pressed = true
+                        var repeated = false
+                        val repeatJob = launch {
+                            delay(REPEAT_INITIAL_DELAY_MS)
+                            repeated = true
+                            while (true) {
+                                currentTrigger()
+                                delay(REPEAT_INTERVAL_MS)
+                            }
+                        }
+                        try {
+                            val up = waitForUpOrCancellation()
+                            repeatJob.cancel()
+                            if (up != null && !repeated) {
+                                up.consume()
+                                currentTrigger()
+                            }
+                        } finally {
+                            repeatJob.cancel()
+                            pressed = false
+                        }
+                    }
+                }
+            }
+            .padding(horizontal = 2.dp)
+            .testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MikaType.Caption,
+            color = c.ink,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private fun comboLabelRes(combo: TerminalCombo): Int = when (combo) {
+    TerminalCombo.CtrlC -> R.string.terminal_combo_interrupt
+    TerminalCombo.CtrlD -> R.string.terminal_combo_eof
+    TerminalCombo.CtrlZ -> R.string.terminal_combo_suspend
+    TerminalCombo.CtrlL -> R.string.terminal_combo_clear
+    TerminalCombo.CtrlR -> R.string.terminal_combo_search
+    TerminalCombo.CtrlU -> R.string.terminal_combo_kill_line
+    TerminalCombo.CtrlW -> R.string.terminal_combo_kill_word
+    TerminalCombo.CtrlA -> R.string.terminal_combo_line_start
+    TerminalCombo.CtrlE -> R.string.terminal_combo_line_end
+}
+
+private val KeyShape = RoundedCornerShape(MikaRadius.BubbleTail)
+private val MainKeyHeight = 36.dp
+private val PanelKeyHeight = 32.dp
+private val ComboKeyHeight = 34.dp
+private const val REPEAT_INITIAL_DELAY_MS = 400L
+private const val REPEAT_INTERVAL_MS = 55L
 
 private fun resultText(phase: TerminalSession.Phase, exitCode: Int?): String = when (phase) {
     TerminalSession.Phase.Revoked -> tr(R.string.terminal_revoked)
