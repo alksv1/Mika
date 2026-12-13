@@ -4,15 +4,18 @@
     <string name="device_dirs_group">Mika가 읽을 수 있는 폴더</string>
     <string name="device_dirs_entry">기기 폴더</string>
     <string name="device_dirs_add">폴더 추가</string>
-    <string name="device_dirs_recursive">하위 폴더 포함</string>
-    <string name="device_dirs_available">읽기 가능</string>
+    <string name="device_dirs_available">읽기 전용</string>
     <string name="device_dirs_unreadable">읽을 수 없음</string>
-    <string name="device_dirs_repick">다시 선택</string>
+    <string name="device_dirs_reauthorize">다시 허용</string>
     <string name="device_dirs_remove">삭제</string>
-    <string name="device_dirs_manual">경로 직접 입력</string>
-    <string name="device_dirs_path_invalid">공유 저장소의 폴더를 입력하세요(예: /sdcard/Download)</string>
     <string name="device_dirs_save">저장</string>
     <string name="device_dirs_cancel">취소</string>
+    <string name="device_dirs_download_toggle">Download 폴더의 파일 읽기</string>
+    <string name="device_dirs_download_desc">Mika가 Download에 바로 저장된 파일만 읽을 수 있게 합니다(하위 폴더 제외, 내장 도우미 필요).</string>
+    <string name="device_dirs_download_need_helper">사용할 수 없음, 내장 도우미 연결 필요</string>
+    <string name="device_dirs_description">폴더 설명</string>
+    <string name="device_dirs_description_hint">Mika가 폴더를 쉽게 찾도록 간단한 설명 입력</string>
+    <string name="device_dirs_description_empty">설정 안 됨</string>
     <string name="device_dirs_footer">고른 폴더는 Mika가 읽을 수 있고, 쓰기를 허용한 폴더에는 텍스트도 저장할 수 있습니다.</string>
     <string name="device_dirs_write_failed">폴더 설정을 저장할 수 없습니다. 앱을 다시 시작한 후 다시 시도해 주세요.</string>
 </resources>

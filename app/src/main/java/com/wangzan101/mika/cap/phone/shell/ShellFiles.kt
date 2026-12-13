@@ -50,15 +50,22 @@ internal object ShellFiles {
             val fd = Os.open(path, OsConstants.O_RDONLY or OsConstants.O_NONBLOCK or OsConstants.O_CLOEXEC, 0)
             try {
                 if (!OsConstants.S_ISDIR(Os.fstat(fd).st_mode)) return result("not_directory")
-                if (!policy.allowsDirectory(actualFd(fd, root))) return result("denied")
+                val actual = actualFd(fd, root)
+                if (!policy.allowsDirectory(actual)) return result("denied")
+                val allowSubdirs = policy.allowsDescendants(actual)
                 ParcelFileDescriptor.dup(fd).use { dir ->
                     val directory = "/proc/self/fd/${dir.fd}"
                     // Retain only the smallest limit+1 names after the cursor, even for huge directories.
+                    // When descendants are disallowed (e.g. Download top-level only), hide subdirectories before paging so their names never leak.
                     val selected = java.util.PriorityQueue<String>(compareByDescending { it })
                     Files.newDirectoryStream(Paths.get(directory)).use { stream ->
                         for (entry in stream) {
                             val name = entry.fileName.toString()
                             if (afterName != null && name <= afterName) continue
+                            if (!allowSubdirs) {
+                                val st = try { Os.lstat(Paths.get(directory, name).toString()) } catch (_: ErrnoException) { continue }
+                                if (!OsConstants.S_ISREG(st.st_mode)) continue
+                            }
                             selected.add(name)
                             if (selected.size > limit + 1) selected.poll()
                         }
@@ -108,7 +115,8 @@ internal object ShellFiles {
                 if (!OsConstants.S_ISDIR(Os.fstat(base).st_mode)) return result("not_directory")
                 val boundary = actualFd(base, root)
                 if (!policy.allowsDirectory(boundary)) return result("denied")
-                val effectiveDepth = if (policy.allowsDescendants(boundary)) depth else 0
+                val allowSubdirs = policy.allowsDescendants(boundary)
+                val effectiveDepth = if (allowSubdirs) depth else 0
                 val queue = ArrayDeque<Pair<ParcelFileDescriptor, Int>>()
                 queue.addLast(ParcelFileDescriptor.dup(base) to 0)
                 try {
@@ -135,10 +143,12 @@ internal object ShellFiles {
                                         val filename = entry.fileName.toString()
                                         val isReg = OsConstants.S_ISREG(stat.st_mode)
                                         val isDir = OsConstants.S_ISDIR(stat.st_mode)
+                                        // Top-level-only roots must never expose subdirectory names or set max_depth on hidden subdirectories.
+                                        if (!allowSubdirs && !isReg) continue
                                         val nameMatches = name.isNullOrEmpty() || filename.contains(name, ignoreCase = true)
                                         val extMatches = extension.isNullOrEmpty() || filename.endsWith("." + extension.trimStart('.'), ignoreCase = true)
                                         val timeMatches = (after < 0 || stat.st_mtime * 1000 >= after) && (before < 0 || stat.st_mtime * 1000 <= before)
-                                        val dirMatches = isDir && !name.isNullOrEmpty() && extension.isNullOrEmpty() && after < 0 && before < 0 && nameMatches
+                                        val dirMatches = allowSubdirs && isDir && !name.isNullOrEmpty() && extension.isNullOrEmpty() && after < 0 && before < 0 && nameMatches
                                         if ((isReg && nameMatches && extMatches && timeMatches) || dirMatches) {
                                             val resolved = try { java.io.File(child).canonicalPath } catch (_: IOException) { continue }
                                             val allowed = if (isDir) {

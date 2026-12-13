@@ -12,12 +12,12 @@ import android.os.OperationCanceledException
 import android.os.SystemClock
 import android.os.storage.StorageManager
 import android.provider.DocumentsContract as Docs
-import com.wangzan101.mika.core.workspace.DeviceFileEntry
-import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
-import com.wangzan101.mika.core.workspace.DeviceFileSearchResult
 import com.wangzan101.mika.core.cap.sandbox.FolderEntry
 import com.wangzan101.mika.core.cap.sandbox.FolderFiles
 import com.wangzan101.mika.core.cap.sandbox.FolderPage
+import com.wangzan101.mika.core.workspace.DeviceFileEntry
+import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
+import com.wangzan101.mika.core.workspace.DeviceFileSearchResult
 import com.wangzan101.mika.core.workspace.SandboxError
 import java.io.IOException
 import java.io.InputStream
@@ -28,6 +28,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+
+/** True when [authority] belongs to Android's built-in local storage or local downloads providers. */
+internal fun isLocalSafAuthority(authority: String?): Boolean =
+    authority == "com.android.externalstorage.documents" ||
+        authority == "com.android.providers.downloads.documents"
 
 /** A display label from a known system provider. File operations always use the SAF grant. */
 internal fun grantedFolderLocation(authority: String?, documentId: String, volumeRoot: (String) -> String?): String? {
@@ -49,11 +54,129 @@ internal fun grantedFolderLocation(authority: String?, documentId: String, volum
     return location.takeUnless { it.drop(1).split('/').any { part -> part.isEmpty() || part == "." || part == ".." } }
 }
 
+/** Readable provider/volume hint when a grant is remote or has no resolvable local path. */
+internal fun grantedFolderProvider(authority: String?, documentId: String, appLabel: String? = null): String? {
+    if (authority == "com.android.externalstorage.documents") {
+        val split = documentId.indexOf(':')
+        if (split > 0) {
+            val volume = documentId.substring(0, split)
+            val rel = documentId.substring(split + 1)
+            return if (rel.isEmpty()) volume else "$volume/$rel"
+        }
+    }
+    return appLabel?.trim()?.takeIf { it.isNotEmpty() } ?: authority?.trim()?.takeIf { it.isNotEmpty() }
+}
+
+/** Pure SAF child row used for deterministic bounded cursor pagination and JVM testing. */
+internal data class SafChildItem(
+    val name: String,
+    val directory: Boolean,
+    val writable: Boolean,
+    val size: Long?,
+    val modifiedAt: Long?,
+)
+
+/**
+ * Bounded lexicographical cursor pagination over SAF directory children.
+ * Handles unsorted providers, excludes ambiguous duplicate display names and invalid names,
+ * and reports truncation when the provider is still loading or exceeds [scanLimit].
+ */
+internal fun paginateSafChildren(
+    parentPath: String,
+    items: Sequence<SafChildItem>,
+    cursor: String?,
+    limit: Int,
+    providerLoading: Boolean = false,
+    scanLimit: Int = 10_000,
+): FolderPage {
+    if (limit !in 1..FolderFiles.MAX_LIST_LIMIT) {
+        throw SandboxError("invalid", "Limit must be between 1 and ${FolderFiles.MAX_LIST_LIMIT}.", true)
+    }
+    if (cursor != null && (cursor.length > 4096 || '/' in cursor || '\u0000' in cursor)) {
+        throw SandboxError("invalid", "Invalid pagination cursor.", true)
+    }
+    val base = parentPath.trimEnd('/')
+    val candidates = HashMap<String, SafChildItem>()
+    val duplicates = HashSet<String>()
+    var scanned = 0
+    var scanLimitHit = false
+    var skippedAmbiguous = false
+    var skippedInvalid = false
+
+    for (item in items) {
+        if (++scanned > scanLimit) {
+            scanLimitHit = true
+            break
+        }
+        if (cursor != null && item.name <= cursor) continue
+        if (!validSafChildPath(base, item.name)) {
+            skippedInvalid = true
+            continue
+        }
+        if (item.name in duplicates) {
+            skippedAmbiguous = true
+            continue
+        }
+        if (item.name in candidates) {
+            candidates.remove(item.name)
+            duplicates.add(item.name)
+            skippedAmbiguous = true
+            continue
+        }
+        candidates[item.name] = item
+    }
+
+    val ordered = candidates.values.sortedBy { it.name }
+    val pageItems = ordered.take(limit)
+    val hasMore = ordered.size > limit
+    val entries = pageItems.map { item ->
+        FolderEntry(
+            path = "$base/${item.name}",
+            name = item.name,
+            directory = item.directory,
+            writable = item.writable,
+            size = if (item.directory) null else item.size,
+            modifiedAt = item.modifiedAt,
+        )
+    }
+    val nextCursor = if (hasMore) entries.last().name else null
+    val reason = when {
+        scanLimitHit -> "scan_limit"
+        providerLoading -> "provider_loading"
+        skippedAmbiguous -> "ambiguous_file"
+        skippedInvalid -> "invalid_entry_name"
+        else -> null
+    }
+    val truncated = hasMore || reason != null
+    return FolderPage(entries, nextCursor, truncated, reason)
+}
+
+internal fun validSafChildPath(parent: String, name: String): Boolean {
+    if ('/' in name) return false
+    return try {
+        FolderFiles.parts("$parent/$name")
+        true
+    } catch (_: SandboxError) {
+        false
+    }
+}
+
 /** SAF grants are the authority. Display locations are never used for access. */
 class GrantedFolderFiles(private val context: Context) : FolderFiles {
     private val resolver get() = context.contentResolver
-    data class Grant(val uri: Uri, val path: String, val name: String, val writable: Boolean, val available: Boolean,
-                     val canCreate: Boolean, val displayLocation: String?)
+
+    data class Grant(
+        val uri: Uri,
+        val path: String,
+        val name: String,
+        val writable: Boolean,
+        val available: Boolean,
+        val canCreate: Boolean,
+        val displayLocation: String?,
+        val provider: String?,
+        val remote: Boolean,
+    )
+
     private data class Doc(val id: String, val name: String, val mime: String, val flags: Int, val size: Long?, val modified: Long?) {
         val directory get() = mime == Docs.Document.MIME_TYPE_DIR
         val writable get() = flags and (if (directory) Docs.Document.FLAG_DIR_SUPPORTS_CREATE else Docs.Document.FLAG_SUPPORTS_WRITE) != 0
@@ -62,12 +185,36 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
     fun grants(): List<Grant> = synchronized(lock) {
         permissions().map { permission ->
             val uri = permission.uri
-            val doc = try { metadata(document(uri, Docs.getTreeDocumentId(uri))) } catch (_: Exception) { null }
+            val treeDocId = runCatching { Docs.getTreeDocumentId(uri) }.getOrNull().orEmpty()
+            val doc = try { metadata(document(uri, treeDocId)) } catch (_: Exception) { null }
             val available = doc?.directory == true
-            Grant(uri, rootPath(uri), doc?.name ?: uri.lastPathSegment.orEmpty(), permission.isWritePermission, available,
-                available && permission.isWritePermission && doc?.writable == true,
-                doc?.takeIf { it.directory }?.let { grantedFolderLocation(uri.authority, it.id, ::volumeRoot) })
+            val remote = !isLocalSafAuthority(uri.authority)
+            val location = doc?.takeIf { it.directory }?.let { grantedFolderLocation(uri.authority, it.id, ::volumeRoot) }
+            val provider = if (remote || location == null) {
+                grantedFolderProvider(uri.authority, doc?.id ?: treeDocId, providerAppLabel(uri.authority))
+            } else {
+                null
+            }
+            Grant(
+                uri = uri,
+                path = rootPath(uri),
+                name = doc?.name ?: uri.lastPathSegment.orEmpty(),
+                writable = permission.isWritePermission,
+                available = available,
+                canCreate = available && permission.isWritePermission && doc?.writable == true,
+                displayLocation = location,
+                provider = provider,
+                remote = remote,
+            )
         }
+    }
+
+    private fun providerAppLabel(authority: String?): String? {
+        if (authority.isNullOrBlank()) return null
+        return runCatching {
+            val pm = context.packageManager
+            pm.resolveContentProvider(authority, 0)?.loadLabel(pm)?.toString()
+        }.getOrNull()
     }
 
     private fun volumeRoot(id: String): String? {
@@ -97,24 +244,34 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
         resolver.releasePersistableUriPermission(uri, flags)
     }
 
-    override fun list(path: String?): FolderPage = guarded {
-        if (path == null || path == "/folders") return@guarded FolderPage(grants().map {
-            FolderEntry(it.path, it.name, true, it.canCreate, displayLocation = it.displayLocation)
-        })
+    override fun list(path: String?, cursor: String?, limit: Int): FolderPage = guarded {
+        if (path == null || path == "/folders") {
+            return@guarded FolderPage(grants().filter { it.available }.map {
+                FolderEntry(
+                    path = it.path,
+                    name = it.name,
+                    directory = true,
+                    writable = it.canCreate,
+                    displayLocation = it.displayLocation,
+                    provider = it.provider,
+                    remote = it.remote,
+                )
+            })
+        }
         val (tree, parts) = resolveGrant(path)
         val parent = descend(tree, parts)
         if (!parent.directory) fail("not_a_directory", "The selected path is not a folder.")
         val canWrite = permissions().any { it.uri == tree && it.isWritePermission }
         val uri = Docs.buildChildDocumentsUriUsingTree(tree, parent.id)
-        resolver.query(uri, columns, null, null, null)?.use { cursor ->
-            val entries = buildList { while (size <= LIST_LIMIT && cursor.moveToNext()) add(row(cursor)) }
-            val counts = entries.groupingBy { it.name }.eachCount()
-            val listed = entries.take(LIST_LIMIT).mapNotNull { doc ->
-                val child = childPath(path, doc.name) ?: return@mapNotNull null
-                if (counts[doc.name] != 1) return@mapNotNull null
-                FolderEntry(child, doc.name, doc.directory, canWrite && doc.writable, doc.size)
+        resolver.query(uri, columns, null, null, null)?.use { c ->
+            val loading = c.extras.getBoolean(Docs.EXTRA_LOADING)
+            val rows = sequence {
+                while (c.moveToNext()) {
+                    val doc = row(c)
+                    yield(SafChildItem(doc.name, doc.directory, canWrite && doc.writable, doc.size, doc.modified))
+                }
             }
-            FolderPage(listed, cursor.extras.getBoolean(Docs.EXTRA_LOADING) || entries.size > listed.size)
+            paginateSafChildren(path, rows, cursor, limit, providerLoading = loading, scanLimit = SCAN_LIMIT)
         } ?: throw IOException("Cannot list folder")
     }
 
@@ -135,9 +292,12 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
     }
 
     override suspend fun search(query: DeviceFileSearchQuery): DeviceFileSearchResult = withContext(Dispatchers.IO) {
+        val targetPath = query.paths.singleOrNull()
+            ?: fail("invalid", "SAF search requires a single directory path.")
         val after = query.modifiedAfter
         val before = query.modifiedBefore
         if (query.maxDepth !in 0..10 || query.maxEntries !in 1..5000 || query.timeoutMs !in 1..5000 ||
+            query.maxResults !in 1..100 ||
             (after != null && after < 0) || (before != null && before < 0) ||
             (after != null && before != null && after > before))
             fail("invalid", "Invalid search limits or modification time range.")
@@ -147,31 +307,37 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
         try {
             suspendCancellableCoroutine { continuation ->
                 continuation.invokeOnCancellation { signal.cancel() }
-                continuation.resumeWith(runCatching { guarded { search(query, signal, deadline) } })
+                continuation.resumeWith(runCatching { guarded { searchSingle(targetPath, query, signal, deadline) } })
             }
         } finally { timer.cancel() }
     }
 
     private data class SearchDirectory(val id: String, val path: String, val level: Int)
 
-    private fun search(query: DeviceFileSearchQuery, signal: CancellationSignal, deadline: Long): DeviceFileSearchResult {
+    private fun searchSingle(targetPath: String, query: DeviceFileSearchQuery, signal: CancellationSignal, deadline: Long): DeviceFileSearchResult {
         val entries = mutableListOf<DeviceFileEntry>()
         val from = query.modifiedAfter ?: Long.MIN_VALUE
         val until = query.modifiedBefore ?: Long.MAX_VALUE
         var visited = 0
         var reason: String? = null
-        fun result(limit: String? = reason) = DeviceFileSearchResult(entries, visited, limit != null, limit)
+        fun result(limit: String? = reason) = DeviceFileSearchResult(
+            entries = entries,
+            visited = visited,
+            truncated = limit != null,
+            reason = limit,
+            searched = listOf(targetPath),
+        )
         fun checkTime() {
             if (SystemClock.elapsedRealtime() >= deadline) throw OperationCanceledException()
             signal.throwIfCanceled()
         }
         try {
             checkTime()
-            val (tree, parts) = resolveGrant(query.path)
+            val (tree, parts) = resolveGrant(targetPath)
             val base = descend(tree, parts, signal)
             if (!base.directory) fail("not_a_directory", "Choose a directory to search.")
             val pending = ArrayDeque<SearchDirectory>()
-            pending.add(SearchDirectory(base.id, query.path, 0))
+            pending.add(SearchDirectory(base.id, targetPath, 0))
             val discovered = mutableSetOf(base.id)
             while (pending.isNotEmpty()) {
                 checkTime()
@@ -201,7 +367,7 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
                                 reason = "modified_time_unavailable"
                             } else if (child.modified == null || child.modified in from..until) {
                                 entries += DeviceFileEntry(child.name, path, child.directory, child.size, child.modified)
-                                if (entries.size >= 100) return result("max_results")
+                                if (entries.size >= query.maxResults) return result("max_results")
                             }
                         }
                         if (child.directory && discovered.add(child.id)) {
@@ -219,12 +385,8 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
     }
 
     /** Display names are a single path component. A provider-supplied slash must never address another document. */
-    private fun childPath(parent: String, name: String): String? {
-        if ('/' in name) return null
-        val path = "$parent/$name"
-        try { FolderFiles.parts(path) } catch (_: SandboxError) { return null }
-        return path
-    }
+    private fun childPath(parent: String, name: String): String? =
+        if (validSafChildPath(parent, name)) "$parent/$name" else null
 
     private fun matchesNameAndType(doc: Doc, query: DeviceFileSearchQuery): Boolean {
         if (doc.directory && !query.includeDirectories) return false
@@ -356,10 +518,12 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
         cursor.optionalLong(Docs.Document.COLUMN_SIZE),
         cursor.optionalLong(Docs.Document.COLUMN_LAST_MODIFIED),
     )
+
     private fun Cursor.optionalLong(column: String): Long? {
         val index = getColumnIndex(column)
         return if (index < 0 || isNull(index)) null else getLong(index).takeIf { it >= 0 }
     }
+
     private fun permissions() = resolver.persistedUriPermissions.filter { Docs.isTreeUri(it.uri) && it.isReadPermission }
     private fun document(tree: Uri, id: String) = Docs.buildDocumentUriUsingTree(tree, id)
     private fun rootPath(uri: Uri) = "/folders/" + FolderFiles.hash(uri.toString().toByteArray()).take(24)
@@ -373,10 +537,16 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
 
     companion object {
         private val lock = Any()
-        private const val LIST_LIMIT = 200
-        private const val LOOKUP_LIMIT = 2000
+        internal const val SCAN_LIMIT = 10_000
+        private const val LOOKUP_LIMIT = 10_000
         private val accessFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        private val columns = arrayOf(Docs.Document.COLUMN_DOCUMENT_ID, Docs.Document.COLUMN_DISPLAY_NAME,
-            Docs.Document.COLUMN_MIME_TYPE, Docs.Document.COLUMN_FLAGS, Docs.Document.COLUMN_SIZE, Docs.Document.COLUMN_LAST_MODIFIED)
+        private val columns = arrayOf(
+            Docs.Document.COLUMN_DOCUMENT_ID,
+            Docs.Document.COLUMN_DISPLAY_NAME,
+            Docs.Document.COLUMN_MIME_TYPE,
+            Docs.Document.COLUMN_FLAGS,
+            Docs.Document.COLUMN_SIZE,
+            Docs.Document.COLUMN_LAST_MODIFIED,
+        )
     }
 }

@@ -4,15 +4,18 @@
     <string name="device_dirs_group">Mika 能读的文件夹</string>
     <string name="device_dirs_entry">文件夹</string>
     <string name="device_dirs_add">添加文件夹</string>
-    <string name="device_dirs_recursive">包含子目录</string>
-    <string name="device_dirs_available">可读取</string>
+    <string name="device_dirs_available">只读</string>
     <string name="device_dirs_unreadable">无法读取</string>
-    <string name="device_dirs_repick">重新选择</string>
+    <string name="device_dirs_reauthorize">重新授权</string>
     <string name="device_dirs_remove">移除</string>
-    <string name="device_dirs_manual">手动填写路径</string>
-    <string name="device_dirs_path_invalid">请填写手机共享存储里的目录，例如 /sdcard/Download</string>
     <string name="device_dirs_save">保存</string>
     <string name="device_dirs_cancel">取消</string>
+    <string name="device_dirs_download_toggle">读取下载目录里的文件</string>
+    <string name="device_dirs_download_desc">允许 Mika 读取直接保存在 Download 中的文件，不含子文件夹；需要内置助手。</string>
+    <string name="device_dirs_download_need_helper">暂不可用，需连接内置助手</string>
+    <string name="device_dirs_description">目录简介</string>
+    <string name="device_dirs_description_hint">写一句简介，帮 Mika 更快找到这个文件夹</string>
+    <string name="device_dirs_description_empty">未填写</string>
     <string name="device_dirs_footer">选好的文件夹 Mika 能读；允许写入的也能把文本存进去。</string>
     <string name="device_dirs_write_failed">无法保存目录设置，请重启应用后重试。</string>
 </resources>

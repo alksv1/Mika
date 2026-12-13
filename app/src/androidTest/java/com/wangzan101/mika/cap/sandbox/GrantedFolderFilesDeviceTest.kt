@@ -13,7 +13,6 @@ import com.wangzan101.mika.ChineseUi
 import com.wangzan101.mika.core.assembly.toolDispatcher
 import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
 import com.wangzan101.mika.core.cap.sandbox.FolderFiles
-import com.wangzan101.mika.core.cap.sandbox.FolderFileImporter
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.screen.uistate.ScreenPort
@@ -94,7 +93,7 @@ class GrantedFolderFilesDeviceTest {
             val imports = DeviceWorkspaceImports(dirs, sb::freeBytes, history, WorkspaceKey::parse, { workspace.id })
             val spec = RunSpec(RunId("folder-test"), "folder-test", "folder-test", provenance = RunProvenance(RunOrigin.Ui, Attendance.Present))
             val tools = toolDispatcher(screen, sandbox = sb, workspace = { workspace.wire }, runSpec = spec,
-                folderFileImporter = FolderFileImporter { path, key -> imports.fromFolder(path, key, folders::openForImport) })
+                deviceFiles = com.wangzan101.mika.task.AndroidDeviceFiles(PhoneServices.of(context).hub, store, imports, folders))
             suspend fun tool(name: String, args: JsonObject) = tools.runAction(Part.ToolCall("folder", name, args.toString())).content
             val path = "${grant.path}/五十音学习.md"
             val text = "# 五十音学习\n每天练十个假名，配单词朗读。\n"
@@ -145,11 +144,16 @@ class GrantedFolderFilesDeviceTest {
                 val names = (1..201).map { "page-$it.txt" }
                 names.forEach { requireNotNull(Docs.createDocument(context.contentResolver, many, "text/plain", it)) }
                 val manyPath = "${grant.path}/分页"
-                val firstPage = folders.list(manyPath)
+                val firstPage = folders.list(manyPath, null, 100)
                 assertTrue(firstPage.truncated)
-                val remaining = (names - firstPage.entries.map { it.name }.toSet()).single()
-                val beyondList = folders.search(query.copy(path = manyPath, name = remaining, extension = null, maxEntries = 500))
-                assertEquals(listOf("$manyPath/$remaining"), beyondList.entries.map { it.path })
+                assertNotNull(firstPage.nextCursor)
+                val secondPage = folders.list(manyPath, firstPage.nextCursor, 100)
+                val thirdPage = folders.list(manyPath, secondPage.nextCursor, 100)
+                assertNull(thirdPage.nextCursor)
+                assertEquals(names.toSet(), (firstPage.entries + secondPage.entries + thirdPage.entries).map { it.name }.toSet())
+                val lastItem = thirdPage.entries.single().name
+                val beyondList = folders.search(query.copy(paths = listOf(manyPath), name = lastItem, extension = null, maxEntries = 500))
+                assertEquals(listOf("$manyPath/$lastItem"), beyondList.entries.map { it.path })
                 assertFalse(beyondList.truncated)
             } finally {
                 Docs.deleteDocument(context.contentResolver, many)

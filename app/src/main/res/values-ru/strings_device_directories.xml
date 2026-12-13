@@ -4,15 +4,18 @@
     <string name="device_dirs_group">Папки, которые Mika может читать</string>
     <string name="device_dirs_entry">Папки устройства</string>
     <string name="device_dirs_add">Добавить папку</string>
-    <string name="device_dirs_recursive">Включая вложенные папки</string>
-    <string name="device_dirs_available">Доступна для чтения</string>
+    <string name="device_dirs_available">Только чтение</string>
     <string name="device_dirs_unreadable">Нет доступа</string>
-    <string name="device_dirs_repick">Выбрать снова</string>
+    <string name="device_dirs_reauthorize">Выдать доступ снова</string>
     <string name="device_dirs_remove">Убрать</string>
-    <string name="device_dirs_manual">Ввести путь вручную</string>
-    <string name="device_dirs_path_invalid">Укажите папку в общем хранилище, например /sdcard/Download</string>
     <string name="device_dirs_save">Сохранить</string>
     <string name="device_dirs_cancel">Отмена</string>
+    <string name="device_dirs_download_toggle">Читать файлы в Download</string>
+    <string name="device_dirs_download_desc">Разрешает Mika читать файлы прямо в папке Download без подпапок; нужен встроенный помощник.</string>
+    <string name="device_dirs_download_need_helper">Недоступно; подключите встроенного помощника</string>
+    <string name="device_dirs_description">Описание папки</string>
+    <string name="device_dirs_description_hint">Добавьте короткую заметку, чтобы Mika быстрее находил эту папку</string>
+    <string name="device_dirs_description_empty">Не задано</string>
     <string name="device_dirs_footer">Mika читает выбранные папки и может сохранять текст в те, где разрешена запись.</string>
     <string name="device_dirs_write_failed">Не удалось сохранить настройки папок. Перезапустите приложение и повторите попытку.</string>
 </resources>

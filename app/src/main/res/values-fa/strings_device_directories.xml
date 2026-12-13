@@ -4,15 +4,18 @@
     <string name="device_dirs_group">پوشه‌هایی که Mika می‌تواند بخواند</string>
     <string name="device_dirs_entry">پوشه‌های دستگاه</string>
     <string name="device_dirs_add">افزودن پوشه</string>
-    <string name="device_dirs_recursive">شامل زیرپوشه‌ها</string>
-    <string name="device_dirs_available">قابل خواندن</string>
+    <string name="device_dirs_available">فقط خواندنی</string>
     <string name="device_dirs_unreadable">خواندن ممکن نیست</string>
-    <string name="device_dirs_repick">دوباره انتخاب کنید</string>
+    <string name="device_dirs_reauthorize">مجوزدهی دوباره</string>
     <string name="device_dirs_remove">حذف</string>
-    <string name="device_dirs_manual">وارد کردن دستی مسیر</string>
-    <string name="device_dirs_path_invalid">پوشه‌ای در فضای ذخیره‌سازی مشترک وارد کنید، مثلاً /sdcard/Download</string>
     <string name="device_dirs_save">ذخیره</string>
     <string name="device_dirs_cancel">لغو</string>
+    <string name="device_dirs_download_toggle">خواندن فایل‌های پوشه Download</string>
+    <string name="device_dirs_download_desc">به Mika اجازه می‌دهد فایل‌های ذخیره‌شده مستقیم در Download را بدون زیرپوشه‌ها بخواند؛ نیازمند برنامهٔ کمکی داخلی است.</string>
+    <string name="device_dirs_download_need_helper">در دسترس نیست؛ برنامهٔ کمکی داخلی را وصل کنید</string>
+    <string name="device_dirs_description">توضیح پوشه</string>
+    <string name="device_dirs_description_hint">یادداشت کوتاهی اضافه کنید تا Mika این پوشه را سریع‌تر بشناسد</string>
+    <string name="device_dirs_description_empty">تنظیم نشده</string>
     <string name="device_dirs_footer">Mika پوشه‌های انتخاب‌شده را می‌خواند و در آن‌هایی که اجازه نوشتن دارند متن ذخیره می‌کند.</string>
     <string name="device_dirs_write_failed">ذخیره تنظیمات پوشه ممکن نشد. برنامه را دوباره باز کنید و دوباره تلاش کنید.</string>
 </resources>

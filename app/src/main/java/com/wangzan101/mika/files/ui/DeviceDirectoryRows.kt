@@ -1,37 +1,45 @@
 package com.wangzan101.mika.files.ui
 
-import com.wangzan101.mika.settings.DeviceDirectory
-
-/** A system folder grant as the page shows it. [location] is the shared-storage path when the system reports one. */
-internal data class FolderGrantInfo(val uri: String, val name: String, val location: String?, val available: Boolean, val writable: Boolean)
-
-/** One folder on the page: a system grant, a saved path, or both for the same folder. */
-internal data class DirectoryRow(
-    val name: String, val location: String?, val recursive: Boolean, val readable: Boolean, val writable: Boolean,
-    val grantUri: String?, val savedPath: String?,
+/** A persisted SAF folder grant as shown on the Device folders settings screen. */
+internal data class FolderGrantInfo(
+    val path: String,
+    val uri: String,
+    val name: String,
+    val displayLocation: String?,
+    val provider: String?,
+    val available: Boolean,
+    val writable: Boolean,
 )
 
-/**
- * Saved folders in the order they were added, each joined with the grant for the same location; then grants
- * with no saved path (SD cards, cloud providers). A saved folder without a grant is readable only while the
- * phone helper reads it ([helperReads]).
- */
+/** One SAF folder row on the settings page. Grants are never merged by folder name. */
+internal data class DirectoryRow(
+    val path: String,
+    val uri: String,
+    val name: String,
+    val description: String,
+    val locationOrProvider: String?,
+    val showDisambiguator: Boolean,
+    val available: Boolean,
+    val writable: Boolean,
+)
+
+/** Builds settings rows from live SAF grants and `/folders/...`-keyed descriptions, disambiguating duplicate names. */
 internal fun directoryRows(
-    grants: List<FolderGrantInfo>, saved: List<DeviceDirectory>,
-    helperReads: (String) -> Boolean, canonical: (String) -> String,
+    grants: List<FolderGrantInfo>,
+    descriptions: Map<String, String>,
 ): List<DirectoryRow> {
-    val byLocation = grants.filter { it.location != null }.associateBy { canonical(it.location!!) }
-    val joined = mutableSetOf<String>()
-    val rows = saved.map { d ->
-        val helper = d.allowed && helperReads(d.path)
-        val grant = byLocation[canonical(d.path)]
-        if (grant == null) DirectoryRow(d.name, d.path, d.allowed && d.includeSubdirectories, helper, false, null, d.path)
-        else {
-            joined += grant.uri
-            DirectoryRow(d.name, d.path, true, grant.available || helper, grant.available && grant.writable, grant.uri, d.path)
-        }
-    }
-    return rows + grants.filter { it.uri !in joined }.map {
-        DirectoryRow(it.name, it.location, true, it.available, it.available && it.writable, it.uri, null)
+    val nameCounts = grants.groupingBy { it.name }.eachCount()
+    return grants.map { grant ->
+        val locationOrProvider = grant.displayLocation ?: grant.provider
+        DirectoryRow(
+            path = grant.path,
+            uri = grant.uri,
+            name = grant.name,
+            description = descriptions[grant.path].orEmpty(),
+            locationOrProvider = locationOrProvider,
+            showDisambiguator = (nameCounts[grant.name] ?: 0) > 1 && !locationOrProvider.isNullOrBlank(),
+            available = grant.available,
+            writable = grant.available && grant.writable,
+        )
     }
 }

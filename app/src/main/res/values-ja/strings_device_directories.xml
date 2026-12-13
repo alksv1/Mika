@@ -4,15 +4,18 @@
     <string name="device_dirs_group">Mika が読めるフォルダ</string>
     <string name="device_dirs_entry">端末のフォルダ</string>
     <string name="device_dirs_add">フォルダを追加</string>
-    <string name="device_dirs_recursive">サブフォルダを含む</string>
-    <string name="device_dirs_available">読み取り可</string>
+    <string name="device_dirs_available">読み取り専用</string>
     <string name="device_dirs_unreadable">読み取れません</string>
-    <string name="device_dirs_repick">選び直す</string>
+    <string name="device_dirs_reauthorize">再許可</string>
     <string name="device_dirs_remove">削除</string>
-    <string name="device_dirs_manual">パスを手動で入力</string>
-    <string name="device_dirs_path_invalid">共有ストレージ内のフォルダを入力してください（例: /sdcard/Download）</string>
     <string name="device_dirs_save">保存</string>
     <string name="device_dirs_cancel">キャンセル</string>
+    <string name="device_dirs_download_toggle">Download フォルダのファイルを読み取る</string>
+    <string name="device_dirs_download_desc">Download 直下に保存されたファイルを Mika が読み取れるようにします（サブフォルダは対象外、内蔵ヘルパーが必要）。</string>
+    <string name="device_dirs_download_need_helper">利用できません。内蔵ヘルパーを接続してください</string>
+    <string name="device_dirs_description">フォルダの説明</string>
+    <string name="device_dirs_description_hint">Mika が見つけやすいように短い説明を入力</string>
+    <string name="device_dirs_description_empty">未設定</string>
     <string name="device_dirs_footer">選んだフォルダは Mika が読めます。書き込みを許可したフォルダにはテキストも保存できます。</string>
     <string name="device_dirs_write_failed">フォルダ設定を保存できませんでした。アプリを再起動して、もう一度お試しください。</string>
 </resources>

@@ -4,15 +4,18 @@
     <string name="device_dirs_group">Pastas que o Mika pode ler</string>
     <string name="device_dirs_entry">Pastas do dispositivo</string>
     <string name="device_dirs_add">Adicionar pasta</string>
-    <string name="device_dirs_recursive">Inclui subpastas</string>
-    <string name="device_dirs_available">Pode ler</string>
+    <string name="device_dirs_available">Somente leitura</string>
     <string name="device_dirs_unreadable">Não é possível ler</string>
-    <string name="device_dirs_repick">Escolher de novo</string>
+    <string name="device_dirs_reauthorize">Autorizar novamente</string>
     <string name="device_dirs_remove">Remover</string>
-    <string name="device_dirs_manual">Digitar um caminho</string>
-    <string name="device_dirs_path_invalid">Digite uma pasta do armazenamento compartilhado, por exemplo /sdcard/Download</string>
     <string name="device_dirs_save">Salvar</string>
     <string name="device_dirs_cancel">Cancelar</string>
+    <string name="device_dirs_download_toggle">Ler arquivos em Download</string>
+    <string name="device_dirs_download_desc">Permite que o Mika leia arquivos salvos diretamente em Download, sem subpastas; requer o assistente integrado.</string>
+    <string name="device_dirs_download_need_helper">Indisponível; conecte o assistente integrado</string>
+    <string name="device_dirs_description">Descrição da pasta</string>
+    <string name="device_dirs_description_hint">Adicione uma nota curta para ajudar o Mika a identificar esta pasta</string>
+    <string name="device_dirs_description_empty">Não definida</string>
     <string name="device_dirs_footer">O Mika lê as pastas escolhidas e salva texto nas que permitem gravação.</string>
     <string name="device_dirs_write_failed">Não foi possível salvar as configurações de pasta. Reinicie o aplicativo e tente novamente.</string>
 </resources>

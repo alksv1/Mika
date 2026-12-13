@@ -256,6 +256,17 @@ fun SettingsScreen(
     // 网页搜索页改了就存:一次一条按先后写,打字时后一次不会被前一次盖掉
     val searchWrites = remember { Dispatchers.IO.limitedParallelism(1) }
     val deviceDirectories = remember { com.wangzan101.mika.settings.DeviceDirectoryStore.get(context) }
+    val grantedFolders = remember { com.wangzan101.mika.cap.sandbox.GrantedFolderFiles(context.applicationContext) }
+    var phoneFolders by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(page) {
+        if (page == SettingsPage.PhoneOps) {
+            phoneFolders = withContext(Dispatchers.IO) {
+                val safNames = runCatching { grantedFolders.grants().filter { it.available }.map { it.name } }.getOrDefault(emptyList())
+                val download = if (runCatching { deviceDirectories.downloadTopLevelEnabled() }.getOrDefault(false)) listOf("Download") else emptyList()
+                safNames + download
+            }
+        }
+    }
     val envVars = remember { com.wangzan101.mika.settings.EnvVarStore.get(context) }
     val mcp = remember { (context.applicationContext as com.wangzan101.mika.MikaApp).mcp }
     val mcpServerList = mcpServers?.servers?.collectAsState()?.value
@@ -425,7 +436,7 @@ fun SettingsScreen(
                 onOpenRoot = { setJump(SettingsJump(SettingsPage.PhoneOps, SettingsPage.Root)); page = SettingsPage.Root },
                 splashSkip = splashSkip,
                 onSplashSkip = { flags.setSplashSkip(it); splashSkip = it },
-                folders = remember { deviceDirectories.directories().map { it.name } },
+                folders = phoneFolders,
                 onOpenFolders = { page = SettingsPage.DeviceDirectories },
                 scrollState = pageScrolls.of(SettingsPage.PhoneOps),
             )

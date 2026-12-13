@@ -1,45 +1,68 @@
 package com.wangzan101.mika.files.ui
 
+import com.wangzan101.mika.core.workspace.DeviceFileEntry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DeviceFileBrowserTest {
+    private val rootId = "/folders/a1b2c3d4e5f6a1b2c3d4e5f6"
+    private val rootNames = mapOf(rootId to "Docs", "/folders/download" to "Download")
+
     @Test
     fun relativeSubdirReturnsNestedSubdirectoryWithoutRootPrefix() {
         assertEquals(
             "2026/Invoices",
-            relativeSubdir("/storage/emulated/0/Download/2026/Invoices/report.pdf", "/storage/emulated/0/Download"),
+            relativeSubdir("$rootId/2026/Invoices/report.pdf", rootId),
         )
         assertEquals(
             "2026/Invoices",
-            relativeSubdir("/storage/emulated/0/Download/2026/Invoices/report.pdf", "/storage/emulated/0/Download/"),
+            relativeSubdir("$rootId/2026/Invoices/report.pdf", "$rootId/"),
+        )
+    }
+
+    @Test
+    fun relativeSubdirMapsGlobalSearchResultsToReadableRootNames() {
+        assertEquals(
+            "Docs/2026/Invoices",
+            relativeSubdir("$rootId/2026/Invoices/report.pdf", null, rootNames),
+        )
+        assertEquals(
+            "Download",
+            relativeSubdir("/folders/download/bill.pdf", null, rootNames),
         )
     }
 
     @Test
     fun relativeSubdirReturnsNullForDirectChildOrOutsideRoot() {
-        assertNull(relativeSubdir("/storage/emulated/0/Download/report.pdf", "/storage/emulated/0/Download"))
-        assertNull(relativeSubdir("/storage/emulated/0/Documents/report.pdf", "/storage/emulated/0/Download"))
-        assertNull(relativeSubdir("/storage/emulated/0/DownloadOther/a.pdf", "/storage/emulated/0/Download"))
-        assertNull(relativeSubdir("/storage/emulated/0/Download/a.pdf", null))
+        assertNull(relativeSubdir("$rootId/report.pdf", rootId))
+        assertNull(relativeSubdir("/folders/other/report.pdf", rootId))
+        assertNull(relativeSubdir("${rootId}extra/a.pdf", rootId))
     }
 
     @Test
-    fun crumbsIntoDirectoryBuildsIntermediateSegmentsFromSearchResult() {
-        val base = listOf(DeviceBreadcrumb("Download", "/sdcard/Download"))
-        val entry = com.wangzan101.mika.core.workspace.DeviceFileEntry(
+    fun crumbsIntoDirectoryBuildsIntermediateSegmentsFromScopedAndGlobalSearch() {
+        val base = listOf(DeviceBreadcrumb("Docs", rootId))
+        val entry = DeviceFileEntry(
             name = "Invoices",
-            path = "/sdcard/Download/Work/Invoices",
+            path = "$rootId/Work/Invoices",
             isDirectory = true,
         )
         assertEquals(
             listOf(
-                DeviceBreadcrumb("Download", "/sdcard/Download"),
-                DeviceBreadcrumb("Work", "/sdcard/Download/Work"),
-                DeviceBreadcrumb("Invoices", "/sdcard/Download/Work/Invoices"),
+                DeviceBreadcrumb("Docs", rootId),
+                DeviceBreadcrumb("Work", "$rootId/Work"),
+                DeviceBreadcrumb("Invoices", "$rootId/Work/Invoices"),
             ),
-            crumbsIntoDirectory(base, "/sdcard/Download", entry),
+            crumbsIntoDirectory(base, rootId, entry, rootNames),
+        )
+        assertEquals(
+            listOf(
+                DeviceBreadcrumb("Docs", rootId),
+                DeviceBreadcrumb("Work", "$rootId/Work"),
+                DeviceBreadcrumb("Invoices", "$rootId/Work/Invoices"),
+            ),
+            crumbsIntoDirectory(emptyList(), null, entry, rootNames),
         )
     }
 }

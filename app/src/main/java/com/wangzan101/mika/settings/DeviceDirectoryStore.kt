@@ -2,37 +2,79 @@ package com.wangzan101.mika.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.wangzan101.mika.core.cap.sandbox.FolderFiles
 import java.util.WeakHashMap
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
-
-/**
- * A folder the user added with the system folder picker. [allowed] entries are pushed to the phone helper's
- * read policy; [description] is search guidance the model may fill in. Entries from older versions may be unallowed.
- */
-data class DeviceDirectory(
-    val path: String, val name: String, val description: String, val source: String,
-    val allowed: Boolean = false, val includeSubdirectories: Boolean = false,
-)
 
 data class AuthorizedDeviceDirectory(val path: String, val includeSubdirectories: Boolean)
 data class DeviceDirectoryAuthorizationSnapshot(val revision: Long, val directories: List<AuthorizedDeviceDirectory>)
 
+/** Persisted device folder preferences: the Download top-level toggle and single-field descriptions keyed by `/folders/...`. */
+data class DeviceDirectorySettings(
+    val downloadTopLevelEnabled: Boolean = false,
+    val descriptions: Map<String, String> = emptyMap(),
+)
+
 class DeviceDirectoryStore(private val prefs: SharedPreferences, private val userId: Int = 0) {
     private val syncState = synchronized(lock) { syncStates.getOrPut(prefs) { MutableStateFlow<Long?>(null) } }
 
-    fun directories(): List<DeviceDirectory> = synchronized(lock) { read().first }
+    fun settings(): DeviceDirectorySettings = synchronized(lock) {
+        val state = read()
+        DeviceDirectorySettings(state.downloadTopLevelEnabled, state.descriptions)
+    }
 
-    /** An atomic, persisted policy snapshot. Only explicitly authorized entries are included. */
+    fun downloadTopLevelEnabled(): Boolean = synchronized(lock) { read().downloadTopLevelEnabled }
+
+    fun setDownloadTopLevelEnabled(enabled: Boolean) = synchronized(lock) {
+        val current = read()
+        if (current.downloadTopLevelEnabled == enabled) return@synchronized
+        write(current.copy(downloadTopLevelEnabled = enabled), bumpRevision = true)
+    }
+
+    fun descriptions(): Map<String, String> = synchronized(lock) { read().descriptions }
+
+    fun description(path: String): String = synchronized(lock) {
+        read().descriptions[normalizeRoot(path)].orEmpty()
+    }
+
+    /** Set or clear (when blank) the single description field for a stable `/folders/<id>` root. */
+    fun setDescription(path: String, description: String): String = synchronized(lock) {
+        val key = requireRoot(path)
+        require(description.length <= MAX_DESCRIPTION_LENGTH) { "Description too long" }
+        val trimmed = description.trim()
+        val current = read()
+        val next = if (trimmed.isEmpty()) current.descriptions - key else current.descriptions + (key to trimmed)
+        if (next != current.descriptions) {
+            write(current.copy(descriptions = next), bumpRevision = false)
+        }
+        trimmed
+    }
+
+    fun removeDescription(path: String) = synchronized(lock) {
+        val key = normalizeRoot(path)
+        val current = read()
+        if (key in current.descriptions) {
+            write(current.copy(descriptions = current.descriptions - key), bumpRevision = false)
+        }
+    }
+
+    /** Physical path of this user's Download directory for the built-in helper's top-level-only policy. */
+    fun downloadPhysicalPath(): String = "/storage/emulated/$userId/Download"
+
+    /** An atomic, persisted policy snapshot for the phone helper: only Download top-level when enabled, else empty. */
     fun authorizationSnapshot(): DeviceDirectoryAuthorizationSnapshot = synchronized(lock) {
-        val (items, revision) = read()
-        DeviceDirectoryAuthorizationSnapshot(revision, items.filter { it.allowed }.map {
-            AuthorizedDeviceDirectory(it.path, it.includeSubdirectories)
-        })
+        val state = read()
+        val dirs = if (state.downloadTopLevelEnabled) {
+            listOf(AuthorizedDeviceDirectory(downloadPhysicalPath(), includeSubdirectories = false))
+        } else {
+            emptyList()
+        }
+        DeviceDirectoryAuthorizationSnapshot(state.revision, dirs)
     }
 
     /** Process-local acknowledgement; null means no bridge has confirmed a policy. */
@@ -40,7 +82,7 @@ class DeviceDirectoryStore(private val prefs: SharedPreferences, private val use
 
     /** Call only after the bridge has applied this revision. Returns false for an outdated snapshot. */
     fun acknowledgeSynced(revision: Long): Boolean = synchronized(lock) {
-        if (read().second != revision) return@synchronized false
+        if (read().revision != revision) return@synchronized false
         syncState.value = revision
         true
     }
@@ -50,102 +92,76 @@ class DeviceDirectoryStore(private val prefs: SharedPreferences, private val use
 
     fun changes() = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key == KEY) trySend(directories())
+            if (key == null || key == KEY) trySend(settings())
         }
         prefs.registerOnSharedPreferenceChangeListener(listener)
-        send(directories())
+        send(settings())
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
 
-    /** The user picked [path] in the system folder picker: save it as readable, subfolders included. */
-    fun add(path: String, name: String) = synchronized(lock) {
-        val clean = path.trim().trimEnd('/')
-        require(validPath(clean)) { "Not a shared-storage folder" }
-        require(name.isNotBlank())
-        val (current, revision) = read()
-        val existing = current.firstOrNull { canonical(it.path) == canonical(clean) }
-        val item = DeviceDirectory(existing?.path ?: clean, name.trim().take(100), existing?.description.orEmpty(), "user",
-            allowed = true, includeSubdirectories = true)
-        val next = if (existing == null) { require(current.size < 32); current + item } else current.map { if (it === existing) item else it }
-        writeIfChanged(current, next, revision)
-    }
+    private data class StoredState(
+        val revision: Long,
+        val downloadTopLevelEnabled: Boolean,
+        val descriptions: Map<String, String>,
+    )
 
-    /** True when [path] is in this user's shared storage, the only place the phone helper reads. */
-    fun accepts(path: String) = validPath(path.trim().trimEnd('/'))
+    private fun normalizeRoot(path: String): String = path.trim().trimEnd('/')
 
-    /** `/sdcard` is an alias of `/storage/emulated/<user>`; compare paths in this form. */
-    fun canonical(path: String): String {
-        val p = path.trimEnd('/')
-        return if (p == "/sdcard" || p.startsWith("/sdcard/")) "/storage/emulated/$userId" + p.removePrefix("/sdcard") else p
-    }
-
-    fun setAuthorization(path: String, allowed: Boolean, includeSubdirectories: Boolean) = synchronized(lock) {
-        val (current, revision) = read()
-        require(current.any { it.path == path }) { "Directory not found" }
-        require(!allowed || validPath(path)) { "Invalid directory path" }
-        val next = current.map { if (it.path == path) it.copy(allowed = allowed, includeSubdirectories = allowed && includeSubdirectories) else it }
-        writeIfChanged(current, next, revision)
-    }
-
-    /** A model can only annotate an existing path, never add or change one. */
-    fun updateDescription(path: String, description: String): DeviceDirectory = synchronized(lock) {
-        require(description.length <= 1000)
-        val (current, revision) = read()
-        val existing = current.firstOrNull { it.path == path } ?: throw NoSuchElementException("Directory hint not found")
-        val updated = existing.copy(description = description.trim(), source = "mika")
-        writeIfChanged(current, current.map { if (it.path == path) updated else it }, revision)
-        updated
-    }
-
-    fun remove(path: String) = synchronized(lock) {
-        val (current, revision) = read()
-        writeIfChanged(current, current.filterNot { it.path == path }, revision)
-    }
-
-    private fun validPath(path: String): Boolean {
-        val shared = "/storage/emulated/$userId"
-        return path.length in 1..1024 && '\u0000' !in path &&
-            path.split('/').drop(1).none { it.isEmpty() || it == "." || it == ".." } &&
-            (path == "/sdcard" || path.startsWith("/sdcard/") || path == shared || path.startsWith("$shared/"))
-    }
-
-    private fun read(): Pair<List<DeviceDirectory>, Long> {
-        check(prefs !in failedWrites) { "Directory settings could not be saved; restart to reload them" }
-        val saved = prefs.getString(KEY, null) ?: return emptyList<DeviceDirectory>() to 0L
-        val root = Json.parseToJsonElement(saved)
-        // Phase 1 stored a bare array, with no grants and no revision.
-        if (root !is JsonArray) {
-            val schema = root.jsonObject["schemaVersion"]?.jsonPrimitive?.int ?: 1
-            check(schema == 1) { "Unsupported directory settings schema" }
+    private fun requireRoot(path: String): String {
+        val clean = normalizeRoot(path)
+        val parts = try { FolderFiles.parts(clean) } catch (e: Exception) {
+            throw IllegalArgumentException("Invalid folder identifier", e)
         }
-        val entries = if (root is JsonArray) root else root.jsonObject.getValue("directories").jsonArray
-        val revision = if (root is JsonArray) 0L else root.jsonObject.getValue("revision").jsonPrimitive.long
-        require(revision >= 0)
-        return entries.map {
-            val o = it.jsonObject
-            DeviceDirectory(o.getValue("path").jsonPrimitive.content, o.getValue("name").jsonPrimitive.content,
-                o.getValue("description").jsonPrimitive.content, o.getValue("source").jsonPrimitive.content,
-                root !is JsonArray && (o["allowed"]?.jsonPrimitive?.boolean ?: false),
-                root !is JsonArray && (o["includeSubdirectories"]?.jsonPrimitive?.boolean ?: false))
-        } to revision
+        require(parts.size == 1) { "Only root /folders identifiers are supported" }
+        return clean
     }
 
-    private fun writeIfChanged(current: List<DeviceDirectory>, next: List<DeviceDirectory>, revision: Long) {
-        if (current == next) return
-        check(revision < Long.MAX_VALUE) { "Directory revision exhausted" }
+    private fun read(): StoredState {
+        check(prefs !in failedWrites) { "Directory settings could not be saved; restart to reload them" }
+        val saved = prefs.getString(KEY, null) ?: return StoredState(0L, false, emptyMap())
+        val root = try { Json.parseToJsonElement(saved) } catch (_: Exception) {
+            // Corrupt legacy preferences: recover safely with defaults rather than crashing.
+            return StoredState(0L, false, emptyMap())
+        }
+        // Phase 1 stored a bare array of physical paths; ignore safely on upgrade.
+        if (root !is JsonObject) return StoredState(0L, false, emptyMap())
+        val schema = root["schemaVersion"]?.jsonPrimitive?.intOrNull ?: 1
+        check(schema <= SCHEMA_VERSION) { "Unsupported directory settings schema" }
+        val revision = root["revision"]?.jsonPrimitive?.longOrNull?.takeIf { it >= 0 } ?: 0L
+        if (schema < SCHEMA_VERSION) {
+            // Schema v1 stored arbitrary physical Shell paths; ignore them and advance revision so a live helper drops stale roots.
+            val nextRevision = if (revision < Long.MAX_VALUE) revision + 1 else revision
+            return StoredState(nextRevision, false, emptyMap())
+        }
+        val download = root["downloadTopLevelEnabled"]?.jsonPrimitive?.booleanOrNull ?: false
+        val descriptions = buildMap {
+            val obj = root["descriptions"] as? JsonObject ?: return@buildMap
+            for ((k, v) in obj) {
+                val text = (v as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim().orEmpty()
+                if (text.isEmpty() || text.length > MAX_DESCRIPTION_LENGTH) continue
+                val clean = runCatching { requireRoot(k) }.getOrNull() ?: continue
+                put(clean, text)
+            }
+        }
+        return StoredState(revision, download, descriptions)
+    }
+
+    private fun write(next: StoredState, bumpRevision: Boolean) {
+        val revision = if (bumpRevision) {
+            check(next.revision < Long.MAX_VALUE) { "Directory revision exhausted" }
+            next.revision + 1
+        } else {
+            next.revision
+        }
         val data = buildJsonObject {
-            put("schemaVersion", 1)
-            put("revision", revision + 1)
-            put("directories", buildJsonArray {
-                next.forEach { d -> add(buildJsonObject {
-                    put("path", d.path); put("name", d.name); put("description", d.description); put("source", d.source)
-                    put("allowed", d.allowed); put("includeSubdirectories", d.includeSubdirectories)
-                }) }
+            put("schemaVersion", SCHEMA_VERSION)
+            put("revision", revision)
+            put("downloadTopLevelEnabled", next.downloadTopLevelEnabled)
+            put("descriptions", buildJsonObject {
+                next.descriptions.toSortedMap().forEach { (k, v) -> put(k, v) }
             })
         }
-        // Invalidate before commit: listeners can run during commit. A failed commit may still
-        // have changed SharedPreferences in memory, so fail closed until the process reloads.
-        syncState.value = null
+        if (bumpRevision) syncState.value = null
         val committed = try {
             prefs.edit().putString(KEY, data.toString()).commit()
         } catch (e: Exception) {
@@ -159,10 +175,13 @@ class DeviceDirectoryStore(private val prefs: SharedPreferences, private val use
     }
 
     companion object {
+        const val MAX_DESCRIPTION_LENGTH = 500
+        private const val SCHEMA_VERSION = 2
         private const val KEY = "directories"
         private val lock = Any()
         private val syncStates = WeakHashMap<SharedPreferences, MutableStateFlow<Long?>>()
         private val failedWrites = java.util.Collections.newSetFromMap(WeakHashMap<SharedPreferences, Boolean>())
+
         fun get(context: Context) = DeviceDirectoryStore(
             context.applicationContext.getSharedPreferences("device_directory_hints", Context.MODE_PRIVATE),
             android.os.Process.myUid() / 100000,

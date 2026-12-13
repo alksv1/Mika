@@ -4,15 +4,18 @@
     <string name="device_dirs_group">المجلدات التي يقرأها Mika</string>
     <string name="device_dirs_entry">مجلدات الجهاز</string>
     <string name="device_dirs_add">إضافة مجلد</string>
-    <string name="device_dirs_recursive">يشمل المجلدات الفرعية</string>
-    <string name="device_dirs_available">قابل للقراءة</string>
+    <string name="device_dirs_available">للقراءة فقط</string>
     <string name="device_dirs_unreadable">تتعذر القراءة</string>
-    <string name="device_dirs_repick">اختر مجددًا</string>
+    <string name="device_dirs_reauthorize">إعادة التخويل</string>
     <string name="device_dirs_remove">إزالة</string>
-    <string name="device_dirs_manual">إدخال المسار يدويًا</string>
-    <string name="device_dirs_path_invalid">أدخل مجلدًا في التخزين المشترك، مثل /sdcard/Download</string>
     <string name="device_dirs_save">حفظ</string>
     <string name="device_dirs_cancel">إلغاء</string>
+    <string name="device_dirs_download_toggle">قراءة الملفات في Download</string>
+    <string name="device_dirs_download_desc">يسمح لـ Mika بقراءة الملفات المحفوظة مباشرة في Download دون المجلدات الفرعية؛ يتطلب المساعد المدمج.</string>
+    <string name="device_dirs_download_need_helper">غير متاح؛ يرجى توصيل المساعد المدمج</string>
+    <string name="device_dirs_description">وصف المجلد</string>
+    <string name="device_dirs_description_hint">أضف ملاحظة قصيرة لمساعدة Mika على التعرف على هذا المجلد</string>
+    <string name="device_dirs_description_empty">غير محدد</string>
     <string name="device_dirs_footer">يمكن لـ Mika قراءة المجلدات المختارة، وحفظ النص في التي تسمح بالكتابة.</string>
     <string name="device_dirs_write_failed">تعذر حفظ إعدادات المجلدات. أعد تشغيل التطبيق وحاول مجدداً.</string>
 </resources>

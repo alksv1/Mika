@@ -88,9 +88,7 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.ui.theme.MikaRadius
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 import com.wangzan101.mika.chat.ui.ChatViewModel
@@ -101,8 +99,24 @@ internal fun crumbsIntoDirectory(
     currentCrumbs: List<DeviceBreadcrumb>,
     currentPath: String?,
     entry: DeviceFileEntry,
+    rootNames: Map<String, String> = emptyMap(),
 ): List<DeviceBreadcrumb> {
-    if (currentPath == null) return currentCrumbs + DeviceBreadcrumb(entry.name, entry.path)
+    if (currentPath == null) {
+        val trimmed = entry.path.trimEnd('/')
+        if (trimmed.startsWith("/folders/")) {
+            val parts = trimmed.removePrefix("/folders/").split('/').filter { it.isNotEmpty() }
+            if (parts.size > 1) {
+                val rootPath = "/folders/${parts.first()}"
+                val rootLabel = rootNames[rootPath] ?: parts.first()
+                var acc = rootPath
+                return listOf(DeviceBreadcrumb(rootLabel, rootPath)) + parts.drop(1).map { seg ->
+                    acc = "$acc/$seg"
+                    DeviceBreadcrumb(seg, acc)
+                }
+            }
+        }
+        return currentCrumbs + DeviceBreadcrumb(entry.name, entry.path)
+    }
     val trimmedRoot = currentPath.trimEnd('/')
     if (!entry.path.startsWith("$trimmedRoot/")) return currentCrumbs + DeviceBreadcrumb(entry.name, entry.path)
     val segments = entry.path.removePrefix(trimmedRoot).trimStart('/').split('/').filter { it.isNotEmpty() }
@@ -114,8 +128,21 @@ internal fun crumbsIntoDirectory(
     }
 }
 
-internal fun relativeSubdir(entryPath: String, rootPath: String?): String? {
-    if (rootPath == null) return null
+internal fun relativeSubdir(
+    entryPath: String,
+    rootPath: String?,
+    rootNames: Map<String, String> = emptyMap(),
+): String? {
+    if (rootPath == null) {
+        val trimmed = entryPath.trimEnd('/')
+        if (!trimmed.startsWith("/folders/")) return null
+        val parts = trimmed.removePrefix("/folders/").split('/').filter { it.isNotEmpty() }
+        if (parts.size < 2) return null
+        val rootId = "/folders/${parts.first()}"
+        val rootLabel = rootNames[rootId] ?: parts.first()
+        val nested = parts.drop(1).dropLast(1)
+        return (listOf(rootLabel) + nested).joinToString("/")
+    }
     val trimmedRoot = rootPath.trimEnd('/')
     val parent = entryPath.substringBeforeLast('/', "")
     if (parent != trimmedRoot && !parent.startsWith("$trimmedRoot/")) return null
@@ -144,11 +171,6 @@ internal fun DeviceFileBrowser(vm: ChatViewModel, conversationId: String, onClos
     val workspaceId = remember(context, conversationId) { WorkspaceResolver.resolveFor(context, conversationId).wire }
     DeviceFileBrowserDialog(
         files = files,
-        loadRootDescriptions = { authorized ->
-            withContext(Dispatchers.IO) {
-                directories.directories().filter { it.path in authorized }.associate { it.path to it.description }
-            }
-        },
         records = records.filter { it.workspaceId == workspaceId }.asReversed(),
         onAddSelected = { selectedPaths ->
             vm.importDeviceAttachments(conversationId, selectedPaths, files::importFile)
@@ -161,7 +183,6 @@ internal fun DeviceFileBrowser(vm: ChatViewModel, conversationId: String, onClos
 @Composable
 internal fun DeviceFileBrowserDialog(
     files: DeviceFilesPort,
-    loadRootDescriptions: suspend (Set<String>) -> Map<String, String> = { emptyMap() },
     records: List<DeviceImportRecord> = emptyList(),
     onAddSelected: (List<String>) -> Unit,
     onClose: () -> Unit,
@@ -170,7 +191,6 @@ internal fun DeviceFileBrowserDialog(
     ActivitySizedDialog(onDismiss = { backSignal++ }, dismissOnClickOutside = false) { safeArea ->
         DeviceFileBrowserScreen(
             files = files,
-            loadRootDescriptions = loadRootDescriptions,
             records = records,
             backSignal = backSignal,
             safeAreaModifier = safeArea,
@@ -183,7 +203,6 @@ internal fun DeviceFileBrowserDialog(
 @Composable
 internal fun DeviceFileBrowserScreen(
     files: DeviceFilesPort,
-    loadRootDescriptions: suspend (Set<String>) -> Map<String, String> = { emptyMap() },
     records: List<DeviceImportRecord> = emptyList(),
     backSignal: Int = 0,
     safeAreaModifier: Modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars).imePadding(),
@@ -196,7 +215,7 @@ internal fun DeviceFileBrowserScreen(
     var entries by remember { mutableStateOf<List<DeviceFileEntry>>(emptyList()) }
     var cursor by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
-    var rootDescriptions by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var rootNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var error by remember { mutableStateOf(false) }
     var request by remember { mutableIntStateOf(0) }
     var append by remember { mutableStateOf(false) }
@@ -233,7 +252,7 @@ internal fun DeviceFileBrowserScreen(
 
     fun triggerSearch() {
         val trimmed = query.trim()
-        if (trimmed.isEmpty() || path == null || loading) return
+        if (trimmed.isEmpty() || loading) return
         loading = true
         activeQuery = trimmed
         entries = emptyList()
@@ -261,10 +280,10 @@ internal fun DeviceFileBrowserScreen(
         error = false
         try {
             val search = activeQuery
-            if (search != null && path != null) {
+            if (search != null) {
                 val result = files.search(
                     DeviceFileSearchQuery(
-                        path = path,
+                        paths = listOfNotNull(path),
                         name = search,
                         extension = null,
                         modifiedAfter = null,
@@ -277,16 +296,15 @@ internal fun DeviceFileBrowserScreen(
                 )
                 entries = result.entries
                 cursor = null
-                truncated = result.truncated
+                truncated = result.truncated || result.failed.isNotEmpty()
             } else {
                 val page = files.list(path, if (append) cursor else null, 128)
                 if (path == null) {
-                    val authorized = page.entries.map { it.path }.toSet()
-                    rootDescriptions = loadRootDescriptions(authorized)
+                    rootNames = page.entries.associate { it.path to it.name }
                 }
                 entries = if (append) entries + page.entries else page.entries
                 cursor = page.nextCursor
-                truncated = false
+                truncated = page.truncated && page.nextCursor == null
             }
         } catch (e: CancellationException) {
             throw e
@@ -322,7 +340,7 @@ internal fun DeviceFileBrowserScreen(
                         }
                     },
                 )
-                if (path != null) {
+                if (path != null || rootNames.isNotEmpty() || activeQuery != null) {
                     DeviceSearchBar(
                         query = query,
                         activeQuery = activeQuery,
@@ -378,10 +396,13 @@ internal fun DeviceFileBrowserScreen(
                                 Modifier.fillMaxSize().testTag("device-browser-list"),
                                 contentPadding = PaddingValues(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 8.dp),
                             ) {
+                                val duplicateRootNames = if (path == null && activeQuery == null) {
+                                    entries.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys
+                                } else emptySet()
                                 itemsIndexed(entries, key = { _, item -> item.path }) { index, entry ->
                                     val isSelected = !entry.isDirectory && entry.path in selected
                                     val subtitle = when {
-                                        entry.isDirectory && path == null -> rootDescriptions[entry.path]?.takeIf { it.isNotBlank() }
+                                        entry.isDirectory && path == null && activeQuery == null -> entry.description?.takeIf { it.isNotBlank() }
                                         else -> {
                                             val typeTag = if (!entry.isDirectory) fileBadge(entry.name).second else null
                                             val sizeLabel = entry.size?.takeIf { !entry.isDirectory }?.let { ChatViewModel.sizeLabel(it) }
@@ -389,7 +410,11 @@ internal fun DeviceFileBrowserScreen(
                                             listOfNotNull(typeTag, sizeLabel, timeLabel).joinToString(" · ").takeIf { it.isNotEmpty() }
                                         }
                                     }
-                                    val locationHint = if (activeQuery != null) relativeSubdir(entry.path, path) else null
+                                    val locationHint = when {
+                                        activeQuery != null -> relativeSubdir(entry.path, path, rootNames)
+                                        entry.isDirectory && path == null && entry.name in duplicateRootNames -> entry.displayLocation ?: entry.provider
+                                        else -> null
+                                    }
                                     DeviceEntryRow(
                                         entry = entry,
                                         subtitle = subtitle,
@@ -399,7 +424,7 @@ internal fun DeviceFileBrowserScreen(
                                         divider = index > 0,
                                         onClick = {
                                             if (entry.isDirectory) {
-                                                navigateTo(crumbsIntoDirectory(crumbs, path, entry))
+                                                navigateTo(crumbsIntoDirectory(crumbs, path, entry, rootNames))
                                             } else {
                                                 selected = if (isSelected) selected - entry.path else selected + entry.path
                                             }

@@ -4,15 +4,18 @@
     <string name="device_dirs_group">Folders Mika can read</string>
     <string name="device_dirs_entry">Device folders</string>
     <string name="device_dirs_add">Add folder</string>
-    <string name="device_dirs_recursive">Includes subfolders</string>
-    <string name="device_dirs_available">Readable</string>
+    <string name="device_dirs_available">Read-only</string>
     <string name="device_dirs_unreadable">Can\'t read</string>
-    <string name="device_dirs_repick">Choose again</string>
+    <string name="device_dirs_reauthorize">Re-authorize</string>
     <string name="device_dirs_remove">Remove</string>
-    <string name="device_dirs_manual">Enter a path manually</string>
-    <string name="device_dirs_path_invalid">Enter a folder in shared storage, e.g. /sdcard/Download</string>
     <string name="device_dirs_save">Save</string>
     <string name="device_dirs_cancel">Cancel</string>
+    <string name="device_dirs_download_toggle">Read files in Download</string>
+    <string name="device_dirs_download_desc">Allow Mika to read files saved directly in Download, excluding subfolders; requires the built-in helper.</string>
+    <string name="device_dirs_download_need_helper">Unavailable; connect the built-in helper</string>
+    <string name="device_dirs_description">Folder description</string>
+    <string name="device_dirs_description_hint">Add a short note to help Mika recognize this folder</string>
+    <string name="device_dirs_description_empty">Not set</string>
     <string name="device_dirs_footer">Mika can read the folders you pick; it can save text into those that allow writing.</string>
     <string name="device_dirs_write_failed">Could not save folder settings. Restart the app and try again.</string>
 </resources>

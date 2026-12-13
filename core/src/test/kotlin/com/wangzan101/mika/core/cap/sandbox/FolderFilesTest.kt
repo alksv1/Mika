@@ -17,7 +17,7 @@ class FolderFilesTest {
         var bytes = "日语学习：每天练习十分钟。".toByteArray()
         var expected: String? = null
         var writes = 0
-        override fun list(path: String?) = FolderPage(listOf(
+        override fun list(path: String?, cursor: String?, limit: Int) = FolderPage(listOf(
             FolderEntry("/folders/test", "Mika", true, true, displayLocation = "/storage/emulated/0/Download/Mika"),
             FolderEntry("/folders/other", "Mika", true, false),
         ))
@@ -32,22 +32,16 @@ class FolderFilesTest {
     private fun dispatcher(spec: RunSpec = spec()) = toolDispatcher(FakeScreen(), web = com.wangzan101.mika.core.cap.web.FakeWebPort(), sandbox = sandbox, runSpec = spec, workspace = { "notes" })
     private fun call(name: String, args: JsonObject) = Part.ToolCall("test", name, args.toString())
 
-    @Test fun locationIdentifiesTheGrantWhileItsToolPathRemainsOpaque() = runTest {
-        val result = dispatcher().execute(call("list_folder_files", buildJsonObject {}), ActionPass()).content
-        val (local, other) = result.getValue("entries").jsonArray.map { it.jsonObject }
-        assertEquals(local["name"], other["name"])
-        assertEquals(JsonPrimitive("/storage/emulated/0/Download/Mika"), local["displayLocation"])
-        assertEquals(JsonPrimitive("/folders/test"), local["path"])
-        assertNull(other["displayLocation"])
-        assertEquals(JsonPrimitive("/folders/other"), other["path"])
-    }
-
-    @Test fun folderGuidanceOnlyAppearsWhenItsToolIsOffered() {
-        val text = com.wangzan101.mika.core.prompt.Prompts.capability("sandbox")
-        val absent = com.wangzan101.mika.core.capability.PromptEnv(emptySet(), false).gate(text)
-        val present = com.wangzan101.mika.core.capability.PromptEnv(setOf("list_folder_files"), false).gate(text)
-        assertFalse(absent.contains("list_folder_files"))
-        assertTrue(present.contains("list_folder_files"))
+    @Test fun deviceFilesGuidanceGatesReadFileSectionAndDropsRetiredToolNames() {
+        val deviceText = com.wangzan101.mika.core.prompt.Prompts.capability("device_files")
+        val sandboxText = com.wangzan101.mika.core.prompt.Prompts.capability("sandbox")
+        assertFalse(deviceText.contains("list_folder_files"))
+        assertFalse(deviceText.contains("list_device_directory_hints"))
+        assertFalse(sandboxText.contains("list_folder_files"))
+        val absent = com.wangzan101.mika.core.capability.PromptEnv(emptySet(), false).gate(deviceText)
+        val present = com.wangzan101.mika.core.capability.PromptEnv(setOf("read_file"), false).gate(deviceText)
+        assertFalse(absent.contains("read_file reads UTF-8"))
+        assertTrue(present.contains("read_file reads UTF-8"))
         assertFalse(present.contains("<!-- needs:"))
     }
 
@@ -67,18 +61,19 @@ class FolderFilesTest {
     }
 
     @Test fun folderAccessIsForOwnerTasksOnly() = runTest {
-        // 机主自己的任务(手机上、私聊渠道、定时)都能用;群聊、电脑、子任务不能
-        for (s in listOf(spec(RunOrigin.Channel), spec(RunOrigin.Trigger, Attendance.Unattended), spec(attendance = Attendance.Unattended)))
-            assertTrue(dispatcher(s).definitions().any { it.name == "list_folder_files" })
+        for (s in listOf(spec(RunOrigin.Channel), spec(RunOrigin.Trigger, Attendance.Unattended), spec(attendance = Attendance.Unattended))) {
+            val r = dispatcher(s).execute(call("read_file", buildJsonObject { put("path", "/folders/test/a.md") }), ActionPass()).content
+            assertEquals(JsonPrimitive(true), r["ok"])
+        }
         for (s in listOf(spec(RunOrigin.Channel, groupChat = true), spec(RunOrigin.Mcp), spec(RunOrigin.Child))) {
             val d = dispatcher(s)
-            assertFalse(d.definitions().any { it.name == "list_folder_files" })
             val r = d.execute(call("write_file", buildJsonObject { put("path", "/folders/test/a.md"); put("content", "x") }), ActionPass()).content
             assertNotEquals(JsonPrimitive(true), r["ok"])
+            val readDownload = d.execute(call("read_file", buildJsonObject { put("path", "${FolderFiles.DOWNLOAD_PATH}/a.txt") }), ActionPass()).content
+            assertEquals(JsonPrimitive("folder_access_denied"), readDownload["error"])
         }
         assertEquals(0, port.writes)
         assertFalse(dispatcher(spec(readOnly = true)).definitions().any { it.name == "write_file" })
-        assertTrue(dispatcher().definitions().any { it.name == "list_folder_files" })
     }
 
     @Test fun exportsGeneratedTextWithoutSendingItToDownloads() = runTest {

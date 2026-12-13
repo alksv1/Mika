@@ -1,16 +1,24 @@
 package com.wangzan101.mika.core.cap.devicefiles
 
+import com.wangzan101.mika.core.workspace.DeviceDirectoryIssue
 import com.wangzan101.mika.core.workspace.DeviceFileEntry
 import com.wangzan101.mika.core.workspace.DeviceFileImport
 import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
 import com.wangzan101.mika.core.workspace.DeviceFileSearchResult
+import com.wangzan101.mika.core.workspace.SandboxError
 
-data class DeviceFilePage(val entries: List<DeviceFileEntry>, val nextCursor: String? = null)
-data class DeviceDirectoryHint(val path: String, val name: String, val description: String, val source: String, val status: String)
+data class DeviceFilePage(
+    val entries: List<DeviceFileEntry>,
+    val nextCursor: String? = null,
+    val truncated: Boolean = false,
+    val reason: String? = null,
+    val unavailable: List<DeviceDirectoryIssue> = emptyList(),
+)
 
 /**
- * Platform access to user-visible device files. Null path lists accessible roots.
- * Check platform permissions and allowed roots on every call; never expose app-private files.
+ * Platform access to user-authorized device folders using stable `/folders/...` identifiers.
+ * Null path (or `/folders`) lists available roots with metadata and any currently unavailable roots.
+ * Check live platform permissions on every call; never expose app-private files or fall back across sources.
  * List pages must be stable and contain at most [limit] entries.
  * Import only regular files into the named conversation's workspace, under its tree lock,
  * with size and storage limits and no overwrite. Remove partial files on failure or cancellation.
@@ -20,7 +28,6 @@ interface DeviceFilesPort {
     suspend fun list(path: String?, cursor: String?, limit: Int): DeviceFilePage
     suspend fun importFile(path: String, workspace: String): DeviceFileImport
     suspend fun search(query: DeviceFileSearchQuery): DeviceFileSearchResult
-    // Platform implementations supply persisted hints and validate updates against existing directories.
-    suspend fun listDirectoryHints(): List<DeviceDirectoryHint> = throw com.wangzan101.mika.core.workspace.SandboxError("unsupported", "Directory hints are unavailable.", true)
-    suspend fun updateDirectoryDescription(path: String, description: String): DeviceDirectoryHint = throw com.wangzan101.mika.core.workspace.SandboxError("unsupported", "Directory hints are unavailable.", true)
+    suspend fun updateDirectoryDescription(path: String, description: String): DeviceFileEntry =
+        throw SandboxError("unsupported", "Directory descriptions are unavailable.", true)
 }

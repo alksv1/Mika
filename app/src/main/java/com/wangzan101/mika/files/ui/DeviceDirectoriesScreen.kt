@@ -7,22 +7,33 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.wangzan101.mika.R
 import com.wangzan101.mika.cap.phone.shell.HelperHub
 import com.wangzan101.mika.cap.sandbox.GrantedFolderFiles
-import com.wangzan101.mika.settings.DeviceDirectory
+import com.wangzan101.mika.core.cap.sandbox.FolderFiles
+import com.wangzan101.mika.settings.DeviceDirectorySettings
 import com.wangzan101.mika.settings.DeviceDirectoryStore
 import com.wangzan101.mika.ui.components.*
+import com.wangzan101.mika.ui.theme.MikaTheme
+import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -41,12 +52,15 @@ internal class FolderGrantPicker(write: Boolean) : ActivityResultContract<Unit, 
     }
 }
 
-private class DirectoryState(val grants: List<FolderGrantInfo>, val saved: List<DeviceDirectory>, val helperReads: Set<String>)
+private data class DirectoryState(
+    val grants: List<FolderGrantInfo> = emptyList(),
+    val settings: DeviceDirectorySettings = DeviceDirectorySettings(),
+)
 
 /**
- * 设置 › 手机操作 › 文件夹:Mika 能读的文件夹。聊天和任务里从手机存储挑文件复制进来一直可以,不在这里开关。「添加文件夹」打开系统的文件夹选择器,要读写两项,持久保存系统实际给的(任何安卓手机都能读,
- * 提供方允许时还能保存);共享存储里的目录同时记下路径并允许内置助手读取,助手的读取范围在每次读文件前自动同步。
- * 内置助手连着时还可以手动填写路径(如选择器选不了的 /sdcard/Download),只经助手读取。
+ * 设置 › 手机操作 › 文件夹：统一管理授权文件夹（SAF）与下载目录顶层只读开关（Shell）。
+ * 「添加文件夹」走系统文件夹选择器，授权后立即可用，不再创建影子 Shell 授权或手动填写任意路径。
+ * 点目录可查看/编辑/清空简介、查看位置或文档提供方、重新授权或移除。
  */
 @Composable
 fun DeviceDirectoriesScreen(
@@ -59,112 +73,238 @@ fun DeviceDirectoriesScreen(
     val scope = rememberCoroutineScope()
     val lock = remember { Mutex() }
     val shell by hub.shell.collectAsState()
-    var state by remember { mutableStateOf(DirectoryState(emptyList(), emptyList(), emptySet())) }
+    var state by remember { mutableStateOf(DirectoryState()) }
     var busy by remember { mutableStateOf(false) }
     var grantFailed by remember { mutableStateOf(false) }
     var writeFailed by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf<DirectoryRow?>(null) }
-    var typing by remember { mutableStateOf(false) }
+    var selectedPath by remember { mutableStateOf<String?>(null) }
+    var editingDownloadDesc by remember { mutableStateOf(false) }
 
     fun load(): DirectoryState {
-        val grants = folders.grants().map { FolderGrantInfo(it.uri.toString(), it.name, it.displayLocation, it.available, it.writable) }
-        val saved = store.directories()
-        val withGrant = grants.mapNotNull { it.location?.let(store::canonical) }.toSet()
-        // A saved folder without a grant (added before folders were picked) is readable only through the helper.
-        val helperReads = if (hub.shell.value == null) emptySet() else saved
-            .filter { it.allowed && store.canonical(it.path) !in withGrant }
-            .filter { d -> try { hub.listFiles(d.path, null, 1).getString("status") == "ok" } catch (_: Exception) { false } }
-            .map { it.path }.toSet()
-        return DirectoryState(grants, saved, helperReads)
+        val grants = folders.grants().map {
+            FolderGrantInfo(it.path, it.uri.toString(), it.name, it.displayLocation, it.provider, it.available, it.writable)
+        }
+        return DirectoryState(grants, store.settings())
     }
+
     fun refresh(action: () -> Unit = {}) {
-        scope.launch { lock.withLock {
-            busy = true
-            try {
-                state = withContext(Dispatchers.IO) { action(); load() }
-                grantFailed = false
-                writeFailed = false
-            } catch (e: CancellationException) { throw e }
-            catch (_: IllegalStateException) { writeFailed = true }
-            catch (_: Exception) { grantFailed = true }
-            finally { busy = false }
-        } }
+        scope.launch {
+            lock.withLock {
+                busy = true
+                try {
+                    state = withContext(Dispatchers.IO) { action(); load() }
+                    grantFailed = false
+                    writeFailed = false
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: IllegalStateException) {
+                    writeFailed = true
+                } catch (_: Exception) {
+                    grantFailed = true
+                } finally {
+                    busy = false
+                }
+            }
+        }
     }
+
     val picker = rememberLauncherForActivityResult(remember { FolderGrantPicker(write = true) }) { result ->
         if (result != null) refresh {
             folders.authorize(result.first, result.second)
-            val grant = folders.grants().first { it.uri == result.first }
-            grant.displayLocation?.takeIf(store::accepts)?.let { store.add(it, grant.name) }
         }
     }
+
     fun pick() {
         try { picker.launch(Unit) } catch (_: ActivityNotFoundException) { grantFailed = true }
     }
+
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh() }
     LaunchedEffect(shell) { refresh() }
 
-    val rows = directoryRows(state.grants, state.saved, { it in state.helperReads }, store::canonical)
+    val rows = remember(state) { directoryRows(state.grants, state.settings.descriptions) }
+    val downloadEnabled = state.settings.downloadTopLevelEnabled
+    val downloadDescription = state.settings.descriptions[FolderFiles.DOWNLOAD_PATH].orEmpty()
+    val selectedRow = selectedPath?.let { p -> rows.firstOrNull { it.path == p } }
+
+    LaunchedEffect(rows, selectedPath) {
+        if (selectedPath != null && rows.none { it.path == selectedPath }) selectedPath = null
+    }
+    LaunchedEffect(downloadEnabled) {
+        if (!downloadEnabled) editingDownloadDesc = false
+    }
+
+    val c = MikaTheme.colors
     PageScaffold(stringResource(R.string.device_dirs_title), onBack) {
         GroupLabel(stringResource(R.string.device_dirs_group))
         GroupCard(note = stringResource(R.string.device_dirs_footer)) {
             rows.forEachIndexed { index, row ->
-                ListRow(null, row.name, if (row.recursive) stringResource(R.string.device_dirs_recursive) else null,
-                    first = index == 0, onClick = { selected = row }) {
-                    if (row.readable) {
-                        RowValue(stringResource(if (row.writable) R.string.folder_grant_writable else R.string.device_dirs_available), ValueTone.Ok)
+                ListRow(
+                    icon = null,
+                    title = row.name,
+                    subtitle = row.description.ifBlank { null },
+                    detail = if (row.showDisambiguator) row.locationOrProvider else null,
+                    first = index == 0,
+                    onClick = { selectedPath = row.path },
+                ) {
+                    if (row.available) {
+                        RowValue(
+                            stringResource(if (row.writable) R.string.folder_grant_writable else R.string.device_dirs_available),
+                            ValueTone.Ok,
+                        )
                     } else {
                         RowValue(stringResource(R.string.device_dirs_unreadable), ValueTone.Bad)
-                        TextButton(enabled = !busy, onClick = ::pick) { Text(stringResource(R.string.device_dirs_repick)) }
                     }
                 }
             }
-            ListRow(null, stringResource(R.string.device_dirs_add), first = rows.isEmpty(), onClick = if (busy) null else ::pick) { RowChevron() }
-            if (shell != null) ListRow(null, stringResource(R.string.device_dirs_manual), onClick = if (busy) null else ({ typing = true })) { RowChevron() }
+            ListRow(
+                icon = null,
+                title = stringResource(R.string.device_dirs_add),
+                first = rows.isEmpty(),
+                onClick = if (busy) null else ::pick,
+            ) { RowChevron() }
         }
-        if (grantFailed) FooterNote(stringResource(R.string.folder_grant_error))
-        if (writeFailed) FooterNote(stringResource(R.string.device_dirs_write_failed))
+
+        GroupCard(Modifier.padding(top = 12.dp)) {
+            val toggleLabel = stringResource(R.string.device_dirs_download_toggle)
+            fun toggleDownload(next: Boolean) {
+                refresh {
+                    store.setDownloadTopLevelEnabled(next)
+                    hub.syncDeviceFiles()
+                }
+            }
+            ListRow(
+                icon = null,
+                title = toggleLabel,
+                detail = if (downloadEnabled && shell == null) stringResource(R.string.device_dirs_download_need_helper) else null,
+                detailColor = c.warn,
+                note = stringResource(R.string.device_dirs_download_desc),
+                first = true,
+                onClick = if (busy) null else ({ toggleDownload(!downloadEnabled) }),
+                modifier = Modifier.testTag("device-dirs-download-toggle"),
+            ) {
+                MikaSwitch(
+                    checked = downloadEnabled,
+                    onCheckedChange = ::toggleDownload,
+                    enabled = !busy,
+                    modifier = Modifier.semantics { contentDescription = toggleLabel },
+                )
+            }
+            if (downloadEnabled) {
+                ListRow(
+                    icon = null,
+                    title = stringResource(R.string.device_dirs_description),
+                    subtitle = downloadDescription.ifBlank { null },
+                    onClick = if (busy) null else ({ editingDownloadDesc = true }),
+                    modifier = Modifier.testTag("device-dirs-download-desc"),
+                ) {
+                    if (downloadDescription.isBlank()) {
+                        RowValue(stringResource(R.string.device_dirs_description_empty), ValueTone.Plain)
+                    }
+                    RowChevron()
+                }
+            }
+        }
+
+        if (grantFailed) FooterNote(stringResource(R.string.folder_grant_error), color = c.bad)
+        if (writeFailed) FooterNote(stringResource(R.string.device_dirs_write_failed), color = c.bad)
     }
-    if (typing) {
-        var path by remember { mutableStateOf("") }
-        var invalid by remember { mutableStateOf(false) }
+
+    selectedRow?.let { row ->
+        var draft by remember(row.path) { mutableStateOf(row.description) }
         MikaDialog(
-            onDismissRequest = { typing = false },
-            title = { Text(stringResource(R.string.device_dirs_manual)) },
+            onDismissRequest = { selectedPath = null },
+            title = { Text(row.name) },
             text = {
-                Column {
-                    MikaTextField(path, { path = it.take(1024); invalid = false }, Modifier.fillMaxWidth(),
-                        placeholder = { Text("/sdcard/Download") }, singleLine = true)
-                    if (invalid) Text(stringResource(R.string.device_dirs_path_invalid))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.locationOrProvider?.let { Text(it, style = MikaType.Caption, color = c.ink3) }
+                    if (!row.available) {
+                        Text(stringResource(R.string.device_dirs_unreadable), style = MikaType.Caption, color = c.bad)
+                    }
+                    MikaTextField(
+                        value = draft,
+                        onValueChange = { draft = it.take(DeviceDirectoryStore.MAX_DESCRIPTION_LENGTH) },
+                        modifier = Modifier.fillMaxWidth().testTag("device-dirs-description-input"),
+                        label = { Text(stringResource(R.string.device_dirs_description)) },
+                        placeholder = { Text(stringResource(R.string.device_dirs_description_hint)) },
+                        trailingIcon = if (draft.isNotEmpty()) {
+                            { FieldClearButton(stringResource(R.string.clear), { draft = "" }) }
+                        } else null,
+                        maxLines = 3,
+                    )
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        MikaButton(
+                            text = stringResource(R.string.device_dirs_reauthorize),
+                            onClick = {
+                                selectedPath = null
+                                pick()
+                            },
+                            kind = ButtonKind.Tonal,
+                            size = ButtonSize.Small,
+                            enabled = !busy,
+                        )
+                        TextButton(
+                            onClick = {
+                                selectedPath = null
+                                refresh {
+                                    folders.revoke(Uri.parse(row.uri))
+                                    store.removeDescription(row.path)
+                                }
+                            },
+                            enabled = !busy,
+                        ) {
+                            Text(stringResource(R.string.device_dirs_remove), color = c.bad)
+                        }
+                    }
                 }
             },
             confirmButton = {
                 TextButton({
-                    val clean = path.trim().trimEnd('/')
-                    if (!store.accepts(clean)) invalid = true
-                    else {
-                        typing = false
-                        refresh { store.add(clean, clean.substringAfterLast('/')) }
-                    }
+                    val value = draft
+                    selectedPath = null
+                    refresh { store.setDescription(row.path, value) }
                 }) { Text(stringResource(R.string.device_dirs_save)) }
             },
-            dismissButton = { TextButton({ typing = false }) { Text(stringResource(R.string.device_dirs_cancel)) } },
+            dismissButton = {
+                TextButton({ selectedPath = null }) { Text(stringResource(R.string.device_dirs_cancel)) }
+            },
         )
     }
-    selected?.let { row ->
+
+    if (editingDownloadDesc && downloadEnabled) {
+        var draft by remember(downloadDescription) { mutableStateOf(downloadDescription) }
         MikaDialog(
-            onDismissRequest = { selected = null },
-            title = { Text(row.name) },
-            text = row.location?.let { location -> { Text(location) } },
+            onDismissRequest = { editingDownloadDesc = false },
+            title = { Text("Download") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(store.downloadPhysicalPath(), style = MikaType.Caption, color = c.ink3)
+                    MikaTextField(
+                        value = draft,
+                        onValueChange = { draft = it.take(DeviceDirectoryStore.MAX_DESCRIPTION_LENGTH) },
+                        modifier = Modifier.fillMaxWidth().testTag("device-dirs-download-description-input"),
+                        label = { Text(stringResource(R.string.device_dirs_description)) },
+                        placeholder = { Text(stringResource(R.string.device_dirs_description_hint)) },
+                        trailingIcon = if (draft.isNotEmpty()) {
+                            { FieldClearButton(stringResource(R.string.clear), { draft = "" }) }
+                        } else null,
+                        maxLines = 3,
+                    )
+                }
+            },
             confirmButton = {
                 TextButton({
-                    selected = null
-                    refresh {
-                        row.grantUri?.let { folders.revoke(Uri.parse(it)) }
-                        row.savedPath?.let(store::remove)
-                    }
-                }) { Text(stringResource(R.string.device_dirs_remove)) }
+                    val value = draft
+                    editingDownloadDesc = false
+                    refresh { store.setDescription(FolderFiles.DOWNLOAD_PATH, value) }
+                }) { Text(stringResource(R.string.device_dirs_save)) }
             },
-            dismissButton = { TextButton({ selected = null }) { Text(stringResource(R.string.device_dirs_cancel)) } },
+            dismissButton = {
+                TextButton({ editingDownloadDesc = false }) { Text(stringResource(R.string.device_dirs_cancel)) }
+            },
         )
     }
 }

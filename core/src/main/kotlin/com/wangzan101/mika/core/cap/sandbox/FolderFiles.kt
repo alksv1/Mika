@@ -1,22 +1,32 @@
 package com.wangzan101.mika.core.cap.sandbox
 
-import com.wangzan101.mika.core.workspace.DeviceFileImport
 import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
 import com.wangzan101.mika.core.workspace.DeviceFileSearchResult
 import com.wangzan101.mika.core.workspace.SandboxError
 import java.security.MessageDigest
 
 /** Opaque /folders paths are tool identifiers, never Linux mount points or host paths. */
-data class FolderEntry(val path: String, val name: String, val directory: Boolean, val writable: Boolean,
-                       val size: Long? = null, val displayLocation: String? = null)
-data class FolderPage(val entries: List<FolderEntry>, val truncated: Boolean = false)
+data class FolderEntry(
+    val path: String,
+    val name: String,
+    val directory: Boolean,
+    val writable: Boolean,
+    val size: Long? = null,
+    val modifiedAt: Long? = null,
+    val displayLocation: String? = null,
+    val provider: String? = null,
+    val remote: Boolean = false,
+)
 
-fun interface FolderFileImporter {
-    suspend fun importFile(path: String, workspace: String): DeviceFileImport
-}
+data class FolderPage(
+    val entries: List<FolderEntry>,
+    val nextCursor: String? = null,
+    val truncated: Boolean = false,
+    val reason: String? = null,
+)
 
 interface FolderFiles {
-    fun list(path: String?): FolderPage
+    fun list(path: String?, cursor: String? = null, limit: Int = DEFAULT_LIST_LIMIT): FolderPage
     suspend fun search(query: DeviceFileSearchQuery): DeviceFileSearchResult =
         throw SandboxError("unsupported", "This folder provider does not support search.", true)
     fun read(path: String): ByteArray
@@ -25,13 +35,17 @@ interface FolderFiles {
 
     companion object {
         const val MAX_BYTES = 1_048_576
+        const val DEFAULT_LIST_LIMIT = 100
+        const val MAX_LIST_LIMIT = 128
+        const val DOWNLOAD_PATH = "/folders/download"
         fun owns(path: String) = path == "/folders" || path.startsWith("/folders/")
+        fun isDownload(path: String) = path == DOWNLOAD_PATH || path.startsWith("$DOWNLOAD_PATH/")
         fun hash(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         fun parts(path: String): List<String> {
             val parts = path.removePrefix("/folders/").split('/')
             if (!path.startsWith("/folders/") || path.length > 4096 || parts.any {
                 it.isEmpty() || it == "." || it == ".." || it.length > 255 || it.any { c -> c.code < 32 || c == '\\' }
-            }) throw SandboxError("invalid_folder_path", "Use a path returned by list_folder_files, without traversal segments.", true)
+            }) throw SandboxError("invalid_folder_path", "Use a /folders path returned by list_device_files, without traversal segments.", true)
             return parts
         }
     }

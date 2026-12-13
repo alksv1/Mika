@@ -13,12 +13,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.wangzan101.mika.ChineseUi
+import com.wangzan101.mika.core.cap.devicefiles.DeviceFilePage
+import com.wangzan101.mika.core.cap.devicefiles.DeviceFilesPort
 import com.wangzan101.mika.core.workspace.DeviceFileEntry
 import com.wangzan101.mika.core.workspace.DeviceFileImport
-import com.wangzan101.mika.core.cap.devicefiles.DeviceFilePage
 import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
 import com.wangzan101.mika.core.workspace.DeviceFileSearchResult
-import com.wangzan101.mika.core.cap.devicefiles.DeviceFilesPort
 import com.wangzan101.mika.task.DeviceImportRecord
 import com.wangzan101.mika.ui.theme.MikaTheme
 import org.junit.Assert.assertEquals
@@ -33,22 +33,23 @@ class DeviceFileBrowserUiTest {
     @get:Rule val compose = createComposeRule()
 
     private class FakeDeviceFiles : DeviceFilesPort {
+        private val root = "/folders/a1b2c3d4e5f6a1b2c3d4e5f6"
         override suspend fun list(path: String?, cursor: String?, limit: Int): DeviceFilePage = when (path) {
-            null -> DeviceFilePage(listOf(DeviceFileEntry("Download", "/sdcard/Download", isDirectory = true)))
-            "/sdcard/Download" -> DeviceFilePage(
+            null -> DeviceFilePage(listOf(DeviceFileEntry("Docs", root, isDirectory = true, description = "工作资料")))
+            root -> DeviceFilePage(
                 listOf(
-                    DeviceFileEntry("Work", "/sdcard/Download/Work", isDirectory = true),
-                    DeviceFileEntry("notes.txt", "/sdcard/Download/notes.txt", isDirectory = false, size = 128),
+                    DeviceFileEntry("Work", "$root/Work", isDirectory = true),
+                    DeviceFileEntry("notes.txt", "$root/notes.txt", isDirectory = false, size = 128),
                 ),
             )
-            "/sdcard/Download/Work" -> DeviceFilePage(
+            "$root/Work" -> DeviceFilePage(
                 listOf(
-                    DeviceFileEntry("VeryDeepFolderName", "/sdcard/Download/Work/VeryDeepFolderName", isDirectory = true),
+                    DeviceFileEntry("VeryDeepFolderName", "$root/Work/VeryDeepFolderName", isDirectory = true),
                 ),
             )
-            "/sdcard/Download/Work/VeryDeepFolderName" -> DeviceFilePage(
+            "$root/Work/VeryDeepFolderName" -> DeviceFilePage(
                 listOf(
-                    DeviceFileEntry("report.pdf", "/sdcard/Download/Work/VeryDeepFolderName/report.pdf", isDirectory = false, size = 2048),
+                    DeviceFileEntry("report.pdf", "$root/Work/VeryDeepFolderName/report.pdf", isDirectory = false, size = 2048),
                 ),
             )
             else -> DeviceFilePage(emptyList())
@@ -58,23 +59,25 @@ class DeviceFileBrowserUiTest {
 
         override suspend fun search(query: DeviceFileSearchQuery): DeviceFileSearchResult = DeviceFileSearchResult(
             entries = listOf(
-                DeviceFileEntry("VeryDeepFolderName", "/sdcard/Download/Work/VeryDeepFolderName", isDirectory = true),
-                DeviceFileEntry("report.pdf", "/sdcard/Download/Work/VeryDeepFolderName/report.pdf", isDirectory = false, size = 2048),
+                DeviceFileEntry("VeryDeepFolderName", "$root/Work/VeryDeepFolderName", isDirectory = true),
+                DeviceFileEntry("report.pdf", "$root/Work/VeryDeepFolderName/report.pdf", isDirectory = false, size = 2048),
             ),
             visited = 4,
             truncated = true,
+            searched = listOf(root),
         )
     }
 
     @Test
     fun breadcrumbsNavigationSelectionSearchAndHistoryWork() {
+        val root = "/folders/a1b2c3d4e5f6a1b2c3d4e5f6"
         val added = mutableListOf<List<String>>()
         var closed = false
         val records = listOf(
             DeviceImportRecord(
                 id = "r1",
                 conversationId = "c1",
-                sourcePath = "/sdcard/Download/old.png",
+                sourcePath = "$root/old.png",
                 workspacePath = "/workspace/inbox/old.png",
                 size = 512,
                 importedAt = 1_700_000_000_000L,
@@ -86,7 +89,6 @@ class DeviceFileBrowserUiTest {
             MikaTheme {
                 DeviceFileBrowserDialog(
                     files = FakeDeviceFiles(),
-                    loadRootDescriptions = { mapOf("/sdcard/Download" to "下载目录") },
                     records = records,
                     onAddSelected = { added += it },
                     onClose = { closed = true },
@@ -95,12 +97,11 @@ class DeviceFileBrowserUiTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithText("Download").assertIsDisplayed()
-        compose.onNodeWithText("下载目录").assertIsDisplayed()
+        compose.onNodeWithText("Docs").assertIsDisplayed()
+        compose.onNodeWithText("工作资料").assertIsDisplayed()
         compose.onNodeWithTag("device-browser-add").assertIsNotEnabled()
 
-        // Drill down 3 levels and verify the current directory name is visible in breadcrumbs
-        compose.onNodeWithText("Download").performClick()
+        compose.onNodeWithText("Docs").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("notes.txt").performClick()
         compose.onNodeWithText("Work").performClick()
@@ -114,8 +115,7 @@ class DeviceFileBrowserUiTest {
         compose.onNodeWithTag("device-browser-add").assertIsEnabled()
         compose.onNodeWithText("添加已选文件（2）").assertIsDisplayed()
 
-        // Jump back via breadcrumb to Download and test search + truncation banner
-        compose.onNode(hasText("Download") and hasAnyAncestor(hasTestTag("device-browser-breadcrumbs")))
+        compose.onNode(hasText("Docs") and hasAnyAncestor(hasTestTag("device-browser-breadcrumbs")))
             .performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("device-browser-search").performTextInput("report")
@@ -129,21 +129,18 @@ class DeviceFileBrowserUiTest {
         compose.onNode(hasText("VeryDeepFolderName") and hasAnyAncestor(hasTestTag("device-browser-breadcrumbs")))
             .assertIsDisplayed()
 
-        // Switch to history and back
         compose.onNodeWithTag("device-browser-history-toggle").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("old.png").assertIsDisplayed()
         compose.onNodeWithTag("device-browser-history-toggle").performClick()
         compose.waitForIdle()
 
-        // Confirm selection
         compose.onNodeWithTag("device-browser-add").performClick()
         assertEquals(
-            listOf(listOf("/sdcard/Download/notes.txt", "/sdcard/Download/Work/VeryDeepFolderName/report.pdf")),
+            listOf(listOf("$root/notes.txt", "$root/Work/VeryDeepFolderName/report.pdf")),
             added,
         )
 
-        // Cancel button triggers close
         compose.onNodeWithTag("device-browser-cancel").performClick()
         assertTrue(closed)
     }
