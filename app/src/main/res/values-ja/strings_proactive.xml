@@ -12,8 +12,6 @@
     <string name="proactive_inbox_empty">まだありません</string>
     <string name="proactive_history_more">さらに前に %1$d 件</string>
     <string name="proactive_triage_no_model">モデルが設定されていません。先に 設定 › モデル で選んでください。</string>
-    <string name="proactive_triage_consent_title">通知をモデルに送信しますか？</string>
-    <string name="proactive_triage_reconfirm_action">確認</string>
     <string name="proactive_triage_counts">未判定 %1$d · 判定済み %2$d · 失敗 %3$d · 待機中 %4$d</string>
     <string name="proactive_triage_sending">まとめて送信中</string>
     <string name="proactive_triage_state_tokens">今日の判定用トークン枠を使い切りました。判定は明日再開します。</string>
@@ -39,16 +37,11 @@
     <string name="notice_talk_intro">通知の中から、確認したほうがよさそうなものを %1$d 件選びました：</string>
     <string name="notice_talk_more">ほかに %1$d 件あります。もう一度開くと続きを表示します。</string>
     <string name="notice_talk_outro">どれを対応すればよいか、ここに返信してください。</string>
-    <string name="proactive_status_consent">通知をどのモデルに送るか、まだ確認していません</string>
     <string name="proactive_status_working">動作中 · 今日の通知 %1$d 件</string>
     <string name="proactive_apps_unreadable">読むアプリの一覧を読み込めなかったため、いまは何も読んでいません。もう一度選び直してください。これまでに集めた内容には影響しません。</string>
     <string name="proactive_apps_unsaved">いまの変更を保存できませんでした（ストレージがいっぱいかもしれません）。もう一度選んでください。「読まない」を選んだ場合、そのアプリはすでに読まれていません。</string>
-    <string name="proactive_known_sub">トピック %1$d 件 · 人とグループ %2$d 件</string>
-    <string name="proactive_consent_body">選んだアプリの通知テキスト（タイトル、本文、最近のメッセージ）を %1$s のモデル %2$s に送信し、知らせる価値のあるものを判定するとともに、短いトピックと、やり取りしている人やグループの名前・推測した関係を集めます。集めた内容は暗号化してこの端末に保存します。\n\nメインのスイッチをオフにすると送信は止まります。</string>
     <string name="proactive_apps_auto_note">オンにしたときに、メッセージがよく届くアプリを選んであります。変更できます。</string>
-    <string name="proactive_footer">通知のテキストは確認したモデルに送られます。元のテキストは暗号化して端末に最大 2 日保存します。</string>
-    <string name="proactive_details">詳しい説明</string>
-    <string name="proactive_details_body">モデルに送るもの：選んだアプリの通知のタイトル、本文、最近のメッセージ。一度に 1 つのアプリの分だけを、確認したモデルに送ります。あわせてアプリのパッケージ名、グループか個人チャットか、各通知を開いたか消したか、既存トピックの名前（最大 30 件）も送ります。日・週・月ごとのまとめは、すでに書かれた文だけから作り、通知の原文は送りません。日ごとのまとめにはチャットの名前も渡します。\n\nこの端末に暗号化して保存するもの：短いトピック、やり取りしている人やグループの名前と推測した関係。判定結果はメモリ内だけです。リマインダーを開くと、その通知が会話に書き込まれ、ほかの会話と同じように保存されます。そこで続けて話すと、そのテキストは作業するモデルに送られます。スイッチをオフにしても、「Mika が把握していること」の内容を削除・消去しても、その会話は削除されません。タスクで通知について聞けるよう、次も保存されます：通知テキスト（最長 2 日）、そこから作った文（8 日）、日ごとのまとめ（35 日）、週ごとのまとめ（26 週）、月ごとのまとめ（2 年）。\n\nスイッチをオフにすると、読み取りも送信も行いません。未処理の通知と保存してある通知テキストは削除します。すでに集めたトピック、連絡先、各まとめは残ります。削除は「Mika が把握していること」から行えます。通知へのアクセス自体は、システム設定で取り消すまで有効です。</string>
+    <string name="proactive_footer">通知のテキストは選んだモデルに送られます。元のテキストは暗号化して端末に最大 2 日保存します。</string>
     <string name="proactive_apps_title">読むアプリ</string>
     <string name="proactive_apps_search">アプリを検索</string>
     <string name="proactive_apps_reading">読んでいる · %1$d</string>

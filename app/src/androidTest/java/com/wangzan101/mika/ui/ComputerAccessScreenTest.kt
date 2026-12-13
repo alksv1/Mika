@@ -4,8 +4,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -17,7 +17,6 @@ import com.wangzan101.mika.core.remote.RemoteActivity
 import com.wangzan101.mika.core.remote.RelayState
 import com.wangzan101.mika.mcp.McpServerState
 import com.wangzan101.mika.ui.theme.MikaTheme
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -43,13 +42,14 @@ class ComputerAccessScreenTest {
     private val copied = mutableListOf<String>()
 
     private var logOpened = 0
+    private var docsOpened = 0
 
     private fun page(initial: ComputerAccessUi = example) {
         state.value = initial
         compose.setContent {
             MikaTheme {
                 ComputerAccessPage(state.value, {}, usbChanges::add, networkChanges::add, portChanges::add, copied::add, {},
-                    allowRows = { Text("Allow rows slot") },
+                    allowRows = { Text("Allow rows slot") }, onOpenDocs = { docsOpened++ },
                     relayGuide = { mcp -> Text(if (mcp) "Remote MCP guide" else "Remote CLI guide") },
                     onOpenLog = { logOpened++ })
             }
@@ -57,15 +57,6 @@ class ComputerAccessScreenTest {
     }
 
     private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
-
-    /** 进「自己动手连」子页。 */
-    private fun manual() = compose.onNodeWithTag("computer-manual").performScrollTo().performClick()
-
-    private fun networkGuide() {
-        manual()
-        compose.onNodeWithTag("computer-mcp").performScrollTo().performClick()
-        compose.onNodeWithTag("computer-network").performScrollTo().performClick()
-    }
 
     @Test fun firstVisitExplainsAndCopiesOneInstructionForTheComputerAi() {
         page(example.copy(networkEnabled = false, usbEnabled = true, server = McpServerState.Listening(8765)))
@@ -96,8 +87,22 @@ class ComputerAccessScreenTest {
         compose.onNodeWithText("访问令牌").assertDoesNotExist()
         compose.runOnIdle { state.value = example }
         compose.onNodeWithText("访问令牌").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("computer-port").performScrollTo().performClick()
-        compose.onNodeWithText("应用").assertIsDisplayed()
+        // 监听端口、电脑连接通知不在页面上
+        compose.onAllNodesWithText("监听端口").assertCountEquals(0)
+        compose.onAllNodesWithText("电脑连接通知").assertCountEquals(0)
+    }
+
+    // 「自己动手连」只是一行,点开文档;开了 Wi-Fi 时本机地址列在开关下面,点一下复制(不带令牌、不改开关)
+    @Test fun manualOpensDocsAndWifiListsAddressesToCopy() {
+        page(example.copy(networkEnabled = false))
+        compose.onNodeWithTag("computer-manual").performScrollTo().performClick()
+        assertEquals(1, docsOpened)
+        compose.onAllNodesWithTag("computer-address").assertCountEquals(0)
+        compose.runOnIdle { state.value = example }
+        compose.onAllNodesWithTag("computer-address").assertCountEquals(2)
+        tap("http://100.64.0.2:8765")
+        assertEquals(listOf("http://100.64.0.2:8765"), copied)
+        assertTrue(networkChanges.isEmpty()); assertTrue(usbChanges.isEmpty())
     }
 
     @Test fun connectedShowsTimeTaskLogEntryAndCompactConnectRows() {
@@ -113,22 +118,15 @@ class ComputerAccessScreenTest {
         assertTrue(copied.single().contains("agent-quickstart"))
     }
 
-    @Test fun remoteGuideSelectionDoesNotEnableOtherTransports() {
-        page(example.copy(networkEnabled = false, server = McpServerState.Off))
-        manual()
-        compose.onNodeWithTag("computer-mcp").performScrollTo().performClick()
-        compose.onNodeWithTag("computer-remote").performScrollTo().performClick()
-        compose.onNodeWithText("Remote MCP guide").performScrollTo().assertIsDisplayed()
-        assertTrue(networkChanges.isEmpty()); assertTrue(usbChanges.isEmpty())
-        compose.onNodeWithTag("computer-cli").performScrollTo().performClick()
-        compose.onNodeWithText("Remote CLI guide").performScrollTo().assertIsDisplayed()
-    }
-
-    @Test fun gatewayRowOpensTheManualPageOnTheGateway() {
-        page(example.copy(relayPaired = false))
+    // 「远程网关」进自己的一页:默认按终端命令给,换成 MCP 客户端就给 MCP 的;选哪个都不改别的连法
+    @Test fun gatewayRowOpensItsOwnPage() {
+        page(example.copy(networkEnabled = false, relayPaired = false))
         compose.onNodeWithText("未配对").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("computer-relay").performScrollTo().performClick()
         compose.onNodeWithText("Remote CLI guide").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("computer-mcp").performScrollTo().performClick()
+        compose.onNodeWithText("Remote MCP guide").performScrollTo().assertIsDisplayed()
+        assertTrue(networkChanges.isEmpty()); assertTrue(usbChanges.isEmpty())
     }
 
     @Test fun remoteOnlyStartupFailureIsShownUntilTheRelayStarts() {
@@ -151,43 +149,6 @@ class ComputerAccessScreenTest {
         compose.onNodeWithText("配对已失效或被撤销，请重新配对网关").assertIsDisplayed()
     }
 
-    @Test fun cliIsDefaultAndSelectionDoesNotChangeAccessPermissions() {
-        page(example.copy(networkEnabled = false, server = McpServerState.Off))
-        manual()
-        compose.onNodeWithText("1. 准备电脑端工具").performScrollTo().assertIsDisplayed()
-        tap("复制安装指引")
-        compose.onAllNodesWithText("复制命令")[0].performScrollTo().performClick()
-        compose.onNodeWithText("mika doctor").assertDoesNotExist()
-        assertTrue(copied[0].contains("agent-quickstart"))
-        assertEquals(listOf("mika connect"), copied.drop(1))
-        compose.onNodeWithTag("computer-mcp").performScrollTo().performClick()
-        compose.onNodeWithTag("computer-network").performScrollTo().performClick()
-        assertTrue(networkChanges.isEmpty())
-        assertTrue(usbChanges.isEmpty())
-        tap("开启网络访问")
-        assertEquals(listOf(true), networkChanges)
-    }
-
-    @Test fun cliSharesNetworkSelectionAndCopiesOriginWithTokenFile() {
-        page()
-        manual()
-        compose.onNodeWithTag("computer-network").performScrollTo().performClick()
-        tap("http://100.64.0.2:8765")
-        compose.onNodeWithTag("computer-copy-cli-network").performScrollTo().performClick()
-        assertEquals("mika connect --url http://100.64.0.2:8765 --token-file /path/to/token", copied.single())
-        assertFalse(copied.single().contains(example.token!!))
-        assertFalse(copied.single().contains("/mcp"))
-        compose.onNodeWithText("mika doctor").assertDoesNotExist()
-        compose.onNodeWithTag("computer-mcp").performScrollTo().performClick()
-        compose.onNodeWithText("http://100.64.0.2:8765/mcp").assertExists()
-        compose.onNodeWithTag("computer-cli").performScrollTo().performClick()
-        compose.onNodeWithText("http://100.64.0.2:8765").assertExists()
-        assertTrue(networkChanges.isEmpty())
-        assertTrue(usbChanges.isEmpty())
-        compose.runOnIdle { state.value = example.copy(token = null) }
-        compose.onNodeWithTag("computer-copy-cli-network").assertIsNotEnabled()
-    }
-
     @Test fun listeningWaitsForARequestAndOffOrFailureOverridesOldActivity() {
         page()
         compose.onNodeWithText("还没连过电脑").assertIsDisplayed()
@@ -202,39 +163,4 @@ class ComputerAccessScreenTest {
         compose.onNodeWithText("已连上电脑").assertDoesNotExist()
     }
 
-    @Test fun networkConfigMasksPreviewButCopiesTokenAndSelectedAddress() {
-        page()
-        networkGuide()
-        compose.onNodeWithTag("computer-config-preview").assertDoesNotExist()
-        tap("http://100.64.0.2:8765/mcp")
-        tap("查看配置")
-        compose.onNodeWithText(example.token!!, substring = true).assertDoesNotExist()
-        compose.onNodeWithText("<token>", substring = true).assertExists()
-        compose.onNodeWithTag("computer-copy-config").performScrollTo().performClick()
-        val config = JSONObject(copied.single()).getJSONObject("mcpServers").getJSONObject("mika")
-        assertEquals("http://100.64.0.2:8765/mcp", config.getString("url"))
-        assertEquals("Bearer ${example.token}", config.getJSONObject("headers").getString("Authorization"))
-        assertTrue(networkChanges.isEmpty())
-        assertTrue(usbChanges.isEmpty())
-        for (invalid in listOf(example.copy(addresses = emptyList()), example.copy(token = null),
-            example.copy(server = McpServerState.Failed("port busy")))) {
-            compose.runOnIdle { state.value = invalid }
-            compose.onNodeWithTag("computer-copy-config").assertIsNotEnabled()
-        }
-    }
-
-    @Test fun usbGuideCopiesBootstrapAndForwardWithoutNetworkCredentials() {
-        page()
-        manual()
-        compose.onNodeWithTag("computer-mcp").performScrollTo().performClick()
-        compose.onAllNodesWithText("复制命令")[0].performScrollTo().performClick()
-        compose.onAllNodesWithText("复制命令")[1].performScrollTo().performClick()
-        tap("复制设置说明")
-        assertEquals(example.usbCommand, copied[0])
-        assertEquals("adb forward tcp:8765 tcp:8765", copied[1])
-        assertTrue(copied[2].contains("http://127.0.0.1:8765/mcp"))
-        assertFalse(copied.any { it.contains(example.token!!) })
-        assertTrue(networkChanges.isEmpty())
-        assertTrue(usbChanges.isEmpty())
-    }
 }

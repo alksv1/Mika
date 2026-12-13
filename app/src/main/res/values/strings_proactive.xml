@@ -12,8 +12,6 @@
     <string name="proactive_inbox_empty">Nothing yet</string>
     <string name="proactive_history_more">+%1$d earlier</string>
     <string name="proactive_triage_no_model">No model is set up. Choose one in Settings › Model first.</string>
-    <string name="proactive_triage_consent_title">Send notifications to a model?</string>
-    <string name="proactive_triage_reconfirm_action">Confirm</string>
     <string name="proactive_triage_counts">Pending %1$d · judged %2$d · failed %3$d · cooling down %4$d</string>
     <string name="proactive_triage_sending">sending a batch</string>
     <string name="proactive_triage_state_tokens">Today\'s triage token share is used up. Triage resumes tomorrow.</string>
@@ -39,16 +37,11 @@
     <string name="notice_talk_intro">I picked out %1$d notifications you may want to look at:</string>
     <string name="notice_talk_more">%1$d more are not listed; open the reminder again to see them.</string>
     <string name="notice_talk_outro">Tell me which one you want me to handle. Just reply here.</string>
-    <string name="proactive_status_consent">Not yet confirmed which model the notifications go to</string>
     <string name="proactive_status_working">Working · %1$d notifications received today</string>
     <string name="proactive_apps_unreadable">The list of apps to read could not be loaded, so nothing is being read. Choose the apps again; what was gathered before is not affected.</string>
     <string name="proactive_apps_unsaved">That change could not be saved (storage may be full). Please choose it again. If you chose “Not read”, the app is already no longer being read.</string>
-    <string name="proactive_known_sub">%1$d topics · %2$d people and groups</string>
-    <string name="proactive_consent_body">The text of notifications from the apps you chose (title, text and recent messages) will be sent to %1$s, model %2$s, to decide which are worth flagging and to gather short topics and the names and guessed relationships of the people and groups you chat with. What is gathered is stored on this phone, encrypted.\n\nTurning the main switch off stops all sending.</string>
     <string name="proactive_apps_auto_note">Apps that often get messages were picked when you turned this on. You can change them.</string>
-    <string name="proactive_footer">Notification text is sent to the model you confirmed; the original text is stored encrypted on the phone for up to 2 days.</string>
-    <string name="proactive_details">More details</string>
-    <string name="proactive_details_body">Sent to the model: the title, text and recent messages of notifications from the apps you chose, one app at a time, to the model you confirmed; plus the app\'s package name, whether it is a group or private chat, whether you opened or dismissed each notification, and the names of up to 30 existing topics. Daily, weekly and monthly digests are made only from sentences already written, not from the notification text. The daily one is also given the names of the chats.\n\nStored on this phone, encrypted: short topics, and the names and guessed relationships of the people and groups you chat with. Sorting results stay in memory only. When you open a reminder, those notifications are written into a conversation and kept like your other conversations; if you continue there, that text goes to the model doing the work. Turning this off, or deleting or clearing things under “What Mika has gathered”, does not delete that conversation. So that tasks can ask about notifications, these are also stored: notification text (up to 2 days), the notes made from it (8 days), each day\'s digest (35 days), weekly digests (26 weeks) and monthly digests (2 years).\n\nTurning the switch off: nothing more is read or sent, and unhandled notifications and stored notification text are deleted. Topics, contacts and digests already gathered stay; delete them under “What Mika has gathered”. Notification access itself stays granted until you revoke it in system settings.</string>
+    <string name="proactive_footer">Notification text is sent to the model you chose; the original text is stored encrypted on the phone for up to 2 days.</string>
     <string name="proactive_apps_title">Which apps to read</string>
     <string name="proactive_apps_search">Search apps</string>
     <string name="proactive_apps_reading">Reading · %1$d</string>

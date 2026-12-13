@@ -432,9 +432,6 @@ fun ChatWithDrawer(
                 LaunchedEffect(archivedView) {
                     exitSelection()
                 }
-                // 有等你确认的技能时齿轮带红点;每次打开侧栏重读一次
-                val memoryRuntime = remember { com.wangzan101.mika.memory.MemoryRuntime.of(context) }
-                val skillsPending = com.wangzan101.mika.memory.ui.rememberMemorySummary(memoryRuntime, open).value?.pending ?: 0
                 ChatDrawer(
                     check, sections,
                     modifier = (if (permanent) Modifier else Modifier.width(drawerWidth)).onSizeChanged { drawerWidthPx = it.width }.offset {
@@ -463,7 +460,6 @@ fun ChatWithDrawer(
                     onNew = { close { vm.newConversation(); onRegularChat() } },
                     onSettings = { leave(onSettings) },
                     onAbout = { leave(onAbout) },
-                    aboutDot = skillsPending > 0,
                     onUpdate = onUpdate,
                     onActions = { item, bounds ->
                         if (item.id != null) acting = DrawerConversationAction(item, bounds, visibleSearch)

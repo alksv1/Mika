@@ -13,20 +13,8 @@
     <string name="settings_phone_ops">Controle do celular</string>
     <string name="settings_during_work">Execução de tarefas</string>
     <string name="settings_saved_data">Dados salvos</string>
-    <string name="settings_web_logins">Logins em sites</string>
-    <plurals name="settings_count_sites">
-        <item quantity="one">%1$d site</item>
-        <item quantity="many">%1$d sites</item>
-        <item quantity="other">%1$d sites</item>
-    </plurals>
     <string name="settings_advanced">Avançado</string>
     <string name="settings_sandbox">Arquivos e ambiente de computação</string>
-    <string name="settings_routes">Roteiros salvos</string>
-    <plurals name="settings_count_routes">
-        <item quantity="one">%1$d roteiro</item>
-        <item quantity="many">%1$d roteiros</item>
-        <item quantity="other">%1$d roteiros</item>
-    </plurals>
     <string name="settings_developer">Opções do desenvolvedor</string>
     <string name="settings_about">Sobre o Mika</string>
     <string name="pill_unsupported">Não compatível</string>
@@ -85,21 +73,7 @@
     <string name="capsule_card_size_normal">Normal</string>
     <string name="capsule_card_size_large">Grande</string>
     <string name="capsule_card_size_xlarge">Extra grande</string>
-    <string name="routes_saved">Roteiros salvos</string>
     <string name="loading">Carregando</string>
-    <plurals name="routes_count">
-        <item quantity="one">%1$d roteiro · repete mais rápido o que já deu certo</item>
-        <item quantity="many">%1$d roteiros · repete mais rápido o que já deu certo</item>
-        <item quantity="other">%1$d roteiros · repete mais rápido o que já deu certo</item>
-    </plurals>
-    <string name="routes_clear_all">Limpar tudo</string>
-    <string name="routes_clear_title">Limpar todos os roteiros salvos?</string>
-    <string name="routes_clear_body">Depois de limpar, o Mika voltará a resolver tudo passo a passo da próxima vez. As outras configurações não são afetadas.</string>
-    <string name="routes_disabled_note">Pausado após várias falhas. Não será usado sozinho até você reativar.</string>
-    <string name="route_disabled">Este roteiro não tem correspondido ultimamente, então foi pausado: %1$s</string>
-    <string name="routes_enable">Reativar</string>
-    <string name="routes_delete_title">Excluir este roteiro?</string>
-    <string name="routes_delete_body">“%1$s” será excluído. Os outros roteiros permanecem; na próxima vez o Mika resolve isto passo a passo.</string>
     <string name="clear">Limpar</string>
     <string name="net_proxy">Proxy de rede</string>
     <string name="net_proxy_hint">Usado nas chamadas de modelo do Mika (chat, listas de modelos, login com conta), nos downloads de atualização dentro do app, no navegador integrado e nos comandos de Arquivos e ambiente de computação enquanto o acesso à rede estiver ativado lá. Endereços deste celular ou da sua rede local (localhost, 192.168.x.x, 10.x.x.x, nomes terminados em .local) sempre se conectam direto, então modelos locais continuam funcionando. Pode incluir usuário:senha@, que fica criptografado neste celular. Deixe vazio para conexão direta.</string>
@@ -322,11 +296,6 @@
         <item quantity="one">%1$d habilidade</item>
         <item quantity="many">%1$d habilidades</item>
         <item quantity="other">%1$d habilidades</item>
-    </plurals>
-    <plurals name="settings_skills_pending">
-        <item quantity="one">%1$d para revisar</item>
-        <item quantity="many">%1$d para revisar</item>
-        <item quantity="other">%1$d para revisar</item>
     </plurals>
     <string name="appearance_images_group">Imagens</string>
     <string name="mcp_servers_added">Adicionados · %1$d</string>

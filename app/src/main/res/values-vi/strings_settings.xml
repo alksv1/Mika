@@ -13,16 +13,8 @@
     <string name="settings_phone_ops">Điều khiển điện thoại</string>
     <string name="settings_during_work">Tác vụ đang chạy</string>
     <string name="settings_saved_data">Dữ liệu đã lưu</string>
-    <string name="settings_web_logins">Thông tin đăng nhập trang web</string>
-    <plurals name="settings_count_sites">
-        <item quantity="other">%1$d trang web</item>
-    </plurals>
     <string name="settings_advanced">Nâng cao</string>
     <string name="settings_sandbox">Tệp &amp; môi trường tính toán</string>
-    <string name="settings_routes">Tuyến đường đã lưu</string>
-    <plurals name="settings_count_routes">
-        <item quantity="other">%1$d tuyến đường</item>
-    </plurals>
     <string name="settings_developer">Tùy chọn nhà phát triển</string>
     <string name="settings_about">Giới thiệu về Mika</string>
     <string name="pill_unsupported">Không được hỗ trợ</string>
@@ -79,19 +71,7 @@
     <string name="capsule_card_size_normal">Tiêu chuẩn</string>
     <string name="capsule_card_size_large">Lớn</string>
     <string name="capsule_card_size_xlarge">Rất lớn</string>
-    <string name="routes_saved">Tuyến đường đã lưu</string>
     <string name="loading">Đang tải</string>
-    <plurals name="routes_count">
-        <item quantity="other">%1$d tuyến đường · lặp lại những gì đã hiệu quả trước đây, nhanh hơn</item>
-    </plurals>
-    <string name="routes_clear_all">Xóa tất cả</string>
-    <string name="routes_clear_title">Xóa mọi tuyến đường đã lưu?</string>
-    <string name="routes_clear_body">Sau khi xóa, Mika sẽ lại tự tìm cách từng bước vào lần sau. Các cài đặt khác không bị ảnh hưởng.</string>
-    <string name="routes_disabled_note">Đã tạm dừng sau nhiều lần không khớp. Sẽ không tự chạy cho đến khi bạn bật lại.</string>
-    <string name="route_disabled">Tuyến đường này nhiều lần không khớp, nên đã bị tạm dừng: %1$s</string>
-    <string name="routes_enable">Bật lại</string>
-    <string name="routes_delete_title">Xóa tuyến đường này?</string>
-    <string name="routes_delete_body">“%1$s” sẽ bị xóa. Các tuyến đường khác vẫn còn; lần sau Mika sẽ lại tự tìm cách từng bước.</string>
     <string name="clear">Xóa</string>
     <string name="net_proxy">Proxy mạng</string>
     <string name="net_proxy_hint">Dùng cho các yêu cầu mô hình của Mika (trò chuyện, danh sách mô hình, đăng nhập tài khoản), tải xuống cập nhật trong ứng dụng, trình duyệt trong ứng dụng, và các lệnh trong Tệp &amp; môi trường tính toán khi quyền truy cập mạng được bật ở đó. Địa chỉ trên điện thoại này hoặc mạng cục bộ của bạn (localhost, 192.168.x.x, 10.x.x.x, tên kết thúc bằng .local) luôn kết nối trực tiếp, nên mô hình cục bộ vẫn hoạt động. Nó có thể bao gồm user:password@, được lưu mã hóa trên điện thoại này. Để trống để kết nối trực tiếp.</string>
@@ -299,9 +279,6 @@
     </plurals>
     <plurals name="settings_skills_count">
         <item quantity="other">%1$d kỹ năng</item>
-    </plurals>
-    <plurals name="settings_skills_pending">
-        <item quantity="other">%1$d chờ xác nhận</item>
     </plurals>
     <string name="appearance_images_group">Hình ảnh</string>
     <string name="mcp_servers_added">Đã thêm · %1$d</string>

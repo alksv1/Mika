@@ -1,7 +1,6 @@
 package com.wangzan101.mika.proactive
 
 import android.content.SharedPreferences
-import com.wangzan101.mika.core.proactive.TriageConsent
 
 /**
  * 主动能力的几项小状态:打开功能的时间、上次锁屏的时间、去重表(只有通知键的哈希和时间,不含通知内容,也没有原始的键)、
@@ -26,22 +25,8 @@ class ProactivePrefs(private val prefs: SharedPreferences) : LearnPurges, AllowR
 
     fun clearDedup() { prefs.edit().remove(DEDUP).apply() }
 
-    /**
-     * 用户同意把通知文字发给哪一家的哪个模型(判定、归纳都用它);没同意过、或关掉总开关之后为 null。
-     * 没有它,什么都不发。
-     */
-    var consent: TriageConsent?
-        get() {
-            val provider = prefs.getString(CONSENT_PROVIDER, null) ?: return null
-            val model = prefs.getString(CONSENT_MODEL, null) ?: return null
-            return TriageConsent(provider, model)
-        }
-        set(v) {
-            val e = prefs.edit()
-            if (v == null) e.remove(CONSENT_PROVIDER).remove(CONSENT_MODEL)
-            else e.putString(CONSENT_PROVIDER, v.providerId).putString(CONSENT_MODEL, v.model)
-            e.commit()
-        }
+    /** 以前打开时要确认发给哪个模型,记在这两项里;现在开着就用选好的模型,旧记录动开关时删掉。 */
+    fun clearOldConsent() { prefs.edit().remove(CONSENT_PROVIDER).remove(CONSENT_MODEL).apply() }
 
     /** 用户自己改过「读取这些 App」没有;改过就不再自动选。 */
     var appsEdited: Boolean

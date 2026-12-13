@@ -5,7 +5,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +31,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wangzan101.mika.R
-import com.wangzan101.mika.core.mcp.McpUsb
 import com.wangzan101.mika.core.remote.RelayState
 import com.wangzan101.mika.core.remote.RemoteActivity
 import com.wangzan101.mika.device.ui.DeviceAccessSection
@@ -42,10 +40,8 @@ import com.wangzan101.mika.memory.ui.Link
 import com.wangzan101.mika.settings.McpSettings
 import com.wangzan101.mika.settings.ui.RelaySection
 import com.wangzan101.mika.settings.ui.SettingsFocusKey
-import com.wangzan101.mika.task.TaskService
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.ButtonSize
-import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
@@ -69,7 +65,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * 连接电脑页:顶上状态卡说清这是干什么的、连上没有,最大的按钮把一段指引复制给电脑上的 AI;
- * 「自己动手连」子页按「在电脑上用什么 × 手机怎么连电脑」给步骤;开关平铺在「允许电脑」,端口、令牌、通知、网关在「更多」。
+ * 「自己动手连」一行打开「从电脑使用 Mika」文档;开关平铺在「允许电脑」,开了 Wi-Fi 时下面列本机地址(点一下复制);
+ * 令牌、远程网关在「更多」。端口被占时状态卡上「换个端口」。
  * 不把启用开关或监听端口当作电脑已连接。刷新仍只在本页,沿用两秒间隔。
  */
 @Composable
@@ -116,6 +113,10 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenRun: ((String) -> U
         onBack, runtime::setUsbEnabled, runtime::setEnabled,
         onPortChange = runtime::setPort,
         onCopy = { copy(context, it) }, onRegenerate = { confirmRegenerate = true },
+        onOpenDocs = {
+            val doc = if (java.util.Locale.getDefault().language == "zh") "computer.md" else "computer.en.md"
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(DOCS_BASE + doc)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        },
         allowRows = {
             ListRow(
                 MikaIcons.Clock, stringResource(R.string.mcp_history_title), stringResource(R.string.mcp_history_sub),
@@ -127,16 +128,6 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenRun: ((String) -> U
             DeviceAccessSection(runtime.device.settings, embedded = true)
         },
         allowNote = if (deviceConfig.enabled) stringResource(R.string.device_access_foot) else null,
-        // 常驻通知的显示交给系统的频道开关:关掉只是不显示,电脑连接照常可用(#957)
-        onOpenNotification = {
-            TaskService.ensureChannels(context)
-            runCatching {
-                context.startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                    .putExtra(Settings.EXTRA_CHANNEL_ID, TaskService.CHANNEL_COMPUTER)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
-        },
         relayGuide = { mcp -> RelaySection(runtime, mcp) { copy(context, it) } },
         onOpenLog = { showLog = true },
     )
@@ -167,8 +158,8 @@ internal data class ComputerAccessUi(
 )
 
 /**
- * [allowRows] 接在「允许电脑」卡片里 USB、Wi-Fi 两行后面(历史记录、远程亮屏与解锁),[allowNote] 接在这张卡片的脚注后面。
- * 「自己动手连」是页内子页,不进设置导航;从「更多 › 远程网关」进去时预选外网网关。
+ * [allowRows] 接在「允许电脑」卡片里 USB、Wi-Fi(和它下面的地址)几行后面(历史记录、远程亮屏与解锁),[allowNote] 接在这张卡片的脚注后面。
+ * 「远程网关」是页内子页,不进设置导航。
  */
 @Composable
 internal fun ComputerAccessPage(
@@ -181,15 +172,14 @@ internal fun ComputerAccessPage(
     onRegenerate: () -> Unit,
     allowRows: @Composable () -> Unit = {},
     allowNote: String? = null,
-    onOpenNotification: () -> Unit = {},
+    onOpenDocs: () -> Unit = {},
     relayGuide: (@Composable (Boolean) -> Unit)? = null,
     onOpenLog: (() -> Unit)? = null,
 ) {
-    // 「自己动手连」子页:值是预选的连法(0 数据线、1 Wi-Fi、2 外网网关),-1 是没打开
-    var manual by rememberSaveable { mutableStateOf(-1) }
+    var relayOpen by rememberSaveable { mutableStateOf(false) }
     var editingPort by remember { mutableStateOf(false) }
-    if (manual >= 0) {
-        ManualConnectPage(ui, manual, onBack = { manual = -1 }, onNetworkEnabled, onCopy, relayGuide)
+    if (relayOpen && relayGuide != null) {
+        RelayPage(onBack = { relayOpen = false }, relayGuide)
         return
     }
     val prompt = stringResource(R.string.mcp_cli_install_prompt)
@@ -200,20 +190,19 @@ internal fun ComputerAccessPage(
             GroupCard {
                 ListRow(MikaIcons.Copy, stringResource(R.string.mcp_copy_for_ai), first = true, onClick = { onCopy(prompt) },
                     modifier = Modifier.testTag("computer-copy-ai"))
-                ListRow(MikaIcons.Wrench, stringResource(R.string.mcp_manual), onClick = { manual = 0 },
+                ListRow(MikaIcons.Wrench, stringResource(R.string.mcp_manual), stringResource(R.string.mcp_manual_docs), onClick = onOpenDocs,
                     modifier = Modifier.testTag("computer-manual")) { RowChevron() }
             }
         } else GroupCard {
-            ListRow(MikaIcons.Wrench, stringResource(R.string.mcp_manual), stringResource(R.string.mcp_manual_sub), first = true,
-                onClick = { manual = 0 }, modifier = Modifier.testTag("computer-manual")) { RowChevron() }
+            ListRow(MikaIcons.Wrench, stringResource(R.string.mcp_manual), stringResource(R.string.mcp_manual_docs), first = true,
+                onClick = onOpenDocs, modifier = Modifier.testTag("computer-manual")) { RowChevron() }
         }
 
         GroupLabel(stringResource(R.string.mcp_allow_group))
         val foot = listOfNotNull(
             if (ui.networkEnabled) stringResource(R.string.mcp_wifi_foot) else null,
-            stringResource(R.string.mcp_allow_foot),
             allowNote,
-        ).joinToString("\n")
+        ).joinToString("\n").ifEmpty { null }
         GroupCard(note = foot) {
             ListRow(MikaIcons.Usb, stringResource(R.string.mcp_usb_title), stringResource(R.string.mcp_usb_sub), first = true,
                 onClick = { onUsbEnabled(!ui.usbEnabled) }) {
@@ -222,6 +211,15 @@ internal fun ComputerAccessPage(
             ListRow(MikaIcons.Wifi, stringResource(R.string.mcp_network_title), stringResource(R.string.mcp_wifi_sub),
                 onClick = { onNetworkEnabled(!ui.networkEnabled) }) {
                 MikaSwitch(ui.networkEnabled, onNetworkEnabled, Modifier.testTag("mcp-enabled"))
+            }
+            // 开了 Wi-Fi:本机地址列在开关下面,点一下复制(电脑上要它和令牌)
+            if (ui.networkEnabled) {
+                if (ui.addresses.isEmpty()) ListRow(MikaIcons.Link, stringResource(R.string.mcp_no_address))
+                ui.addresses.forEach { a ->
+                    val url = "http://$a:${ui.port}"
+                    ListRow(MikaIcons.Link, url, stringResource(R.string.mcp_address_copy), onClick = { onCopy(url) },
+                        modifier = Modifier.testTag("computer-address"))
+                }
             }
             allowRows()
         }
@@ -237,11 +235,7 @@ internal fun ComputerAccessPage(
                     MikaButton(stringResource(R.string.mcp_regenerate), onRegenerate, kind = ButtonKind.Tonal, size = ButtonSize.Small)
                 }
             }
-            // 端口被占时换一个;改动即重绑并按新端口重写电脑上的连接脚本
-            ListRow(MikaIcons.Hash, stringResource(R.string.mcp_port_title), first = !showToken, onClick = { editingPort = true },
-                modifier = Modifier.testTag("computer-port")) { RowValue(ui.port.toString()); RowChevron() }
-            ListRow(MikaIcons.Bell, stringResource(R.string.mcp_notif_setting_title), onClick = onOpenNotification) { RowChevron() }
-            if (relayGuide != null) ListRow(MikaIcons.Cloud, stringResource(R.string.mcp_relay_row), onClick = { manual = 2 },
+            if (relayGuide != null) ListRow(MikaIcons.Cloud, stringResource(R.string.mcp_relay_row), first = !showToken, onClick = { relayOpen = true },
                 modifier = Modifier.testTag("computer-relay")) {
                 RowValue(stringResource(when {
                     !ui.relayPaired -> R.string.relay_unpaired
@@ -255,20 +249,12 @@ internal fun ComputerAccessPage(
     if (editingPort) PortDialog(current = ui.port, onPick = { onPortChange(it); editingPort = false }, onDismiss = { editingPort = false })
 }
 
-/** 「自己动手连」:先回答在电脑上用什么、手机怎么连电脑,下面换成对应的步骤。选项只是看哪套步骤,不改连接设置。 */
+/** 「远程网关」:先选在电脑上用什么(决定复制的是命令还是 MCP 配置),下面是配对、开关和复制。 */
 @Composable
-private fun ManualConnectPage(
-    ui: ComputerAccessUi,
-    initialVia: Int,
-    onBack: () -> Unit,
-    onNetworkEnabled: (Boolean) -> Unit,
-    onCopy: (String) -> Unit,
-    relayGuide: (@Composable (Boolean) -> Unit)?,
-) {
+private fun RelayPage(onBack: () -> Unit, relayGuide: @Composable (Boolean) -> Unit) {
     BackHandler(onBack = onBack)
     var use by rememberSaveable { mutableStateOf(0) }
-    var via by rememberSaveable { mutableStateOf(initialVia) }
-    PageScaffold(stringResource(R.string.mcp_manual), onBack) {
+    PageScaffold(stringResource(R.string.mcp_relay_row), onBack) {
         GroupLabel(stringResource(R.string.mcp_manual_use))
         GroupCard {
             RadioRow(stringResource(R.string.mcp_manual_use_cli), use == 0, { use = 0 }, subtitle = stringResource(R.string.mcp_manual_use_cli_sub),
@@ -276,25 +262,7 @@ private fun ManualConnectPage(
             RadioRow(stringResource(R.string.mcp_manual_use_mcp), use == 1, { use = 1 }, subtitle = stringResource(R.string.mcp_manual_use_mcp_sub),
                 modifier = Modifier.testTag("computer-mcp"))
         }
-        GroupLabel(stringResource(R.string.mcp_manual_via))
-        GroupCard {
-            RadioRow(stringResource(R.string.mcp_manual_via_usb), via == 0, { via = 0 }, subtitle = stringResource(R.string.mcp_manual_via_usb_sub),
-                first = true, modifier = Modifier.testTag("computer-usb"))
-            RadioRow(stringResource(R.string.mcp_manual_via_wifi), via == 1, { via = 1 }, subtitle = stringResource(R.string.mcp_manual_via_wifi_sub),
-                modifier = Modifier.testTag("computer-network"))
-            if (relayGuide != null) RadioRow(stringResource(R.string.mcp_manual_via_relay), via == 2, { via = 2 },
-                subtitle = stringResource(R.string.mcp_manual_via_relay_sub), modifier = Modifier.testTag("computer-remote"))
-        }
-        GroupLabel(stringResource(R.string.mcp_manual_steps))
-        if (use == 0) CliInstallGuide(onCopy)
-        when {
-            via == 2 -> relayGuide?.invoke(use == 1)
-            via == 1 -> NetworkGuide(ui, mcp = use == 1, onNetworkEnabled, onCopy)
-            use == 0 -> GuideStep(stringResource(R.string.mcp_cli_connect), stringResource(R.string.mcp_cli_connect_sub),
-                stringResource(R.string.mcp_copy_command), { onCopy("mika connect") }, command = "mika connect")
-            else -> McpUsbGuide(ui, onCopy)
-        }
-        FooterNote(stringResource(R.string.mcp_manual_done))
+        relayGuide(use == 1)
     }
 }
 
@@ -385,90 +353,6 @@ private fun ConnectionStatus(ui: ComputerAccessUi, onCopyForAi: () -> Unit, onOp
 }
 
 @Composable
-private fun CliInstallGuide(onCopy: (String) -> Unit) {
-    val install = stringResource(R.string.mcp_cli_install_prompt)
-    GuideStep(stringResource(R.string.mcp_cli_install), stringResource(R.string.mcp_cli_install_sub),
-        stringResource(R.string.mcp_copy_install), { onCopy(install) })
-}
-
-@Composable
-private fun McpUsbGuide(ui: ComputerAccessUi, onCopy: (String) -> Unit) {
-    GuideStep(stringResource(R.string.mcp_usb_start), stringResource(R.string.mcp_usb_start_sub),
-        stringResource(R.string.mcp_copy_command), { onCopy(ui.usbCommand) }, command = ui.usbCommand)
-    val forward = McpUsb.forward(ui.port)
-    GuideStep(stringResource(R.string.mcp_usb_forward), stringResource(R.string.mcp_usb_forward_sub),
-        stringResource(R.string.mcp_copy_command), { onCopy(forward) }, command = forward)
-    val instructions = stringResource(R.string.mcp_usb_client_instructions, ui.port)
-    GuideStep(stringResource(R.string.mcp_usb_client), stringResource(R.string.mcp_usb_client_sub),
-        stringResource(R.string.mcp_copy_instructions), { onCopy(instructions) })
-}
-
-@Composable
-private fun NetworkGuide(ui: ComputerAccessUi, mcp: Boolean, onNetworkEnabled: (Boolean) -> Unit, onCopy: (String) -> Unit) {
-    var selectedAddress by remember { mutableStateOf<String?>(null) }
-    var preview by remember { mutableStateOf(false) }
-    if (!ui.networkEnabled) {
-        GuideStep(stringResource(R.string.mcp_network_enable), networkScope(),
-            stringResource(R.string.mcp_network_enable_action), { onNetworkEnabled(true) })
-        return
-    }
-    val address = selectedAddress?.takeIf { it in ui.addresses } ?: ui.addresses.firstOrNull()
-    GroupLabel(stringResource(if (mcp) R.string.mcp_network_address_step else R.string.mcp_address))
-    GroupCard(note = stringResource(R.string.mcp_address_foot)) {
-        if (ui.addresses.isEmpty()) ListRow(MikaIcons.Link, stringResource(R.string.mcp_no_address), first = true)
-        ui.addresses.forEachIndexed { i, a ->
-            RadioRow(if (mcp) McpRuntime.url(a, ui.port) else "http://$a:${ui.port}",
-                a == address, { selectedAddress = a }, first = i == 0)
-        }
-    }
-    if (!mcp) {
-        val command = address?.let { "mika connect --url http://$it:${ui.port} --token-file /path/to/token" }
-        GroupCard(note = stringResource(R.string.mcp_cli_connection_check)) {
-            ListRow(MikaIcons.Code, stringResource(R.string.mcp_cli_connect), note = stringResource(R.string.mcp_cli_network_sub), first = true)
-            command?.let { CommandText(it) }
-            RowActions {
-                MikaButton(stringResource(R.string.mcp_copy_command), { command?.let(onCopy) }, size = ButtonSize.Small,
-                    enabled = command != null && ui.token != null && ui.server is McpServerState.Listening,
-                    modifier = Modifier.testTag("computer-copy-cli-network"))
-                MikaButton(stringResource(R.string.mcp_copy_token), { ui.token?.let(onCopy) }, kind = ButtonKind.Tonal,
-                    size = ButtonSize.Small, enabled = ui.token != null)
-            }
-        }
-        return
-    }
-    GroupCard(note = stringResource(R.string.mcp_network_verify)) {
-        ListRow(MikaIcons.Code, stringResource(R.string.mcp_network_config_step), note = stringResource(R.string.mcp_network_config_sub), first = true)
-        val canCopy = address != null && ui.token != null && ui.server is McpServerState.Listening
-        RowActions {
-            MikaButton(stringResource(R.string.mcp_copy_config), {
-                if (canCopy) onCopy(McpRuntime.clientConfig(McpRuntime.url(address!!, ui.port), ui.token!!))
-            }, size = ButtonSize.Small, enabled = canCopy, modifier = Modifier.testTag("computer-copy-config"))
-            MikaButton(stringResource(if (preview) R.string.mcp_hide_preview else R.string.mcp_show_preview), { preview = !preview },
-                kind = ButtonKind.Text, size = ButtonSize.Small)
-        }
-        if (preview) {
-            // 预览只用占位符;真实令牌只在用户点击复制时进入剪贴板。
-            val config = McpRuntime.clientConfig(address?.let { McpRuntime.url(it, ui.port) } ?: "<address>", "<token>")
-            CommandText(config, Modifier.testTag("computer-config-preview"))
-        }
-    }
-}
-
-/** 打开网络访问处的说明:谁能连,加上明文 HTTP 的提醒(这条连接不做 TLS)。 */
-@Composable
-private fun networkScope(): String =
-    stringResource(R.string.mcp_network_scope) + "\n" + stringResource(R.string.mcp_network_plaintext)
-
-@Composable
-private fun GuideStep(title: String, body: String, button: String, onClick: () -> Unit, command: String? = null) {
-    GroupCard {
-        ListRow(null, title, body, first = true)
-        if (command != null) CommandText(command)
-        RowActions { MikaButton(button, onClick, size = ButtonSize.Small) }
-    }
-}
-
-@Composable
 internal fun CommandText(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         fontFamily = FontFamily.Monospace, style = MikaType.Body, color = MikaTheme.colors.ink)
@@ -481,3 +365,6 @@ private fun copy(context: Context, text: String) {
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Mika", text))
     Toast.makeText(context, context.getString(R.string.mcp_copied), Toast.LENGTH_SHORT).show()
 }
+
+/** 「从电脑使用 Mika」文档所在的目录。 */
+private const val DOCS_BASE = "https://github.com/wangzan101/Mika/blob/main/docs/"

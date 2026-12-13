@@ -430,7 +430,7 @@ REST 和长连接都经 `NetProxy`。
 ## 9. 经验回放
 
 成功路线可记录下来,同类任务直接回放、每步轻量核对、不调模型,对不上就交还模型(`core/learn/replay/`,回放的动作以 `Origin.Replay` 经唯一入口执行)。
-同一步连续两次对不上,路线自动停用(`RouteReplay.ROUTE_MISSES_TO_DISABLE`),停用后在结果卡片下提示并可重新启用。只有路线本身对不上才计数(动作前的页面与记录不符、找不到目标、动作后没有出现预期的变化);
+同一步连续两次对不上,路线自动停用(`RouteReplay.ROUTE_MISSES_TO_DISABLE`);路线由 Mika 自己记、自己用、自己停用,界面上不列、不提示,之后换条路径办成,新路线按模板顶掉停用的那条(`RouteStore.putReplacing`)。只有路线本身对不上才计数(动作前的页面与记录不符、找不到目标、动作后没有出现预期的变化);
 因为环境原因那一步没执行或没能判断的不算(用户正在用这个 App、别的任务占着它、用户中途接管、读不到屏、动作前那一页还在变,见 `ReplayOutcome.Diverged.blocked`),单独计数:同一步连续 `RouteReplay.ROUTE_BLOCKED_TO_DISABLE` 次也停用,一直在动的页面、一直读不到屏的路线不再每次白跑。
 读屏时页面还在变、核对又没对上,先等它稳定(`ToolDispatcher.settle`)重读一次再核对。
 路线只从办成的运行里记录(`LearnGate`,`TaskRun.settleOutcome` 判过结局后从落盘的运行事件里取,`RouteRecorder` 只管路线本身记不记得下);回放走完、这次又算办成的,路线成功计数加一(`RouteReplay.noteResult`)。
@@ -503,14 +503,14 @@ REST 和长连接都经 `NetProxy`。
   - 来源:「技能 › 导入技能」里粘 GitHub 仓库(`owner/repo[@tag]`、仓库 / 目录 / 文件链接、raw 链接)、任意 https 链接(zip、tar.gz、`.skill`、单个 md)或全文,也能选文件、选文件夹;系统分享来的 SKILL.md、`.skill`、带 SKILL.md 的 zip 直接打开这一页;对话里用户给链接时模型用 `skill_import`。网络走 Mika 的代理设置(`SkillSources`)。GitHub 先问一次 API 拿 commit,再从 codeload 下整个仓库的 zip。
   - 找技能:目录里有 `SKILL.md` 的就是一份(`.claude-plugin/marketplace.json`、`plugin.json` 列的目录优先);没有 SKILL.md 的单个 md(Cursor 的 `.mdc`、`AGENTS.md`、`CLAUDE.md` 等)当成一份技能;头部 YAML 用 snakeyaml-engine 读,读不懂的按宽松规则修(`fixes` 记下修了什么,预览里能看到)。名字按标准规范化,和内置、已有的重名时改名;同一来源同一路径再导入算更新。
   - 存法:原样保存——SKILL.md 一字不改,附件(脚本、参考文件)全带上,`meta.json` 的 `origin` 记来源(种类、链接、ref、commit、路径、许可证、指纹、导入时的修正与提醒、本机改过没有)。这类技能也是个人技能,只是不过 `SkillDrafter.validate` 的五小节校验,也不起自学更新草稿。原文正好是 Mika 格式的照 Mika 技能对待。命中 `SensitiveFilter` 的只在预览里提醒,不拒收。
-  - 加入:导入页点「加入试用」直接进试用;`skill_import` 进「待确认」(链接必须出自用户本次的话)。「让 Mika 改写」把原文交给对话,按「写技能」改成一份新的 Mika 技能。
+  - 加入:导入页点「加入试用」直接进试用;`skill_import` 也直接进试用(链接必须出自用户本次的话)。「让 Mika 改写」把原文交给对话,按「写技能」改成一份新的 Mika 技能。
   - 运行:导入技能的文件经 `SkillsSync.imported` 同步到沙箱 `/opt/mika/skills/imported/<名字>/`,另生成一份 `scripts/manifest.json`(`SkillDeps.manifest`:按扩展名和 shebang 定解释器,扫 Python import、`requirements.txt`、`package.json`、正文里提到的命令)。头一次跑它的脚本时补装缺的 `apk:` / `py:` / `npm:` 依赖(见 [`skill-scripts.md`](skill-scripts.md))。
   - 查更新、分享:从链接导入的能「查更新」(跟默认分支或导入时的标签,不钉 commit),列出改了的行和文件,点「更新」整份换掉,旧版归档,本机改过的先提醒会被覆盖。
     「分享」只有一项:原样导入的(带附件)导出标准目录 zip(`<名字>/SKILL.md` 加附件,`SkillImportFlow.exportZip`);
     Mika 格式的技能发全文(`SkillImport.shareable` 去掉 `source`、`learned_from`、`updates`)。
 - **直接改已收下的技能**(`MemoryViewModel.editSkill`):点一份个人技能可以「编辑全文」,编辑框预填当前 SKILL.md,保存前过 `SkillDrafter.validate`,不过把原因留在框里;头部名字对齐目录名,来源、结果、状态都不动,旧版由 `PersonalSkills.update` 先归档,「恢复上一版」照常可用;恢复之后再点一次,回到恢复前的那份(`PersonalSkillFiles.revisions` 只列归档目录还在的版本)。
-- **个人技能自学**(`core/learn/skills/`、`app/task/RunLearning.kt`):任务办成后(`LearnGate`,不要求跑过最终核查),按条件起草一份个人技能(动作够多、没有跳过的接管、用户没自己办完、没有不同意的确认、不是回放出来的,见 `Eligibility`);起草时把已有的个人技能(连同待确认的草稿)逐行列给模型,这次的事是其中哪一份的同一类事由模型在头部写 `updates: <名字>`,代码只核对确有这份:指向已收下的就作为它的更新起草(收下时覆盖它,带着原文指纹核对),指向待确认的草稿就换掉那份草稿,名字对不上的当作新的一份(新的一份不能占已有的名字);草稿要用户在技能页里收下才试用,试用时办成转为正式,失败就停用;正式技能近 3 次里有 2 次不好也停用(`SkillOutcomes`,结局没判成的不算)。
-  开关「从办成的任务里学技能」默认开(旧设置在 `MemorySettings` 读时升级一次,之后用户关掉就保持关闭)。
+- **个人技能自学**(`core/learn/skills/`、`app/task/RunLearning.kt`):任务办成后(`LearnGate`,不要求跑过最终核查),按条件起草一份个人技能(动作够多、没有跳过的接管、用户没自己办完、没有不同意的确认、不是回放出来的,见 `Eligibility`);起草时把已有的个人技能(连同待确认的草稿)逐行列给模型,这次的事是其中哪一份的同一类事由模型在头部写 `updates: <名字>`,代码只核对确有这份:指向已收下的就作为它的更新起草(收下时覆盖它,带着原文指纹核对),指向待确认的草稿就换掉那份草稿,名字对不上的当作新的一份(新的一份不能占已有的名字);草稿起草好直接收下进试用(不等用户确认,出现在技能页「我的技能」里,结果卡片说一声),试用时办成转为正式,失败就停用;正式技能近 3 次里有 2 次不好也停用(`SkillOutcomes`,结局没判成的不算)。
+  一直学,不给开关(`MemorySwitches`);访客模式和评测按次关掉。
 - **教 Mika**(`core/learn/teach/`、`app/teach/`、[`teach-mika.md`](teach-mika.md)):对话「＋」和空闲胶囊都能进入。
   确认一句目标并点「开始示范」后,才从无障碍事件记下点击、长按、输入、滚动和窗口切换;连续的滚动和输入会合并。
   采集和暂停时屏幕上方有一条无障碍浮层(`TeachChip`,与悬浮胶囊同类窗口,不申请通知或悬浮窗权限),写着正在学习或已暂停,并能暂停或结束;加不上就不开始,中途消失或无障碍断开就停下并不再记录。
@@ -531,7 +531,7 @@ REST 和长连接都经 `NetProxy`。
   每个 App 至多一份待确认的修订,修订对着的不是现在注入的那份(另一份先收下了)就不收;在用的那份变了(收下、归档、试用改了阶段)之后,对着别的那份起草的待确认修订当场归档,收下过时的修订也只是把它归档,不会一直占着位置挡住这个 App 往后的草稿;收下后进试用,试用期间顶替它修订的那份(旧的不注入也不删),转正式才把旧的归档,被归档就换回旧的(`AppKnowledgeTrial.inUse`)。
   注入时附在 App 说明后面,试用中的标明还没被办成的任务用过(`feedback/loop.md` 的 `knowledge.learned_trial`,已核实的是 `knowledge.learned`)。
   用过试用稿的运行办成就转正式;从教训学来的连着两次不好才归档,别的一次不好就归档(`AppKnowledgeTrial`);和个人技能一样,模型出错、运行环境出问题、操作保护停下的运行不算好也不算不好(`SkillOutcomes.resultOf`)。
-  「待确认」里写明是补充还是修订,列出加了、去掉的行;被试用中的修订暂时顶替的那份标成「暂时由试用中的修订顶替」,不给归档。
+  起草好直接收下进试用(`RunLearning.draftApps`),不在界面上出现、结果卡片上也不提:转正和归档都按用过它的运行结果来。
 
 ## 12. 记忆与模型
 
@@ -549,16 +549,16 @@ REST 和长连接都经 `NetProxy`。
   刷新列表后不再支持的已选档位保留并提示,可恢复默认。
 
 - **记忆**(`core/learn/memory/`):三类 `MemoryKind`——事实、偏好、做法。
-  事实和偏好记下即用、可撤销,做法要用户批准。
+  三类都记下即用、可撤销(做法以前要用户批准,存成待批准的读进来按生效处理,见 `MemoryStore`);记忆页按这三类分组列出。
   只从用户自己说的话里记(`UserUtterances`,带着屏幕、浏览器页的页面说明、引的 Mika 的回答、附件时只收用户打的字,引的他自己说过的话也收,`UserWords.said`),不从屏幕和网页内容里记。用户亲口让记、内容又出自他自己的话的(`memory_save`、`memory_edit`、设置里手写、`profile_edit`、自动提取里引的是让它记的那句)照存,密码、号码也一样(`MemoryStore.add(userAsked = true)`);没开口让记的自动提取和 Mika 自己归纳的(`inferred`)才由 `SensitiveFilter` 挡密码、验证码、卡号、证件号。技能同理:用户亲口让存、自己写和改的不查(`SkillDrafter.validate(userAsked = true)`),自学和导入的草稿照查。
   按这些规矩不收的写入是对那一条的答复,结果里标 `counts_as_failure=false`,不计入操作连续失败。
-  开关「让 Mika 自己归纳着记」(默认关)打开后,用户本轮亲口让它记(认界面各语言里让它记的说法,见 `core/general/MemoryRequests.kt`)、引的又是让它记的那半句时,内容里带着用户没说过的具体值的也收,来源记成 `inferred`:开局注入、`memory_search` 的结果和记忆页都标明不是用户说的,交给核查时算工具查到的事实、不算用户给的事实。
+  「让 Mika 自己归纳着记」(`MemoryStore.inferenceAllowed`,现在固定关,不给开关)打开时,用户本轮亲口让它记(认界面各语言里让它记的说法,见 `core/general/MemoryRequests.kt`)、引的又是让它记的那半句时,内容里带着用户没说过的具体值的也收,来源记成 `inferred`:开局注入、`memory_search` 的结果和记忆页都标明不是用户说的,交给核查时算工具查到的事实、不算用户给的事实。
   工具 `memory_save`、`memory_search`、`memory_edit`;保存的引文只认本次用户原话,唯一例外是上一轮用户明确确认了紧挨着的再上一轮助手建议或提问,且本轮要求保存时已讨论的内容;更新和删除不放宽到上一轮,必须用本轮明确请求和 `memory_search` 最近一次结果里的稳定编号;多候选时本轮引文还须包含该精确编号,未搜索、编号不在候选、编号重复或目标不清时不改,变更进现有结果卡并可撤销。
   任务结束后 `MemoryExtractor` 在后台从用户原话里提取(读过网页的运行不提取;还要求这次运行由对话界面发起、交出了回答,`RunLearning`)。
   开局注入记忆(`MemoryContext`):记忆总量在 `FULL_MAX_TOKENS` 以内就一条不落全给(置顶在前,其余按更新时间倒序),超了才退回只带置顶与检索到的相关条目(`MemoryIndex` 的 BM25),全量时做法也全给,检索时做法按相关度最多带 `MAX_PROCEDURES` 条;产品路径(`AgentLoop`)用自动模式,`Mode.Relevant` 保留老行为。
   另有单独的用户画像(`ProfileStore`,工具 `profile_edit`,改动从下一个任务起生效)。
   记忆、画像和任务摘要明文存储(`app/memory/EncryptedMemoryFile.kt` 经 `PlainData.codec`),随安卓系统备份换机带走(见「备份」)。
-  开关「使用记忆」「自动记住我说过的事」默认开,「让 Mika 自己归纳着记」默认关。
+  记忆没有开关:一直用、一直记、一直记任务摘要,只有访客模式和评测按次关掉(`MemorySwitches`);以前存的 `memory_settings.json` 不再读。记忆页没有全部清除,一条一条删;任务摘要不在页面上列,只给 Mika 查(`task_memory_search` 等)。
 - **模型**:四种接口——OpenAI 兼容(Chat Completions)、OpenAI Responses、Anthropic、Gemini(`core/model/`);另可用 ChatGPT 账号登录、用套餐额度(见下「Responses 与用 ChatGPT 登录」)。
   模型分三个用途 `ModelRole`:主模型、看图模型、轻量模型。
   语音转文字是第四种用途,但不在 `ModelRole` 里,另外存在统一的语音目录里(见 [voice-input.md](voice-input.md))。
@@ -783,7 +783,7 @@ REST 和长连接都经 `NetProxy`。
 - **提示词**:应用访问的规则在 `prompts/capabilities/app-access.md`，只在名单非空（或设置读不出来）时接在手机一段后面；任务进行中才禁用的，拒绝结果自带的说明照样告诉模型下一步怎么做。
 - **存储与界面**(`app/settings/AppAccessStore.kt`、`app/settings/ui/AppAccessScreen.kt`):进程共享、原子写入；打开设置页只读本机应用，不发给模型；页面只有搜索和每个应用的开关，禁用的排在最上面。页面和分享文案跟随界面语言。
 - **主动分享**(`app/cap/phone/a11y/ScreenShareConsent.kt`、`ShareChoice.kt`):用户可允许仅分享屏幕、允许此应用或取消；独立分享许可不解除自动操作限制，采集前后复核来源与权限。敏感授权界面只能由用户操作。
-- **边界**:shell 命令、沙箱、电脑接入（MCP）不受此门禁限制；脚本内调用标准手机工具仍受检查。模型遇到受限应用应重新评估路线，确实需要时说明「设置 › 应用访问」中的允许位置。
+- **边界**:shell 命令、沙箱、电脑接入（MCP）不受此门禁限制；脚本内调用标准手机工具仍受检查。模型遇到受限应用应重新评估路线，确实需要时说明「设置 › 手机操作 › 应用访问」中的允许位置。
 
 ## 18. 前台
 
@@ -826,7 +826,7 @@ REST 和长连接都经 `NetProxy`。
 - **归纳**(`NoticeLearn`):待归纳的通知先攒在 `LearnBuffer`,按 App 一批归纳成话题(`TopicPool`)和联系人(`ContactPool`);分段归纳和当日、周、月归纳在 `DigestPool`。都不存通知原文。
 - **选哪些 App**:每个 App 一个勾,勾上的读通知也归纳(`NoticeAllowStore`)。用户没改过名单时,打开主动能力先选上默认短信 App,之后收到消息类通知(`CATEGORY_MESSAGE` 或会话样式)的 App 自动勾上(`AppAutoPick`),用户一改就停。
 - **任务里用**:主动能力开着时,任务里能用 `notices_read` 查收到过的通知和各级归纳(通知原文加密存在本机最多两天)。不再自动把当日归纳带进任务开局(以前的「自动把今天的消息带进任务」已去掉),要用时由模型自己查。
-- **设置页**(`ProactiveScreen`):只放总开关和状态(没授权时一个「授权」按钮,内置助手能用就由它授权,不行打开系统页)、值得提醒(有没看的才出现)、读哪些 App、Mika 知道了什么。敏感类推断不做;每日 Token 上限由 Mika 定(`FeatureFlags.proactiveDailyTokenBudget`,以前改过的也按默认);诊断在开发者选项(`ProactiveDiagScreen`)。
+- **设置页**(`ProactiveScreen`):只放总开关和状态(没授权时一个「授权」按钮,内置助手能用就由它授权,不行打开系统页)、值得提醒(有没看的才出现)、读哪些 App、页尾一句。打开就用模型页选好的模型,不另外确认(`ProactiveRuntime` 开着时按当前模型生成 `TriageConsent`,请求回来对不上就不用);归纳出的话题、联系人和各级归纳不在界面上,由判定和 `notices_read` 用;关掉开关时 `LearnRunner.clearAll` 一起删。敏感类推断不做;每日 Token 上限由 Mika 定(`FeatureFlags.proactiveDailyTokenBudget`,以前改过的也按默认);诊断在开发者选项(`ProactiveDiagScreen`)。
 
 ## 22. 流程
 

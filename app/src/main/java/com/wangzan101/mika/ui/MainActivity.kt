@@ -61,20 +61,16 @@ import com.wangzan101.mika.cap.phone.PhoneServices
 import com.wangzan101.mika.cap.sandbox.AttachmentFailure
 import com.wangzan101.mika.cap.phone.setup.DeveloperSettings
 import com.wangzan101.mika.cap.phone.setup.PairingNotifier
-import com.wangzan101.mika.cap.web.WebHandover
-import com.wangzan101.mika.cap.web.WebSites
 import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.chat.CurrentChat
 import com.wangzan101.mika.chat.SharedDraft
 import com.wangzan101.mika.chat.SharedDraftImporter
 import com.wangzan101.mika.task.ConfirmationNotifier
-import com.wangzan101.mika.core.learn.replay.RouteImport
 import com.wangzan101.mika.core.learn.replay.restored
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.i18n.AppLanguage
 import com.wangzan101.mika.memory.MemoryRuntime
 import com.wangzan101.mika.record.RunStore
-import com.wangzan101.mika.knowledge.FileRouteStore
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.Prerequisites
 import com.wangzan101.mika.settings.ProviderStore
@@ -110,7 +106,6 @@ import com.wangzan101.mika.about.ui.UpdateSheet
 import com.wangzan101.mika.backup.BackupRestoreGate
 import com.wangzan101.mika.backup.ui.BackupRestoredDialog
 import com.wangzan101.mika.browser.ui.BrowserScreen
-import com.wangzan101.mika.browser.ui.WebSitesState
 import com.wangzan101.mika.calls.ui.CallModeScreen
 import com.wangzan101.mika.calls.ui.CallSettingsScreen
 import com.wangzan101.mika.chat.ui.AttachFiles
@@ -952,46 +947,11 @@ private fun MikaRoot(
         })
         Route.Memory, Route.Skills -> {
             val part = if (nav.current == Route.Skills) MemoryPart.Skills else MemoryPart.Memory
-            val registry = remember { WebSites.registry(context) }
-            val sites by registry.entries.collectAsState()
-            val webSites = WebSitesState(
-                sites = sites,
-                onOpenLogin = { WebHandover.showLogin(context, it) },
-                onLogout = { WebSites.login(context).logout(it) },
-                onLogoutAll = { WebSites.logoutAll(context) },
-            )
-            val routeStore = remember { FileRouteStore.shared(context) }
-            var routeList by remember { mutableStateOf<List<com.wangzan101.mika.core.learn.replay.Route>?>(null) }
-            // 路线读盘放到后台线程;页面的协程跟着这一屏走
-            val vmScope = rememberCoroutineScope()
-            LaunchedEffect(Unit) { routeList = withContext(Dispatchers.IO) { runCatching { routeStore.all() }.getOrNull() } }
             val vm by rememberMemoryViewModel(memoryRuntime)
             val closeMemory: () -> Unit = { memoryRuntime.requestOpen(null); nav.back() }
             vm?.let { m ->
                 MemoryDataScreen(
-                    m, webSites, routeList, part = part,
-                    onClearRoutes = {
-                        vmScope.launch { routeList = withContext(Dispatchers.IO) { routeStore.clear(); routeStore.all() } }
-                    },
-                    onImportRoute = { r, replace ->
-                        vmScope.launch {
-                            routeList = withContext(Dispatchers.IO) {
-                                RouteImport.save(routeStore, r, overwrite = replace)
-                                routeStore.all()
-                            }
-                        }
-                    },
-                    onDeleteRoute = { r ->
-                        vmScope.launch { routeList = withContext(Dispatchers.IO) { routeStore.remove(r.id); routeStore.all() } }
-                    },
-                    onRestoreRoute = { r ->
-                        vmScope.launch {
-                            routeList = withContext(Dispatchers.IO) {
-                                routeStore.update(r.id) { it.restored() }
-                                routeStore.all()
-                            }
-                        }
-                    },
+                    m, part = part,
                     onBack = closeMemory,
                     importRequest = openMemory?.import.takeIf { part == MemoryPart.Skills },
                 )

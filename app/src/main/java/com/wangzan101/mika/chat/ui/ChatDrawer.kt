@@ -94,8 +94,6 @@ fun ChatDrawer(
     onSettings: () -> Unit,
     onOpen: (DrawerConversation) -> Unit,
     onAbout: () -> Unit = {},
-    /** 有等你确认的技能:设置带小红点(设置首页里对应那一行也带)。 */
-    aboutDot: Boolean = false,
     /** 有新版:设置左边出「更新」按钮,点开新版说明。 */
     onUpdate: (() -> Unit)? = null,
     /** 长按一条存过的对话:在它原地弹出操作菜单(置顶、改名、删除);带上那一行在窗口里的位置和大小。 */
@@ -170,7 +168,7 @@ fun ChatDrawer(
             if (selecting) HeaderAction(stringResource(R.string.cancel), "drawer-select-cancel", c.ink2, onExitSelect)
             else {
                 onUpdate?.let { UpdateButton(it); Spacer(Modifier.width(10.dp)) }
-                SettingsButton(haze, dot = aboutDot || !readiness(check).second, onClick = onSettings)
+                SettingsButton(haze, dot = !readiness(check).second, onClick = onSettings)
             }
         }
         Spacer(Modifier.height(10.dp))

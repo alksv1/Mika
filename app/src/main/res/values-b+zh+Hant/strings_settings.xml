@@ -13,16 +13,8 @@
     <string name="settings_phone_ops">手機操作</string>
     <string name="settings_during_work">任務運行</string>
     <string name="settings_saved_data">儲存的資料</string>
-    <string name="settings_web_logins">網站登入</string>
-    <plurals name="settings_count_sites">
-        <item quantity="other">%1$d 個</item>
-    </plurals>
     <string name="settings_advanced">進階</string>
     <string name="settings_sandbox">檔案與計算環境</string>
-    <string name="settings_routes">記住的操作路線</string>
-    <plurals name="settings_count_routes">
-        <item quantity="other">%1$d 條</item>
-    </plurals>
     <string name="settings_developer">開發人員選項</string>
     <string name="settings_about">關於 Mika</string>
     <string name="pill_unsupported">不支援</string>
@@ -79,19 +71,7 @@
     <string name="capsule_card_size_normal">標準</string>
     <string name="capsule_card_size_large">大</string>
     <string name="capsule_card_size_xlarge">特大</string>
-    <string name="routes_saved">已記住的操作路線</string>
     <string name="loading">正在讀取</string>
-    <plurals name="routes_count">
-        <item quantity="other">%1$d 條 · 做過的事下次照著做，更快</item>
-    </plurals>
-    <string name="routes_clear_all">全部清除</string>
-    <string name="routes_clear_title">清除全部已記住的操作路線？</string>
-    <string name="routes_clear_body">清除後，做過的事下次會重新一步步來做，不影響別的設定。</string>
-    <string name="routes_disabled_note">多次對不上，已自動停用。重新啟用前不會自己照著做。</string>
-    <string name="route_disabled">這條操作路線多次對不上，已自動停用：%1$s</string>
-    <string name="routes_enable">重新啟用</string>
-    <string name="routes_delete_title">刪除這條路線？</string>
-    <string name="routes_delete_body">「%1$s」會被刪除，其他路線不受影響；下次這件事會重新一步步來做。</string>
     <string name="clear">清除</string>
     <string name="net_proxy">網路代理</string>
     <string name="net_proxy_hint">Mika 呼叫模型（對話、模型清單、帳號登入）、在 App 裡下載更新、內建瀏覽器，以及「檔案與計算環境」裡的指令（那裡允許連網時）都走這個代理。這台手機和區域網路裡的位址（localhost、192.168.x.x、10.x.x.x、以 .local 結尾的名稱）一律直連，本機模型照常能用。可以帶「使用者:密碼@」，加密保存在這台手機上。留空表示直連。</string>
@@ -300,9 +280,6 @@
     </plurals>
     <plurals name="settings_skills_count">
         <item quantity="other">%1$d 個</item>
-    </plurals>
-    <plurals name="settings_skills_pending">
-        <item quantity="other">%1$d 條待確認</item>
     </plurals>
     <string name="appearance_images_group">圖片</string>
     <string name="mcp_servers_added">已新增 · %1$d</string>

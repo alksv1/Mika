@@ -50,18 +50,9 @@ interface TaskActions {
 /** 结果卡片上记忆与技能提示的按钮;真机上由记忆存储与个人技能实现(读写在后台线程),测试里换成记录调用。 */
 interface LearningActions {
     suspend fun undo(token: String): Boolean
-    suspend fun approve(pendingId: String): Boolean
-    /**
-     * 结果卡片上对一条待批准的做法点「不要」:它改的是已有条目时恢复原来那份并保持生效,只有全新的条目才删除。
-     * [token] 是当初那次新增或修改的撤销令牌,还有效(没重启过)就撤销它;失效了再按条目现在有没有旧内容处理。
-     */
-    suspend fun reject(memoryId: String, token: String?): Boolean
     fun viewSkill(draftId: String)
     suspend fun restoreSkill(name: String)
     suspend fun deleteSkill(name: String)
-    /** 重新启用一条停用的操作路线([id] 是路线编号);默认不做,测试里按需要换成记录调用。 */
-    suspend fun restoreRoute(id: String) {}
-    suspend fun deleteRoute(id: String) {}
     /** 提示改了(撤销、批准后去掉那一行):存进对话并通知界面。 */
     suspend fun save(notes: RunNotes)
 }

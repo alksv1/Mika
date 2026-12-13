@@ -22,7 +22,7 @@ Not sure? If your agent supports Skills, use the Skill; otherwise use MCP.
 
 ## Step 2: pick a connection (USB or Wi-Fi / VPN)
 
-Both entry points work over either connection. In Settings › Connect a computer on the phone, "Set up manually" asks what you use on the computer, then how to connect; or tap "Copy for your computer's AI" and let the AI on the computer choose and connect.
+Both entry points work over either connection. The easiest way is to tap "Copy for your computer's AI" in Settings › Connect a computer on the phone and let the AI on the computer choose and connect; to do it yourself, follow the steps below — "Set up manually" on that page opens this guide.
 
 | | USB (recommended) | Wi-Fi / private VPN |
 | --- | --- | --- |

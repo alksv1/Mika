@@ -13,16 +13,8 @@
     <string name="settings_phone_ops">手机操作</string>
     <string name="settings_during_work">任务运行</string>
     <string name="settings_saved_data">保存的数据</string>
-    <string name="settings_web_logins">网站登录</string>
-    <plurals name="settings_count_sites">
-        <item quantity="other">%1$d 个</item>
-    </plurals>
     <string name="settings_advanced">高级</string>
     <string name="settings_sandbox">文件与计算环境</string>
-    <string name="settings_routes">记住的操作路线</string>
-    <plurals name="settings_count_routes">
-        <item quantity="other">%1$d 条</item>
-    </plurals>
     <string name="settings_developer">开发者选项</string>
     <string name="settings_about">关于 Mika</string>
     <string name="pill_unsupported">不支持</string>
@@ -79,19 +71,7 @@
     <string name="capsule_card_size_normal">标准</string>
     <string name="capsule_card_size_large">大</string>
     <string name="capsule_card_size_xlarge">特大</string>
-    <string name="routes_saved">已记住的操作路线</string>
     <string name="loading">正在读取</string>
-    <plurals name="routes_count">
-        <item quantity="other">%1$d 条 · 做过的事下次照着做，更快</item>
-    </plurals>
-    <string name="routes_clear_all">全部清除</string>
-    <string name="routes_clear_title">清除全部已记住的操作路线？</string>
-    <string name="routes_clear_body">清除后，做过的事下次会重新一步步来做，不影响别的设置。</string>
-    <string name="routes_disabled_note">多次对不上，已自动停用。重新启用前不会自己照着做。</string>
-    <string name="route_disabled">这条操作路线多次对不上，已自动停用：%1$s</string>
-    <string name="routes_enable">重新启用</string>
-    <string name="routes_delete_title">删除这条路线？</string>
-    <string name="routes_delete_body">「%1$s」会被删除，其他路线不受影响；下次这件事会重新一步步来做。</string>
     <string name="clear">清除</string>
     <string name="net_proxy">网络代理</string>
     <string name="net_proxy_hint">Mika 调模型（对话、模型列表、账号登录）、在 App 里下载更新、内置浏览器，以及「文件与计算环境」里的命令（那里允许联网时）都走这个代理。这台手机和局域网里的地址（localhost、192.168.x.x、10.x.x.x、以 .local 结尾的名字）始终直连，本地模型照常能用。可以带「用户:密码@」，加密保存在这台手机上。留空表示直连。</string>
@@ -300,9 +280,6 @@
     </plurals>
     <plurals name="settings_skills_count">
         <item quantity="other">%1$d 个</item>
-    </plurals>
-    <plurals name="settings_skills_pending">
-        <item quantity="other">%1$d 条待确认</item>
     </plurals>
     <string name="appearance_images_group">图片</string>
     <string name="mcp_servers_added">已添加 · %1$d</string>

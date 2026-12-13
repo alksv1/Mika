@@ -24,18 +24,8 @@
     <string name="settings_phone_ops">کنترل گوشی</string>
     <string name="settings_during_work">هنگام اجرای کار</string>
     <string name="settings_saved_data">داده‌های ذخیره‌شده</string>
-    <string name="settings_web_logins">ورود به وب‌سایت‌ها</string>
-    <plurals name="settings_count_sites">
-        <item quantity="one">%1$d سایت</item>
-        <item quantity="other">%1$d سایت</item>
-    </plurals>
     <string name="settings_advanced">پیشرفته</string>
     <string name="settings_sandbox">محیط فایل‌ها و پردازش</string>
-    <string name="settings_routes">مسیرهای ذخیره‌شده</string>
-    <plurals name="settings_count_routes">
-        <item quantity="one">%1$d مسیر</item>
-        <item quantity="other">%1$d مسیر</item>
-    </plurals>
     <string name="settings_developer">گزینه‌های توسعه‌دهنده</string>
     <string name="settings_about">دربارهٔ میکا</string>
     <string name="pill_unsupported">پشتیبانی نمی‌شود</string>
@@ -93,20 +83,7 @@
     <string name="capsule_card_size_normal">استاندارد</string>
     <string name="capsule_card_size_large">بزرگ</string>
     <string name="capsule_card_size_xlarge">بسیار بزرگ</string>
-    <string name="routes_saved">مسیرهای ذخیره‌شده</string>
     <string name="loading">در حال بارگذاری</string>
-    <plurals name="routes_count">
-        <item quantity="one">%1$d مسیر · روش‌های موفق قبلی را سریع‌تر تکرار می‌کند</item>
-        <item quantity="other">%1$d مسیر · روش‌های موفق قبلی را سریع‌تر تکرار می‌کند</item>
-    </plurals>
-    <string name="routes_clear_all">پاک کردن همه</string>
-    <string name="routes_clear_title">همهٔ مسیرهای ذخیره‌شده پاک شوند؟</string>
-    <string name="routes_clear_body">پس از پاک کردن، میکا دفعهٔ بعد مراحل را دوباره قدم‌به‌قدم پیدا می‌کند. سایر تنظیمات تغییری نمی‌کنند.</string>
-    <string name="routes_disabled_note">پس از چند بار ناهمخوانی خودکار متوقف شد. تا دوباره فعالش نکنید خودش اجرا نمی‌شود.</string>
-    <string name="route_disabled">این مسیر چند بار ناهمخوان بود، بنابراین موقتاً متوقف شد: %1$s</string>
-    <string name="routes_enable">فعال‌سازی دوباره</string>
-    <string name="routes_delete_title">این مسیر حذف شود؟</string>
-    <string name="routes_delete_body">«%1$s» حذف می‌شود. مسیرهای دیگر می‌مانند؛ دفعهٔ بعد میکا این کار را دوباره قدم‌به‌قدم حل می‌کند.</string>
     <string name="clear">پاک کردن</string>
     <string name="net_proxy">پروکسی شبکه</string>
     <string name="net_proxy_hint">برای درخواست‌های مدل میکا (گفتگو، فهرست مدل‌ها و ورود به حساب)، دانلود به‌روزرسانی، مرورگر داخلی و دستورهای محیط فایل‌ها و پردازش، هنگامی که دسترسی شبکهٔ آن روشن است، استفاده می‌شود. نشانی‌های همین گوشی یا شبکهٔ محلی شما (localhost، ‎192.168.x.x، ‎10.x.x.x و نام‌های پایان‌یافته به ‎.local) همیشه مستقیم متصل می‌شوند تا مدل‌های محلی کار کنند. می‌تواند شامل user:password@ باشد که به‌صورت رمزگذاری‌شده در این گوشی ذخیره می‌شود. برای اتصال مستقیم خالی بگذارید.</string>
@@ -322,10 +299,6 @@
     <plurals name="settings_skills_count">
         <item quantity="one">%1$d مهارت</item>
         <item quantity="other">%1$d مهارت</item>
-    </plurals>
-    <plurals name="settings_skills_pending">
-        <item quantity="one">%1$d در انتظار بررسی</item>
-        <item quantity="other">%1$d در انتظار بررسی</item>
     </plurals>
     <string name="appearance_images_group">تصویرها</string>
     <string name="mcp_servers_added">افزوده‌شده · %1$d</string>

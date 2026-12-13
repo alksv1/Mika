@@ -13,26 +13,8 @@
     <string name="settings_phone_ops">التحكم بالهاتف</string>
     <string name="settings_during_work">تشغيل المهام</string>
     <string name="settings_saved_data">البيانات المحفوظة</string>
-    <string name="settings_web_logins">تسجيلات الدخول إلى المواقع</string>
-    <plurals name="settings_count_sites">
-        <item quantity="zero">لا مواقع (%1$d)</item>
-        <item quantity="one">موقع واحد (%1$d)</item>
-        <item quantity="two">موقعان (%1$d)</item>
-        <item quantity="few">%1$d مواقع</item>
-        <item quantity="many">%1$d موقعًا</item>
-        <item quantity="other">%1$d موقع</item>
-    </plurals>
     <string name="settings_advanced">متقدم</string>
     <string name="settings_sandbox">الملفات وبيئة الحوسبة</string>
-    <string name="settings_routes">المسارات المحفوظة</string>
-    <plurals name="settings_count_routes">
-        <item quantity="zero">لا مسارات (%1$d)</item>
-        <item quantity="one">مسار واحد (%1$d)</item>
-        <item quantity="two">مساران (%1$d)</item>
-        <item quantity="few">%1$d مسارات</item>
-        <item quantity="many">%1$d مسارًا</item>
-        <item quantity="other">%1$d مسار</item>
-    </plurals>
     <string name="settings_developer">خيارات المطوّر</string>
     <string name="settings_about">حول Mika</string>
     <string name="pill_unsupported">غير مدعوم</string>
@@ -94,24 +76,7 @@
     <string name="capsule_card_size_normal">عادي</string>
     <string name="capsule_card_size_large">كبير</string>
     <string name="capsule_card_size_xlarge">كبير جدًا</string>
-    <string name="routes_saved">المسارات المحفوظة</string>
     <string name="loading">جارٍ التحميل</string>
-    <plurals name="routes_count">
-        <item quantity="zero">%1$d مسار · يعيد ما نجح سابقًا بسرعة أكبر</item>
-        <item quantity="one">مسار واحد (%1$d) · يعيد ما نجح سابقًا بسرعة أكبر</item>
-        <item quantity="two">مساران (%1$d) · يعيدان ما نجح سابقًا بسرعة أكبر</item>
-        <item quantity="few">%1$d مسارات · تعيد ما نجح سابقًا بسرعة أكبر</item>
-        <item quantity="many">%1$d مسارًا · تعيد ما نجح سابقًا بسرعة أكبر</item>
-        <item quantity="other">%1$d مسار · تعيد ما نجح سابقًا بسرعة أكبر</item>
-    </plurals>
-    <string name="routes_clear_all">مسح الكل</string>
-    <string name="routes_clear_title">هل تريد مسح كل المسارات المحفوظة؟</string>
-    <string name="routes_clear_body">بعد المسح، ستعود Mika في المرة القادمة إلى حل الأمور خطوة بخطوة. لن تتأثر الإعدادات الأخرى.</string>
-    <string name="routes_disabled_note">أُوقف تلقائيًا بعد تكرار عدم التطابق. لن يُنفَّذ من تلقاء نفسه حتى تعيد تفعيله.</string>
-    <string name="route_disabled">لم يتطابق هذا المسار عدة مرات، لذا أُوقف مؤقتًا: %1$s</string>
-    <string name="routes_enable">إعادة التفعيل</string>
-    <string name="routes_delete_title">حذف هذا المسار؟</string>
-    <string name="routes_delete_body">سيُحذف «%1$s». تبقى المسارات الأخرى، وستحل Mika هذا الأمر خطوة بخطوة في المرة القادمة.</string>
     <string name="clear">مسح</string>
     <string name="net_proxy">وكيل الشبكة</string>
     <string name="net_proxy_hint">يُستخدم لطلبات نماذج Mika (المحادثة وقوائم النماذج وتسجيل الدخول إلى الحساب)، وتنزيل تحديثات التطبيق، ومتصفحه، والأوامر في «الملفات وبيئة الحوسبة» عند تفعيل الوصول إلى الشبكة هناك. تتصل العناوين على هذا الهاتف أو شبكتك المحلية (localhost و192.168.x.x و10.x.x.x والأسماء المنتهية بـ .local) مباشرةً دائمًا، لذلك تظل النماذج المحلية تعمل. يمكن أن يتضمن العنوان user:password@، ويُخزّن مشفرًا على هذا الهاتف. اتركه فارغًا للاتصال المباشر.</string>
@@ -355,14 +320,6 @@
         <item quantity="few">%1$d مهارات</item>
         <item quantity="many">%1$d مهارة</item>
         <item quantity="other">%1$d مهارة</item>
-    </plurals>
-    <plurals name="settings_skills_pending">
-        <item quantity="zero">لا شيء للمراجعة (%1$d)</item>
-        <item quantity="one">عنصر واحد للمراجعة (%1$d)</item>
-        <item quantity="two">عنصران للمراجعة (%1$d)</item>
-        <item quantity="few">%1$d للمراجعة</item>
-        <item quantity="many">%1$d للمراجعة</item>
-        <item quantity="other">%1$d للمراجعة</item>
     </plurals>
     <string name="appearance_images_group">الصور</string>
     <string name="mcp_servers_added">المضافة · %1$d</string>

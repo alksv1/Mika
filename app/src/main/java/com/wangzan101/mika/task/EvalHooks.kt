@@ -25,8 +25,6 @@ class EvalHooks {
      */
     @Volatile var autoDecideConfirmation: ((ConfirmationRequest) -> Boolean)? = null
 
-    /** 起草出的技能草稿直接收下(评测的训练轮)。 */
-    @Volatile var autoApproveSkillDrafts: Boolean = false
 
     /** 覆盖「从办成的任务里学技能」开关;null 用设置里的。评测默认关(EvalRunTest 设 false),只有训练轮打开。 */
     @Volatile var learnSkills: Boolean? = null
@@ -43,7 +41,6 @@ class EvalHooks {
     fun reset() {
         webAssetLoaders = emptyList()
         operatingPace = null
-        autoApproveSkillDrafts = false
         learnSkills = null
         rememberMemory = null
         autoAnswer = null

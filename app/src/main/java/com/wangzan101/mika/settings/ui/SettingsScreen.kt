@@ -1,5 +1,11 @@
 package com.wangzan101.mika.settings.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.wangzan101.mika.core.agent.SpeedFlags
+import com.wangzan101.mika.ui.components.focusHighlightTarget
+import com.wangzan101.mika.telegram.ui.TelegramEntryStatus
+import com.wangzan101.mika.wechat.ui.WechatEntryStatus
 import android.app.ActivityManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
@@ -27,8 +33,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import com.wangzan101.mika.BuildConfig
 import com.wangzan101.mika.R
 import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
@@ -36,7 +40,6 @@ import com.wangzan101.mika.cap.sandbox.SandboxState
 import com.wangzan101.mika.cap.web.WebProxy
 import com.wangzan101.mika.capsule.CapsuleMode
 import com.wangzan101.mika.capsule.CapsuleSetup
-import com.wangzan101.mika.core.agent.SpeedFlags
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
 import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
@@ -78,11 +81,9 @@ import com.wangzan101.mika.ui.components.ValueTone
 import com.wangzan101.mika.ui.components.StateCard
 import com.wangzan101.mika.ui.components.StatusPill
 import com.wangzan101.mika.ui.components.TileTone
-import com.wangzan101.mika.ui.components.focusHighlightTarget
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.channel.ChannelConnectionState
-import com.wangzan101.mika.telegram.ui.TelegramEntryStatus
 import com.wangzan101.mika.telegram.ui.TelegramSettingsScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -110,7 +111,6 @@ import com.wangzan101.mika.ui.openInBrowser
 import com.wangzan101.mika.memory.MemoryRuntime
 import com.wangzan101.mika.memory.ui.MemorySummary
 import com.wangzan101.mika.memory.ui.rememberMemorySummary
-import com.wangzan101.mika.wechat.ui.WechatEntryStatus
 import com.wangzan101.mika.wechat.ui.WechatSettingsScreen
 import com.wangzan101.mika.workflow.ui.WorkflowsScreen
 
@@ -350,8 +350,6 @@ fun SettingsScreen(
             slack = slack,
             onOpenProactive = { page = SettingsPage.Proactive },
             readNotices = remember { (context.applicationContext as com.wangzan101.mika.MikaApp).proactive.enabled }.collectAsState().value,
-            onOpenAppAccess = { page = SettingsPage.AppAccess },
-            blockedApps = remember { (context.applicationContext as com.wangzan101.mika.MikaApp).appAccess.state }.collectAsState().value.blocked.size,
             computerAccess = mcpOn, onOpenComputerAccess = { page = SettingsPage.ComputerAccess },
             mcpServersCount = mcpServerList?.size, onOpenMcpServers = { page = SettingsPage.McpServers },
             memorySummary = rememberMemorySummary(remember { MemoryRuntime.of(context) }).value,
@@ -434,6 +432,8 @@ fun SettingsScreen(
                 onSplashSkip = { flags.setSplashSkip(it); splashSkip = it },
                 folders = folderNames,
                 onOpenFolders = { page = SettingsPage.DeviceDirectories },
+                blockedApps = remember { (context.applicationContext as com.wangzan101.mika.MikaApp).appAccess.state }.collectAsState().value.blocked.size,
+                onOpenAppAccess = { page = SettingsPage.AppAccess },
                 scrollState = pageScrolls.of(SettingsPage.PhoneOps),
             )
         }
@@ -631,9 +631,7 @@ internal fun SettingsContent(
     /** 「读取通知」的入口,在「能力」里;[readNotices] 开着没有写在那一行右边。 */
     onOpenProactive: () -> Unit = {},
     readNotices: Boolean = false,
-    onOpenAppAccess: () -> Unit = {},
     /** 应用访问里禁用了几个 App;有才在那一行右边写。 */
-    blockedApps: Int = 0,
     /** 「连接电脑」开着没有,写在那一行右边;为空时不显示这一行。在「远程」里。 */
     computerAccess: Boolean? = null,
     onOpenComputerAccess: () -> Unit = {},
@@ -697,15 +695,11 @@ internal fun SettingsContent(
         }
 
         // 侧栏放你打开来做事的入口(定时任务、小应用、文件……);Mika 在背后用、你偶尔来看和纠正的(记忆、技能、人格)在设置,见 docs/dev/ui.md「东西放哪」
-        // 能力:Mika 能做什么——操作手机、能碰哪些 App、能读通知、能用 MCP 服务器的工具、学会的技能
+        // 能力:Mika 能做什么——操作手机(能碰哪些 App 在手机操作页里)、能读通知、能用 MCP 服务器的工具、学会的技能
         GroupLabel(stringResource(R.string.settings_capabilities))
         GroupCard {
             ListRow(MikaIcons.Phone, stringResource(R.string.settings_phone_ops), first = true, onClick = onOpenPhoneOps) {
                 PhoneOpsPill(status)
-                RowChevron()
-            }
-            ListRow(MikaIcons.Apps, stringResource(R.string.appaccess_title), onClick = onOpenAppAccess) {
-                if (blockedApps > 0) RowValue(stringResource(R.string.appaccess_blocked_count, blockedApps))
                 RowChevron()
             }
             ListRow(MikaIcons.Ripple, stringResource(R.string.proactive_title), onClick = onOpenProactive) {
@@ -716,13 +710,10 @@ internal fun SettingsContent(
                     RowValue(stringResource(R.string.mcp_servers_count, count)); RowChevron()
                 }
             }
-            // 技能是 Mika 会做的事:有等你确认的写条数带红点,没有写有几个
+            // 技能是 Mika 会做的事:写有几个
             onOpenSkills?.let { open ->
                 ListRow(MikaIcons.Wrench, stringResource(R.string.memory_skills), onClick = open, modifier = Modifier.testTag("settings-skills")) {
-                    memorySummary?.let { s ->
-                        if (s.pending > 0) TrailingValue(AboutCopy.CheckValue(pluralStringResource(R.plurals.settings_skills_pending, s.pending, s.pending), dot = true))
-                        else RowValue(pluralStringResource(R.plurals.settings_skills_count, s.skills, s.skills))
-                    }
+                    memorySummary?.let { s -> RowValue(pluralStringResource(R.plurals.settings_skills_count, s.skills, s.skills)) }
                     RowChevron()
                 }
             }

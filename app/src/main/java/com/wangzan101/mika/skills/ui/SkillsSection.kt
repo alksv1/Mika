@@ -25,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.wangzan101.mika.core.learn.knowledge.AppKnowledgeStage
 import com.wangzan101.mika.core.learn.knowledge.FrontMatter
 import com.wangzan101.mika.core.learn.skills.SkillImport
 import com.wangzan101.mika.core.learn.skills.SkillMeta
@@ -40,43 +39,28 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import com.wangzan101.mika.ui.components.ActionSheet
-import com.wangzan101.mika.ui.components.ButtonKind
-import com.wangzan101.mika.ui.components.ButtonSize
 import com.wangzan101.mika.ui.components.EmptyNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
-import com.wangzan101.mika.ui.components.MikaButton
 import com.wangzan101.mika.ui.components.MikaSwitch
-import com.wangzan101.mika.ui.components.RowActions
 import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.SheetAction
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
-import com.wangzan101.mika.memory.ui.AppKnowledgeRow
 import com.wangzan101.mika.memory.ui.MemoryViewModel
-import com.wangzan101.mika.memory.ui.Row
 import com.wangzan101.mika.ui.components.TileTone
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.memory.ui.SkillRow
 import com.wangzan101.mika.memory.ui.SkillsUi
 
 /**
- * 技能页上和技能有关的两块。[pending] 为真是最上面的「等你确认」:新学的做法和记忆([memories],由 [memoryRow] 画)、
- * 新技能草稿、App 知识草稿合成一组,每条一句写清是哪一种,点这一条展开全文;没有就不出现。
- * [pending] 为假是「我的技能」:每个技能一个开关,点开有全文、编辑、分享、查更新等;卡片最后一行「导入技能」。
+ * 技能页的内容:我的技能(每个技能一个开关,点开有全文、编辑、分享、查更新、恢复上一版、删除),卡片最后一行「导入技能」。
+ * Mika 自己起草的技能直接进来试用,不等确认。
  */
 @Composable
-internal fun SkillsSection(
-    vm: MemoryViewModel,
-    ui: SkillsUi,
-    pending: Boolean,
-    onImport: () -> Unit = {},
-    memories: List<Row> = emptyList(),
-    memoryRow: @Composable (Row, Boolean) -> Unit = { _, _ -> },
-) {
+internal fun SkillsSection(vm: MemoryViewModel, ui: SkillsUi, onImport: () -> Unit = {}) {
     var viewing by remember { mutableStateOf<String?>(null) }
-    var editing by remember { mutableStateOf<SkillRow?>(null) }
     var acting by remember { mutableStateOf<SkillRow?>(null) }
     var editingSkill by remember { mutableStateOf<SkillRow?>(null) }
     var updating by remember { mutableStateOf<SkillRow?>(null) }
@@ -84,59 +68,23 @@ internal fun SkillsSection(
     val scope = rememberCoroutineScope()
     fun toggle(id: String) { viewing = if (viewing == id) null else id }
 
-    if (pending) {
-        val appDrafts = ui.appKnowledge.filter { it.stage == AppKnowledgeStage.Draft }
-        val total = memories.size + ui.drafts.size + appDrafts.size
-        if (total > 0) {
-            GroupLabel(stringResource(R.string.skills_pending, total))
-            GroupCard {
-                memories.forEachIndexed { i, r ->
-                    Column {
-                        memoryRow(r, i == 0)
-                        RowActions {
-                            MikaButton(stringResource(R.string.ok_yes), { vm.approve(r.id) }, size = ButtonSize.Small)
-                            MikaButton(stringResource(R.string.no_thanks), { vm.reject(r.id) }, kind = ButtonKind.Tonal, size = ButtonSize.Small)
-                        }
-                    }
+    GroupLabel(stringResource(R.string.skills_mine))
+    GroupCard {
+        if (ui.installed.isEmpty()) EmptyNote(stringResource(R.string.skills_empty))
+        ui.installed.forEachIndexed { i, s ->
+            val state = when { s.suspended -> stringResource(R.string.skills_suspended); s.trial -> stringResource(R.string.skills_trial); else -> null }
+            val detail = listOfNotNull(stringResource(R.string.skills_user_created).takeIf { s.userCreated },
+                s.origin?.let { stringResource(R.string.skill_import_from, it) } ?: stringResource(R.string.skills_imported).takeIf { s.imported },
+                stringResource(R.string.skill_import_edited).takeIf { s.edited }, state, s.recent.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.skills_recent, it.joinToString(" · ")) }).joinToString(" · ")
+            Column(Modifier.testTag("skill-row")) {
+                ListRow(null, s.display, s.description.ifBlank { null }, first = i == 0, detail = detail, onClick = { acting = s }) {
+                    MikaSwitch(!s.suspended, { on -> if (on) vm.restoreSkill(s.name) else vm.suspendSkill(s.name) })
                 }
-                ui.drafts.forEachIndexed { i, d ->
-                    Column(Modifier.testTag("skill-row")) {
-                        val kind = stringResource(R.string.skills_pending_skill)
-                        ListRow(null, d.display, listOfNotNull(kind, d.description.ifBlank { null }).joinToString(" · "),
-                            first = memories.isEmpty() && i == 0,
-                            detail = stringResource(R.string.skills_imported).takeIf { d.imported }, onClick = { toggle(d.id) })
-                        SkillBody(d, expanded = viewing == d.id)
-                        RowActions {
-                            MikaButton(stringResource(R.string.skills_accept_try), { vm.approveSkill(d.id) }, size = ButtonSize.Small)
-                            MikaButton(stringResource(R.string.edit_it), { editing = d }, kind = ButtonKind.Tonal, size = ButtonSize.Small)
-                            MikaButton(stringResource(R.string.no_thanks), { vm.rejectSkill(d.id) }, kind = ButtonKind.Tonal, size = ButtonSize.Small)
-                        }
-                    }
-                }
-                appDrafts.forEachIndexed { i, row ->
-                    AppKnowledgeItem(vm, row, memories.isEmpty() && ui.drafts.isEmpty() && i == 0, viewing == row.id, pending = true) { toggle(row.id) }
-                }
+                SkillBody(s, expanded = viewing == s.id)
             }
         }
-    } else {
-        GroupLabel(stringResource(R.string.skills_mine))
-        GroupCard {
-            if (ui.installed.isEmpty()) EmptyNote(stringResource(R.string.skills_empty))
-            ui.installed.forEachIndexed { i, s ->
-                val state = when { s.suspended -> stringResource(R.string.skills_suspended); s.trial -> stringResource(R.string.skills_trial); else -> null }
-                val detail = listOfNotNull(stringResource(R.string.skills_user_created).takeIf { s.userCreated },
-                    s.origin?.let { stringResource(R.string.skill_import_from, it) } ?: stringResource(R.string.skills_imported).takeIf { s.imported },
-                    stringResource(R.string.skill_import_edited).takeIf { s.edited }, state, s.recent.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.skills_recent, it.joinToString(" · ")) }).joinToString(" · ")
-                Column(Modifier.testTag("skill-row")) {
-                    ListRow(null, s.display, s.description.ifBlank { null }, first = i == 0, detail = detail, onClick = { acting = s }) {
-                        MikaSwitch(!s.suspended, { on -> if (on) vm.restoreSkill(s.name) else vm.suspendSkill(s.name) })
-                    }
-                    SkillBody(s, expanded = viewing == s.id)
-                }
-            }
-            ListRow(MikaIcons.Plus, stringResource(R.string.skills_import), titleColor = MikaTheme.colors.ink, tone = TileTone.Accent, onClick = onImport,
-                modifier = Modifier.testTag("skills-import")) { RowChevron() }
-        }
+        ListRow(MikaIcons.Plus, stringResource(R.string.skills_import), titleColor = MikaTheme.colors.ink, tone = TileTone.Accent, onClick = onImport,
+            modifier = Modifier.testTag("skills-import")) { RowChevron() }
     }
 
     acting?.let { s ->
@@ -197,52 +145,6 @@ internal fun SkillsSection(
             },
             dismissButton = { TextButton({ editingSkill = null }) { Text(stringResource(R.string.cancel)) } },
         )
-    }
-
-    editing?.let { d ->
-        var text by remember(d.id) { mutableStateOf(d.markdown) }
-        MikaDialog(
-            onDismissRequest = { editing = null },
-            title = { Text(stringResource(R.string.skills_edit_title)) },
-            text = { KeyboardDismissArea { MikaTextField(text, { text = it }, Modifier.fillMaxWidth().heightIn(min = 240.dp).keepsKeyboard().testTag("skill-markdown")) } },
-            confirmButton = { TextButton({ vm.approveSkill(d.id, text); editing = null }) { Text(stringResource(R.string.skills_accept_try)) } },
-            dismissButton = { TextButton({ editing = null }) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
-}
-
-/** 「App 知识」:试用中和用它办成过事的那几份;点一条展开全文。没有就不出现。 */
-@Composable
-internal fun AppKnowledgeSection(vm: MemoryViewModel, ui: SkillsUi) {
-    val inUse = ui.appKnowledge.filter { it.stage != AppKnowledgeStage.Draft }
-    if (inUse.isEmpty()) return
-    var viewing by remember { mutableStateOf<String?>(null) }
-    GroupLabel(stringResource(R.string.skills_app_knowledge))
-    GroupCard {
-        inUse.forEachIndexed { i, row -> AppKnowledgeItem(vm, row, i == 0, viewing == row.id) { viewing = if (viewing == row.id) null else row.id } }
-    }
-}
-
-/** 一条 App 知识:点开看全文;草稿可收下试用,没核实的可归档;被试用中的修订暂时顶替的那份只看不动。[pending] 时说明前加「App 知识」。 */
-@Composable
-private fun AppKnowledgeItem(vm: MemoryViewModel, row: AppKnowledgeRow, first: Boolean, expanded: Boolean, pending: Boolean = false, onToggle: () -> Unit) {
-    val stage = if (row.replaced) tr(R.string.skills_app_replaced) else when (row.stage) {
-        AppKnowledgeStage.Draft -> tr(if (row.revision) R.string.skills_app_revision else R.string.skills_app_addition)
-        AppKnowledgeStage.Trial -> stringResource(R.string.skills_trial)
-        AppKnowledgeStage.Verified -> tr(R.string.skills_verified)
-        AppKnowledgeStage.Archived -> tr(R.string.skills_archived)
-    }
-    val subtitle = if (pending) stringResource(R.string.skills_app_knowledge) + " · " + stage else stage
-    val showArchive = row.stage != AppKnowledgeStage.Verified && !row.replaced
-    Column {
-        ListRow(null, row.name, subtitle, first = first, onClick = onToggle)
-        ChangesAndText(row.changedLines, expanded) {
-            Text(row.markdown, Modifier.padding(top = 6.dp), style = MikaType.Hint, color = MikaTheme.colors.ink2)
-        }
-        if (row.stage == AppKnowledgeStage.Draft || showArchive) RowActions {
-            if (row.stage == AppKnowledgeStage.Draft) MikaButton(stringResource(R.string.skills_accept_try), { vm.approveAppDraft(row.id) }, size = ButtonSize.Small)
-            if (showArchive) MikaButton(stringResource(R.string.skills_archive), { vm.rejectAppDraft(row.id) }, kind = ButtonKind.Tonal, size = ButtonSize.Small)
-        }
     }
 }
 

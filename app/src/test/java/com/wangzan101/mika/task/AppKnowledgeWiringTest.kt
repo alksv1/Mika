@@ -5,7 +5,6 @@ import com.wangzan101.mika.core.agent.FailKind
 import com.wangzan101.mika.core.agent.RunOutcome
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.assembly.knownTools
-import com.wangzan101.mika.core.learn.knowledge.AppKnowledgeDraft
 import com.wangzan101.mika.core.learn.knowledge.AppKnowledgeDrafter
 import com.wangzan101.mika.core.learn.knowledge.AppKnowledgeStage
 import com.wangzan101.mika.core.learn.knowledge.KnowledgeStore
@@ -15,10 +14,8 @@ import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.run.RunOrigin
 import com.wangzan101.mika.knowledge.AppKnowledgeFiles
 import com.wangzan101.mika.settings.MemorySwitches
-import com.wangzan101.mika.memory.ui.SkillsUi
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -53,14 +50,13 @@ class AppKnowledgeWiringTest {
     private fun learning(files: AppKnowledgeFiles, model: TextModel, learn: Boolean = true) = RunLearning(MemorySwitches(learnSkills = learn), null, MapSkills(),
         GuideCatalog.loadBundled(), null, null, { "d${++seq}" }, appDrafter = AppKnowledgeDrafter(model), appDrafts = files)
 
-    @Test fun draftRequiresApprovalThenDoneTrialVerifies() = runBlocking {
+    /** 起草好直接进试用,不问用户、结果卡片上也不说;用它办成就转正式。 */
+    @Test fun draftGoesStraightToTrialThenDoneTrialVerifies() = runBlocking {
         val files = AppKnowledgeFiles(tmp.root)
         val learning = learning(files, TextModel(facts))
         val notes = learning.learn(aftermath(runEvents()))
-        assertEquals(AppKnowledgeStage.Draft, files.all().single().stage)
-        assertEquals("Mika 记下了几条关于闲鱼的知识，等你确认", notes.skillNotes.single().text)
-        assertTrue(files.notes().isEmpty())
-        files.approve(files.all().single().id)
+        assertEquals(AppKnowledgeStage.Trial, files.all().single().stage)
+        assertTrue(notes.skillNotes.isEmpty())
         assertTrue(files.notes().getValue("xianyu").trial)
         // 判下来办成、没跑核查:试用转正式
         learning.learn(aftermath(runEvents(trial = true, steps = 1)))
@@ -73,29 +69,12 @@ class AppKnowledgeWiringTest {
         learning(files, TextModel(facts)).learn(aftermath(runEvents(steps = 3), gaveUp, RunOutcome.Unknown))
         val first = files.all().single()
         assertTrue(first.lesson)
-        files.approve(first.id)
-        // 再来一次:对在用的那份起草修订
-        val notes = learning(files, TextModel(more)).learn(aftermath(runEvents()))
-        assertEquals("Mika 修订了闲鱼的知识，等你确认", notes.skillNotes.single().text)
-        val ui = SkillsUi.of(MapSkills(), files).appKnowledge.single { it.stage == AppKnowledgeStage.Draft }
-        assertTrue(ui.revision)
-        assertEquals(listOf("+ - 「我的」页里的「我发布的」列出自己挂出的商品。"), ui.changedLines)
-        // 已有一份待确认的:不再请模型
-        val idle = TextModel()
-        learning(files, idle).learn(aftermath(runEvents()))
-        assertTrue(idle.requests.isEmpty())
-    }
-
-    @Test fun versionShadowedByARevisionOnTrialIsShownAsReplaced() {
-        val files = AppKnowledgeFiles(tmp.root)
-        files.putPending(AppKnowledgeDraft("v1", "xianyu", "p", facts, "r", AppKnowledgeStage.Draft, 1))
-        files.approve("v1"); files.recordTrial("xianyu", true)
-        files.putPending(AppKnowledgeDraft("v2", "xianyu", "p", more, "r", AppKnowledgeStage.Draft, 2, revises = "v1"))
-        assertTrue(SkillsUi.of(MapSkills(), files).appKnowledge.none { it.replaced })
-        files.approve("v2")
-        val rows = SkillsUi.of(MapSkills(), files).appKnowledge.associateBy { it.id }
-        assertTrue(rows.getValue("v1").replaced)
-        assertFalse(rows.getValue("v2").replaced)
+        assertEquals(AppKnowledgeStage.Trial, first.stage)
+        // 再来一次:对在用的那份起草修订,也直接试用
+        learning(files, TextModel(more)).learn(aftermath(runEvents()))
+        val revision = files.all().single { it.id != first.id }
+        assertEquals(first.id, revision.revises)
+        assertEquals(AppKnowledgeStage.Trial, revision.stage)
     }
 
     @Test fun notLearnedWhenOffCancelledOrNotFromChat() = runBlocking {

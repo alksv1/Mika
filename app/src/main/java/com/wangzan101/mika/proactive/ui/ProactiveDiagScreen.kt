@@ -31,6 +31,7 @@ import com.wangzan101.mika.cap.phone.a11y.launchableApps
 import com.wangzan101.mika.core.proactive.NoticeFilter
 import com.wangzan101.mika.core.proactive.NoticeRecord
 import com.wangzan101.mika.core.proactive.TriageDecision
+import com.wangzan101.mika.core.proactive.TriageConsent
 import com.wangzan101.mika.core.proactive.TriageGate
 import com.wangzan101.mika.core.proactive.TriageMark
 import com.wangzan101.mika.core.proactive.TriageNote
@@ -65,14 +66,13 @@ fun ProactiveDiagScreen(onBack: () -> Unit) {
     val connected by runtime.isConnected.collectAsState()
     val allowed by runtime.allowed.state.collectAsState()
     val inbox by runtime.inbox.state.collectAsState()
-    val consent by runtime.consent.collectAsState()
     val triage by runtime.triageState.collectAsState()
     val learnState by runtime.learnState.collectAsState()
     val contactsView by runtime.learnContactsView.collectAsState()
     val limit by runtime.triageLimit.collectAsState()
     val hints by runtime.hints.collectAsState()
     var target by remember { mutableStateOf<TriageTarget?>(null) }
-    LaunchedEffect(enabled, consent) { target = if (enabled) runtime.triageTarget() else null }
+    LaunchedEffect(enabled) { target = if (enabled) runtime.triageTarget() else null }
     var authorized by remember { mutableStateOf(runtime.authorized()) }
     LaunchedEffect(connected) { authorized = runtime.authorized() }
     var labels by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -92,7 +92,7 @@ fun ProactiveDiagScreen(onBack: () -> Unit) {
     val dateFormat = remember { android.text.format.DateFormat.getMediumDateFormat(context) }
     PageScaffold(stringResource(R.string.proactive_diag_title), onBack) {
         Diagnostics(
-            runtime, enabled, connected, authorized, TriageGate.of(true, consent, target), inbox, triage, learnState, budgetOut, allowed,
+            runtime, enabled, connected, authorized, TriageGate.of(true, target?.let(TriageConsent::of), target), inbox, triage, learnState, budgetOut, allowed,
             contactsView.contacts,
             stringResource(R.string.proactive_triage_budget, tokenBudgetNumber(tokens), tokenBudgetNumber(limit), calls.toInt(), ProactiveBudget.callLimit(limit).toInt()),
             stringResource(R.string.notice_hint_feedback, hints.seenTotal, hints.dismissedUnseenTotal),

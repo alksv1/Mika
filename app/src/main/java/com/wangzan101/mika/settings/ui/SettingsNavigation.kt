@@ -9,7 +9,7 @@ enum class SettingsPage { Home, Advanced, AppAccess, PhoneOps, Calls, MessagingC
  */
 internal fun SettingsPage.parent(): SettingsPage = when (this) {
     SettingsPage.Home -> SettingsPage.Home
-    SettingsPage.Advanced, SettingsPage.AppAccess, SettingsPage.PhoneOps,
+    SettingsPage.Advanced, SettingsPage.PhoneOps,
     SettingsPage.Calls, SettingsPage.MessagingChannels, SettingsPage.DuringWork, SettingsPage.Capsule,
     SettingsPage.Language, SettingsPage.Notifications, SettingsPage.Recommendations,
     SettingsPage.Proactive, SettingsPage.Backup, SettingsPage.Pause, SettingsPage.WebSearch,
@@ -22,7 +22,7 @@ internal fun SettingsPage.parent(): SettingsPage = when (this) {
     SettingsPage.Sandbox, SettingsPage.Plugins, SettingsPage.SelfCheck,
     SettingsPage.Root, SettingsPage.Developer -> SettingsPage.Advanced
     SettingsPage.EnvVars -> SettingsPage.Plugins
-    SettingsPage.DeviceDirectories -> SettingsPage.PhoneOps
+    SettingsPage.DeviceDirectories, SettingsPage.AppAccess -> SettingsPage.PhoneOps
     SettingsPage.RunStats, SettingsPage.ProactiveDiag -> SettingsPage.Developer
 }
 

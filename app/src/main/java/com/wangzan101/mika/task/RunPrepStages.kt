@@ -17,6 +17,7 @@ import com.wangzan101.mika.core.learn.knowledge.GuideCatalog
 import com.wangzan101.mika.core.run.record.RunSink
 import com.wangzan101.mika.record.RunStore
 import com.wangzan101.mika.settings.FeatureFlags
+import com.wangzan101.mika.settings.MemorySwitches
 import kotlinx.coroutines.CancellationException
 import androidx.webkit.WebViewCompat
 import com.wangzan101.mika.cap.web.LazyWebPort
@@ -94,8 +95,8 @@ internal suspend fun TaskRun.assembleMemory(m: RunModels, ph: RunPhone): RunMemo
     // 装了哪些 App:每个任务读一次,读不到就当没有;参考资料用
     val apps = try { phoneScreen.listApps() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
     val speed = FeatureFlags.get(service).speedFlags()
-    // 记忆与个人技能:进程内同一份;总开关关着就不给记忆(不检索、不注入、不提取、没有记忆工具)
-    val switches = memoryRuntime.settings().switches.value.let { sw ->
+    // 记忆与个人技能:进程内同一份;记忆一直用,只有评测和访客按次关
+    val switches = MemorySwitches().let { sw ->
         sw.copy(learnSkills = env.evalHooks.learnSkills ?: sw.learnSkills, autoRemember = env.evalHooks.rememberMemory ?: sw.autoRemember)
     }.let { sw ->
         // 不是主人在说话:和记忆总开关关着一样(不检索、不注入、不提取、没有记忆工具),也不学技能、不记任务摘要

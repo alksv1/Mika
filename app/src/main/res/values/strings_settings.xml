@@ -26,18 +26,8 @@
     <string name="settings_phone_ops">Phone control</string>
     <string name="settings_during_work">Task running</string>
     <string name="settings_saved_data">Saved data</string>
-    <string name="settings_web_logins">Website sign-ins</string>
-    <plurals name="settings_count_sites">
-        <item quantity="one">%1$d site</item>
-        <item quantity="other">%1$d sites</item>
-    </plurals>
     <string name="settings_advanced">Advanced</string>
     <string name="settings_sandbox">Files &amp; computing environment</string>
-    <string name="settings_routes">Saved routes</string>
-    <plurals name="settings_count_routes">
-        <item quantity="one">%1$d route</item>
-        <item quantity="other">%1$d routes</item>
-    </plurals>
     <string name="settings_developer">Developer options</string>
     <string name="settings_about">About Mika</string>
     <string name="pill_unsupported">Not supported</string>
@@ -95,20 +85,7 @@
     <string name="capsule_card_size_normal">Standard</string>
     <string name="capsule_card_size_large">Large</string>
     <string name="capsule_card_size_xlarge">Extra large</string>
-    <string name="routes_saved">Saved routes</string>
     <string name="loading">Loading</string>
-    <plurals name="routes_count">
-        <item quantity="one">%1$d route · repeats what worked before, faster</item>
-        <item quantity="other">%1$d routes · repeats what worked before, faster</item>
-    </plurals>
-    <string name="routes_clear_all">Clear all</string>
-    <string name="routes_clear_title">Clear all saved routes?</string>
-    <string name="routes_clear_body">After clearing, Mika works things out step by step again next time. Other settings aren’t affected.</string>
-    <string name="routes_disabled_note">Paused after repeated misses. It won’t run on its own until you enable it again.</string>
-    <string name="route_disabled">This route hasn’t matched lately, so it’s paused: %1$s</string>
-    <string name="routes_enable">Enable again</string>
-    <string name="routes_delete_title">Delete this route?</string>
-    <string name="routes_delete_body">“%1$s” will be removed. Other routes stay; Mika works this one out step by step next time.</string>
     <string name="clear">Clear</string>
     <string name="net_proxy">Network proxy</string>
     <string name="net_proxy_hint">Used for Mika’s model requests (chat, model lists, account sign-in), in-app update downloads, the in-app browser, and commands in Files &amp; computing environment while network access is on there. Addresses on this phone or your local network (localhost, 192.168.x.x, 10.x.x.x, names ending in .local) always connect directly, so local models keep working. It may include user:password@, stored encrypted on this phone. Leave empty for a direct connection.</string>
@@ -324,10 +301,6 @@
     <plurals name="settings_skills_count">
         <item quantity="one">%1$d skill</item>
         <item quantity="other">%1$d skills</item>
-    </plurals>
-    <plurals name="settings_skills_pending">
-        <item quantity="one">%1$d to review</item>
-        <item quantity="other">%1$d to review</item>
     </plurals>
     <string name="appearance_images_group">Images</string>
     <string name="mcp_servers_added">Added · %1$d</string>

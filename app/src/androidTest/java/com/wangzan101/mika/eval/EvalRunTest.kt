@@ -108,7 +108,6 @@ class EvalRunTest {
         // 评测默认不学技能、不自动记忆:跑出来的分数不受上一轮学到的东西影响;要测时显式打开
         testTasks.evalHooks.learnSkills = args.getString("learnSkills") == "on"
         testTasks.evalHooks.rememberMemory = args.getString("memory") == "on"
-        testTasks.evalHooks.autoApproveSkillDrafts = args.getString("autoApproveSkills") == "true"
         testTasks.evalHooks.operatingPace = OperatingPace.parse(args.getString("evalPace")) ?: OperatingPace.FAST
         // 网页交互题用的模拟网站(EvalSites):任务的浏览器才打得开
         testTasks.evalHooks.webAssetLoaders = EvalSites.loaders(InstrumentationRegistry.getInstrumentation().context)

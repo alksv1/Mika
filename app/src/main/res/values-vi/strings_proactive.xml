@@ -12,8 +12,6 @@
     <string name="proactive_inbox_empty">Chưa có gì</string>
     <string name="proactive_history_more">+%1$d trước đó</string>
     <string name="proactive_triage_no_model">Chưa thiết lập mô hình. Hãy chọn một mô hình trong Cài đặt › Mô hình trước.</string>
-    <string name="proactive_triage_consent_title">Gửi thông báo cho một mô hình?</string>
-    <string name="proactive_triage_reconfirm_action">Xác nhận</string>
     <string name="proactive_triage_counts">Đang chờ %1$d · đã đánh giá %2$d · thất bại %3$d · đang chờ hạ nhiệt %4$d</string>
     <string name="proactive_triage_sending">đang gửi một lô</string>
     <string name="proactive_triage_state_tokens">Hạn mức token phân loại hôm nay đã dùng hết. Việc phân loại tiếp tục vào ngày mai.</string>
@@ -39,16 +37,11 @@
     <string name="notice_talk_intro">Tôi đã chọn ra %1$d thông báo bạn có thể muốn xem:</string>
     <string name="notice_talk_more">Còn %1$d thông báo nữa không được liệt kê; mở lại nhắc nhở để xem chúng.</string>
     <string name="notice_talk_outro">Cho tôi biết bạn muốn tôi xử lý thông báo nào. Chỉ cần trả lời tại đây.</string>
-    <string name="proactive_status_consent">Chưa xác nhận thông báo sẽ gửi tới mô hình nào</string>
     <string name="proactive_status_working">Đang hoạt động · %1$d thông báo đã nhận hôm nay</string>
     <string name="proactive_apps_unreadable">Không tải được danh sách ứng dụng cần đọc, nên hiện không đọc gì cả. Hãy chọn lại các ứng dụng; những gì đã thu thập trước đây không bị ảnh hưởng.</string>
     <string name="proactive_apps_unsaved">Không lưu được thay đổi đó (bộ nhớ lưu trữ có thể đã đầy). Hãy chọn lại. Nếu bạn chọn “Không đọc”, ứng dụng đó đã không còn được đọc nữa.</string>
-    <string name="proactive_known_sub">%1$d chủ đề · %2$d người và nhóm</string>
-    <string name="proactive_consent_body">Văn bản thông báo từ các ứng dụng bạn chọn (tiêu đề, văn bản và tin nhắn gần đây) sẽ được gửi tới %1$s, mô hình %2$s, để quyết định thông báo nào đáng gắn cờ và để thu thập các chủ đề ngắn cùng tên và mối quan hệ phỏng đoán của những người và nhóm bạn trò chuyện. Những gì thu thập được lưu trên điện thoại này, đã mã hóa.\n\nTắt công tắc chính sẽ dừng mọi việc gửi.</string>
     <string name="proactive_apps_auto_note">Khi bật, các ứng dụng hay nhận tin nhắn đã được chọn sẵn. Bạn có thể đổi.</string>
-    <string name="proactive_footer">Văn bản thông báo được gửi đến mô hình bạn đã xác nhận; văn bản gốc được lưu mã hóa trên điện thoại, tối đa 2 ngày.</string>
-    <string name="proactive_details">Chi tiết hơn</string>
-    <string name="proactive_details_body">Gửi tới mô hình: tiêu đề, văn bản và tin nhắn gần đây của thông báo từ các ứng dụng bạn chọn, mỗi lần một ứng dụng, tới mô hình bạn đã xác nhận; kèm tên gói của ứng dụng, đó là trò chuyện nhóm hay riêng, bạn đã mở hay bỏ qua mỗi thông báo, và tên của tối đa 30 chủ đề hiện có. Bản tóm tắt hàng ngày, hàng tuần và hàng tháng chỉ được tạo từ các câu đã viết sẵn, không từ văn bản thông báo. Bản hàng ngày còn được cấp tên các cuộc trò chuyện.\n\nLưu trên điện thoại này, đã mã hóa: các chủ đề ngắn, cùng tên và mối quan hệ phỏng đoán của những người và nhóm bạn trò chuyện. Kết quả sắp xếp chỉ ở trong bộ nhớ. Khi bạn mở một nhắc nhở, các thông báo đó được ghi vào một cuộc trò chuyện và giữ như các cuộc trò chuyện khác của bạn; nếu bạn tiếp tục ở đó, văn bản đó sẽ gửi tới mô hình đang làm việc. Tắt tính năng này, hoặc xóa hay dọn dẹp trong mục “Những gì Mika đã thu thập”, không xóa cuộc trò chuyện đó. Để tác vụ có thể hỏi về thông báo, những thứ này cũng được lưu: văn bản thông báo (tối đa 2 ngày), ghi chú tạo từ nó (8 ngày), bản tóm tắt mỗi ngày (35 ngày), bản tóm tắt hàng tuần (26 tuần) và bản tóm tắt hàng tháng (2 năm).\n\nTắt công tắc: không đọc hay gửi thêm gì nữa, và các thông báo chưa xử lý cùng văn bản thông báo đã lưu sẽ bị xóa. Các chủ đề, liên hệ và bản tóm tắt đã thu thập vẫn ở lại; xóa chúng trong mục “Những gì Mika đã thu thập”. Quyền truy cập thông báo tự nó vẫn được cấp cho đến khi bạn thu hồi trong cài đặt hệ thống.</string>
+    <string name="proactive_footer">Văn bản thông báo được gửi đến mô hình bạn đã chọn; văn bản gốc được lưu mã hóa trên điện thoại, tối đa 2 ngày.</string>
     <string name="proactive_apps_title">Đọc ứng dụng nào</string>
     <string name="proactive_apps_search">Tìm ứng dụng</string>
     <string name="proactive_apps_reading">Đang đọc · %1$d</string>

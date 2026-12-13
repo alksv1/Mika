@@ -21,16 +21,8 @@ import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.PageScaffold
 import com.wangzan101.mika.ui.components.RowValue
 import kotlin.math.roundToInt
-import com.wangzan101.mika.browser.ui.WebSitesSection
-import com.wangzan101.mika.browser.ui.WebSitesState
 
 // ---------- 手机操作 ----------
-
-/** 设置 › 网站登录。 */
-@Composable
-fun WebSitesScreen(state: WebSitesState, onBack: () -> Unit) {
-    PageScaffold(stringResource(R.string.settings_web_logins), onBack) { WebSitesSection(state, labeled = false) }
-}
 
 // ---------- 高级 ----------
 

@@ -13,16 +13,8 @@
     <string name="settings_phone_ops">Kontrol ponsel</string>
     <string name="settings_during_work">Menjalankan tugas</string>
     <string name="settings_saved_data">Data tersimpan</string>
-    <string name="settings_web_logins">Akun masuk situs web</string>
-    <plurals name="settings_count_sites">
-        <item quantity="other">%1$d situs</item>
-    </plurals>
     <string name="settings_advanced">Lanjutan</string>
     <string name="settings_sandbox">Berkas &amp; lingkungan komputasi</string>
-    <string name="settings_routes">Rute tersimpan</string>
-    <plurals name="settings_count_routes">
-        <item quantity="other">%1$d rute</item>
-    </plurals>
     <string name="settings_developer">Opsi developer</string>
     <string name="settings_about">Tentang Mika</string>
     <string name="pill_unsupported">Tidak didukung</string>
@@ -79,19 +71,7 @@
     <string name="capsule_card_size_normal">Standar</string>
     <string name="capsule_card_size_large">Besar</string>
     <string name="capsule_card_size_xlarge">Sangat besar</string>
-    <string name="routes_saved">Rute tersimpan</string>
     <string name="loading">Memuat</string>
-    <plurals name="routes_count">
-        <item quantity="other">%1$d rute · mengulang yang berhasil sebelumnya, lebih cepat</item>
-    </plurals>
-    <string name="routes_clear_all">Hapus semua</string>
-    <string name="routes_clear_title">Hapus semua rute tersimpan?</string>
-    <string name="routes_clear_body">Setelah dihapus, Mika menyelesaikan segalanya langkah demi langkah lagi lain kali. Pengaturan lain tidak terpengaruh.</string>
-    <string name="routes_disabled_note">Dijeda setelah beberapa kali gagal. Tidak akan dijalankan sendiri sampai kamu mengaktifkannya lagi.</string>
-    <string name="route_disabled">Rute ini beberapa kali tidak cocok, jadi dijeda: %1$s</string>
-    <string name="routes_enable">Aktifkan lagi</string>
-    <string name="routes_delete_title">Hapus rute ini?</string>
-    <string name="routes_delete_body">“%1$s” akan dihapus. Rute lain tetap ada; lain kali Mika menyelesaikan ini langkah demi langkah lagi.</string>
     <string name="clear">Hapus</string>
     <string name="net_proxy">Proksi jaringan</string>
     <string name="net_proxy_hint">Dipakai untuk panggilan model Mika (obrolan, daftar model, masuk dengan akun), unduhan pembaruan di dalam aplikasi, browser bawaan, dan perintah di Berkas &amp; lingkungan komputasi selama akses jaringan di sana aktif. Alamat di ponsel ini atau jaringan lokal (localhost, 192.168.x.x, 10.x.x.x, nama yang berakhiran .local) selalu tersambung langsung, jadi model lokal tetap bisa dipakai. Bisa menyertakan user:password@, yang disimpan terenkripsi di ponsel ini. Kosongkan untuk koneksi langsung.</string>
@@ -300,9 +280,6 @@
     </plurals>
     <plurals name="settings_skills_count">
         <item quantity="other">%1$d keterampilan</item>
-    </plurals>
-    <plurals name="settings_skills_pending">
-        <item quantity="other">%1$d perlu ditinjau</item>
     </plurals>
     <string name="appearance_images_group">Gambar</string>
     <string name="mcp_servers_added">Ditambahkan · %1$d</string>

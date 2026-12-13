@@ -67,10 +67,10 @@ class SettingsScreenTest {
                 onOpenModels = { opened += "models" }, onOpenPhoneOps = { opened += "phone" }, onOpenDuringWork = { opened += "work" },
                 onOpenMessagingChannels = { opened += "messaging" }, onOpenProactive = { opened += "proactive" },
                 capsuleMode = CapsuleMode.DuringTasks, onOpenCapsule = { opened += "capsule" }, onOpenNotifications = { opened += "notifications" },
-                onOpenLanguage = { opened += "language" }, onOpenAppAccess = { opened += "access" },
+                onOpenLanguage = { opened += "language" },
                 computerAccess = false, onOpenComputerAccess = { opened += "computer" },
                 mcpServersCount = 0, onOpenMcpServers = { opened += "mcp" },
-                memorySummary = com.wangzan101.mika.memory.ui.MemorySummary(memories = 12, skills = 3, pending = 2),
+                memorySummary = com.wangzan101.mika.memory.ui.MemorySummary(memories = 12, skills = 3),
                 onOpenMemory = { opened += "memory" }, onOpenSkills = { opened += "skills" },
                 onOpenAdvanced = { opened += "advanced" },
                 versionName = "0.1.0", onOpenAbout = { opened += "about" },
@@ -107,7 +107,7 @@ class SettingsScreenTest {
         compose.setContent {
             SettingsContent(
                 status = ready, androidRelease = "14", mainModel = "DeepSeek", onBack = {}, onProblem = {}, onOpenModels = {},
-                onOpenCalls = {}, onOpenMessagingChannels = {}, onOpenProactive = {}, onOpenAppAccess = {},
+                onOpenCalls = {}, onOpenMessagingChannels = {}, onOpenProactive = {},
                 onOpenDuringWork = {}, capsuleMode = CapsuleMode.Always, onOpenCapsule = {}, onOpenNotifications = {},
                 onOpenBackup = {}, onOpenPersonas = {}, onOpenAdvanced = {},
                 versionName = "0.1.0", onOpenAbout = {}, autoArchiveDays = 7, onOpenAutoArchive = {},
@@ -145,14 +145,15 @@ class SettingsScreenTest {
         home(opened = opened)
         // 首页:能力、远程、偏好、数据与隐私、系统;定时任务、文件这些打开来做事的在侧栏
         // 技能在「能力」末尾(MCP 服务器后面),记忆是「数据与隐私」第一行;连接电脑在「远程」里接在消息渠道后面
-        for (t in listOf("模型", "手机操作", "应用访问", "读取通知", "MCP 服务器", "技能", "消息渠道", "连接电脑", "任务运行", "悬浮胶囊", "语言与外观", "通知", "记忆", "高级", "关于 Mika")) {
+        for (t in listOf("模型", "手机操作", "读取通知", "MCP 服务器", "技能", "消息渠道", "连接电脑", "任务运行", "悬浮胶囊", "语言与外观", "通知", "记忆", "高级", "关于 Mika")) {
             homeRow(t).performClick()
         }
-        assertEquals(listOf("models", "phone", "access", "proactive", "mcp", "skills", "messaging", "computer", "work", "capsule", "language", "notifications", "memory", "advanced", "about"), opened)
-        // 有等你确认的技能时行尾写条数,记忆写有几条
-        compose.onNodeWithText("2 条待确认").assertExists()
+        assertEquals(listOf("models", "phone", "proactive", "mcp", "skills", "messaging", "computer", "work", "capsule", "language", "notifications", "memory", "advanced", "about"), opened)
+        // 技能写有几个,记忆写有几条
+        compose.onNodeWithText("3 个").assertExists()
         compose.onNodeWithText("12 条").assertExists()
-        for (t in listOf("定时任务", "文件", "小应用", "记忆与技能", "常用任务")) compose.onAllNodesWithText(t).assertCountEquals(0)
+        // 应用访问在手机操作页里,首页不再单列
+        for (t in listOf("定时任务", "文件", "小应用", "记忆与技能", "常用任务", "应用访问")) compose.onAllNodesWithText(t).assertCountEquals(0)
     }
 
     /** 高级只留两组:扩展(插件、文件与计算环境)和其他(网络代理、兼容性自检、开发者选项),各行打开原来的子页。 */
@@ -353,66 +354,6 @@ class SettingsScreenTest {
         compose.onNodeWithText("不用胶囊也能叫出 Mika").performScrollTo().assertIsDisplayed()
     }
 
-    /** 「全部清除」先问一句;确认后清空,条数变成 0、按钮消失;取消则不动。 */
-    @Test
-    fun clearRoutesAsksThenEmpties() {
-        val route = com.wangzan101.mika.core.learn.replay.Route(
-            id = "r", template = "去京东签到", slots = 0, packages = emptyList(), appVersions = emptyMap(), steps = emptyList(), lastUsedMs = 0L,
-        )
-        var routes by mutableStateOf(List(3) { route.copy(id = "r$it") })
-        var cleared = 0
-        compose.setContent { RoutesScreen(routes, onClear = { cleared++; routes = emptyList() }, onBack = {}) }
-        compose.onNodeWithText("已记住的操作路线").assertIsDisplayed()
-        compose.onNodeWithText("3 条", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("全部清除").performClick()
-        compose.clickInDialog("取消")
-        assertEquals(0, cleared)
-        compose.onNodeWithText("全部清除").performClick()
-        compose.awaitOne("清除全部已记住的操作路线？", inDialog = true).assertIsDisplayed()
-        compose.clickInDialog("清除")
-        assertEquals(1, cleared)
-        compose.onNodeWithText("0 条", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("全部清除").assertDoesNotExist()
-    }
-
-    /** 停用的路线在列表里看得见、写着停用,可以重新启用;删一条只删这一条,先问一句。 */
-    @Test
-    fun routesShowDisabledAndAllowDeleteAndRestore() {
-        val route = com.wangzan101.mika.core.learn.replay.Route(
-            id = "r", template = "去京东签到", slots = 0, packages = emptyList(), appVersions = emptyMap(), steps = emptyList(), lastUsedMs = 0L,
-        )
-        var routes by mutableStateOf(listOf(route.copy(id = "a", template = "路线甲"), route.copy(id = "b", template = "路线乙", disabled = true)))
-        val deleted = mutableListOf<String>()
-        val restored = mutableListOf<String>()
-        compose.setContent {
-            RoutesScreen(routes, onClear = {}, onBack = {},
-                onDelete = { r -> deleted += r.id; routes = routes.filterNot { it.id == r.id } },
-                onRestore = { r -> restored += r.id; routes = routes.map { if (it.id == r.id) it.copy(disabled = false) else it } })
-        }
-        compose.onNodeWithText("路线乙").assertIsDisplayed()
-        compose.onNodeWithText("多次对不上，已自动停用。重新启用前不会自己照着做。").assertIsDisplayed()
-        // 点一条打开操作面板;停用的那条才有「重新启用」
-        compose.onNodeWithText("路线乙").performClick()
-        compose.awaitOne("重新启用").performClick()
-        compose.runOnIdle { assertEquals(listOf("b"), restored) }
-        // 面板随手势收起后再点下一条
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("删除").fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithText("路线甲").performClick()
-        compose.awaitOne("删除").assertIsDisplayed()
-        compose.onNodeWithText("重新启用").assertDoesNotExist()
-        // 删一条:先问,取消不动;确认后只少这一条
-        compose.onNodeWithText("删除").performClick()
-        compose.awaitOne("删除这条路线？", inDialog = true).assertIsDisplayed()
-        compose.clickInDialog("取消")
-        compose.runOnIdle { assertTrue(deleted.isEmpty()) }
-        compose.onNodeWithText("路线乙").performClick()
-        compose.awaitOne("删除").performClick()
-        compose.clickInDialog("删除")
-        compose.runOnIdle { assertEquals(listOf("b"), deleted) }
-        compose.onNodeWithText("路线乙").assertDoesNotExist()
-        compose.onNodeWithText("1 条", substring = true).assertIsDisplayed()
-    }
-
     /** 开发者选项:速度、实验两组开关,点一下打开对应那一项。 */
     @Test
     fun developerOptionsHasTwoGroupsAndToggles() {
@@ -570,7 +511,7 @@ class SettingsScreenTest {
         compose.onAllNodesWithText("安卓 14").assertCountEquals(0)
     }
 
-    /** 手机操作页一页说完:状态卡、连接方式四行、跳过开屏广告、文件夹;没有二级页,没有断开;无障碍等旧行都不再占行。 */
+    /** 手机操作页一页说完:状态卡、连接方式四行、应用访问、跳过开屏广告、文件夹;没有二级页,没有断开;无障碍等旧行都不再占行。 */
     @Test
     fun phoneOpsShowsStatusConnectionSplashAndFolders() {
         var opened = 0
@@ -583,6 +524,7 @@ class SettingsScreenTest {
                 onRepair = { opened++ }, usbCommand = "adb shell sh /x",
                 onGrantShizuku = { opened += 100 }, onOpenShizukuGuide = { opened += 10 },
                 splashSkip = true, onSplashSkip = {}, folders = listOf("Download"), onOpenFolders = { opened += 10000 },
+                blockedApps = 2, onOpenAppAccess = { opened += 100000 },
             )
         }
         compose.onNodeWithText("可以操作这台手机").assertIsDisplayed()
@@ -597,13 +539,16 @@ class SettingsScreenTest {
         compose.onNodeWithText("adb shell sh /x").assertExists()
         compose.onNodeWithText("自动跳过开屏广告").performScrollTo().assertExists()
         compose.onNodeWithTag("phone-folders").performScrollTo().performClick()
-        assertEquals(10011, opened)
+        // 应用访问在「平时」一组,写禁用了几个,点了打开应用访问页
+        compose.onNodeWithText("已禁用 2 个").performScrollTo().assertExists()
+        compose.onNodeWithTag("phone-app-access").performScrollTo().performClick()
+        assertEquals(110011, opened)
         // Shizuku 在跑没授权:点了去授权,不再有选启动方式的开关
         status = status.copy(shizuku = ShizukuPlatformState(installed = true, running = true, permissionGranted = false))
         compose.onNodeWithText("运行中 · 待授权", substring = true).assertExists()
         compose.onAllNodesWithTag("helper-start-prefer").assertCountEquals(0)
         compose.onNodeWithTag("phone-shizuku-status").performScrollTo().performClick()
-        assertEquals(10111, opened)
+        assertEquals(110111, opened)
         // 无障碍没开:状态卡写问题
         status = ready.copy(accessibility = AccessibilityState.Off)
         compose.onAllNodesWithText("可以操作这台手机").assertCountEquals(0)

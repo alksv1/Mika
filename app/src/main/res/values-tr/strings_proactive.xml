@@ -12,8 +12,6 @@
     <string name="proactive_inbox_empty">Henüz bir şey yok</string>
     <string name="proactive_history_more">+%1$d önceki</string>
     <string name="proactive_triage_no_model">Model kurulmadı. Önce Ayarlar › Model\'de bir tane seçin.</string>
-    <string name="proactive_triage_consent_title">Bildirimler bir modele gönderilsin mi?</string>
-    <string name="proactive_triage_reconfirm_action">Onayla</string>
     <string name="proactive_triage_counts">Bekleyen %1$d · değerlendirilen %2$d · başarısız %3$d · bekleme süresinde %4$d</string>
     <string name="proactive_triage_sending">bir grup gönderiliyor</string>
     <string name="proactive_triage_state_tokens">Bugünün değerlendirme token payı tükendi. Değerlendirme yarın devam eder.</string>
@@ -39,16 +37,11 @@
     <string name="notice_talk_intro">Bakmak isteyebileceğiniz %1$d bildirimi seçtim:</string>
     <string name="notice_talk_more">%1$d daha listelenmedi; görmek için hatırlatıcıyı tekrar açın.</string>
     <string name="notice_talk_outro">Hangisini halletmemi istediğinizi söyleyin. Buradan yanıtlayın yeter.</string>
-    <string name="proactive_status_consent">Bildirimlerin hangi modele gittiği henüz doğrulanmadı</string>
     <string name="proactive_status_working">Çalışıyor · bugün %1$d bildirim alındı</string>
     <string name="proactive_apps_unreadable">Okunacak uygulamaların listesi yüklenemedi, bu yüzden hiçbir şey okunmuyor. Uygulamaları yeniden seçin; önceden toplananlar etkilenmez.</string>
     <string name="proactive_apps_unsaved">Bu değişiklik kaydedilemedi (depolama dolu olabilir). Lütfen yeniden seçin. \“Okunmaz\”ı seçtiyseniz, uygulama artık okunmuyor demektir.</string>
-    <string name="proactive_known_sub">%1$d konu · %2$d kişi ve grup</string>
-    <string name="proactive_consent_body">Seçtiğiniz uygulamaların bildirim metni (başlık, metin ve son mesajlar), hangilerinin işaretlenmeye değer olduğuna karar vermek ve kısa konular ile sohbet ettiğiniz kişi ve grupların adlarını ve tahmin edilen ilişkilerini toplamak için %1$s, model %2$s\'e gönderilecek. Toplananlar bu telefonda şifrelenmiş saklanır.\n\nAna anahtarı kapatmak tüm gönderimi durdurur.</string>
     <string name="proactive_apps_auto_note">Açarken sık mesaj alan uygulamalar önceden seçildi; değiştirebilirsiniz.</string>
-    <string name="proactive_footer">Bildirim metni onayladığınız modele gönderilir; orijinal metin telefonda şifreli olarak en fazla 2 gün saklanır.</string>
-    <string name="proactive_details">Ayrıntılı açıklama</string>
-    <string name="proactive_details_body">Modele gönderilir: seçtiğiniz uygulamaların bildirimlerinin başlığı, metni ve son mesajları, onayladığınız modele uygulama uygulama; ayrıca uygulamanın paket adı, grup mu özel sohbet mi olduğu, her bildirimi açıp açmadığınız ya da kapatıp kapatmadığınız ve en fazla 30 mevcut konunun adı. Günlük, haftalık ve aylık özetler yalnızca önceden yazılmış cümlelerden yapılır, bildirim metninden değil. Günlük olana ayrıca sohbetlerin adları verilir.\n\nBu telefonda şifrelenmiş saklanır: kısa konular ile sohbet ettiğiniz kişi ve grupların adları ve tahmin edilen ilişkileri. Ayırma sonuçları yalnızca bellekte kalır. Bir hatırlatıcıyı açtığınızda o bildirimler bir sohbete yazılır ve diğer sohbetleriniz gibi tutulur; orada devam ederseniz o metin işi yapan modele gider. Bunu kapatmak veya \“Mika\'nın topladıkları\” altında bir şeyleri silmek o sohbeti silmez. Görevlerin bildirimleri sorabilmesi için şunlar da saklanır: bildirim metni (2 güne kadar), ondan yapılan notlar (8 gün), her günün özeti (35 gün), haftalık özetler (26 hafta) ve aylık özetler (2 yıl).\n\nAnahtarı kapatınca: daha fazla bir şey okunmaz veya gönderilmez ve işlenmemiş bildirimler ile saklanan bildirim metinleri silinir. Önceden toplanan konular, kişiler ve özetler kalır; bunları \“Mika\'nın topladıkları\” altında silin. Bildirim erişiminin kendisi, sistem ayarlarından siz iptal edene kadar verili kalır.</string>
+    <string name="proactive_footer">Bildirim metni seçtiğiniz modele gönderilir; orijinal metin telefonda şifreli olarak en fazla 2 gün saklanır.</string>
     <string name="proactive_apps_title">Hangi uygulamalar okunsun</string>
     <string name="proactive_apps_search">Uygulama ara</string>
     <string name="proactive_apps_reading">Okunuyor · %1$d</string>

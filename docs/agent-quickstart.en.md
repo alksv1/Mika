@@ -74,7 +74,7 @@ Without the Skill or the CLI, add Mika as your MCP server (Streamable HTTP, also
    adb forward tcp:8765 tcp:8765
    ```
    The JSON printed by the first command has the `url` (`http://127.0.0.1:8765/mcp`) and the token; use the port shown on the phone.
-2. Wi-Fi / private VPN: ask the user to open Settings › Connect a computer › Set up manually on the phone, pick "MCP client" and "Same Wi-Fi", copy the config and paste it into the MCP settings themselves; do not ask them to send you the token.
+2. Wi-Fi / private VPN: ask the user to turn on "Connect through Wi-Fi" in Settings › Connect a computer on the phone, copy the address listed under it and the token from More › Access token, and fill them into the MCP settings themselves as in the [MCP guide](mcp.en.md) (address plus `/mcp`, header `Authorization: Bearer <token>`); do not ask them to send you the token.
 3. Config format:
    ```json
    { "mcpServers": { "mika": { "type": "http", "url": "<url>", "headers": { "Authorization": "Bearer <token>" } } } }

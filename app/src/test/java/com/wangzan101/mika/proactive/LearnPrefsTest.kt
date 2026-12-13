@@ -1,18 +1,15 @@
 package com.wangzan101.mika.proactive
 
-import com.wangzan101.mika.core.proactive.TriageConsent
 import com.wangzan101.mika.settings.FeatureFlagsCapsuleTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LearnPrefsTest {
-    // 没同意过;名单没改过、不是自动选的
+    // 名单没改过、不是自动选的
     @Test fun defaults() {
         val p = ProactivePrefs(FeatureFlagsCapsuleTest.MemoryPrefs())
-        assertNull(p.consent)
         assertFalse(p.appsEdited)
         assertFalse(p.appsAuto)
     }
@@ -23,16 +20,6 @@ class LearnPrefsTest {
         p.appsAuto = true
         val back = ProactivePrefs(raw)
         assertTrue(back.appsAuto)
-    }
-
-    // 判定和归纳共用的那一份同意:记下、读回、清掉
-    @Test fun consentSurvivesAndCanBeCleared() {
-        val raw = FeatureFlagsCapsuleTest.MemoryPrefs()
-        val p = ProactivePrefs(raw)
-        p.consent = TriageConsent("p1", "m1")
-        assertEquals(TriageConsent("p1", "m1"), ProactivePrefs(raw).consent)
-        p.consent = null
-        assertNull(ProactivePrefs(raw).consent)
     }
 
     // 没做成的删除要记到下一次进程里

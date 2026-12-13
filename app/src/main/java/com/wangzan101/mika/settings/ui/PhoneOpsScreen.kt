@@ -72,6 +72,9 @@ fun PhoneOpsScreen(
     /** Mika 能读的文件夹(名字);为空时不显示这一行。 */
     folders: List<String>? = null,
     onOpenFolders: () -> Unit = {},
+    /** 「应用访问」一行:禁用了几个 App(0 不写);为空时不显示。 */
+    blockedApps: Int? = null,
+    onOpenAppAccess: () -> Unit = {},
     scrollState: ScrollState = rememberScrollState(),
 ) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onRefreshShizuku() }
@@ -79,20 +82,29 @@ fun PhoneOpsScreen(
     PageScaffold(stringResource(R.string.settings_phone_ops), onBack, scrollState = scrollState) {
         val modern = status.sdkInt >= Prerequisites.MIN_SDK
         PhoneOpsStatusCard(status, check.problems, onProblem)
-        // 安卓 12 以下手机操作不可用(状态卡已说明),不列连接方式和开屏广告
+        // 安卓 12 以下手机操作不可用(状态卡已说明),不列连接方式、应用访问和开屏广告
         if (modern) {
             GroupLabel(stringResource(R.string.phone_connection))
             ConnectionRows(status, rootPresent, usbCommand, onCopyUsbCommand, onRepair, onGrantShizuku, onOpenShizukuGuide, onOpenRoot)
-            onSplashSkip?.let { change ->
+            if (blockedApps != null || onSplashSkip != null) {
                 GroupLabel(stringResource(R.string.phone_ops_group_during))
                 GroupCard {
-                    val label = stringResource(R.string.settings_splash_skip)
-                    ListRow(
-                        MikaIcons.TouchControl, label, stringResource(R.string.settings_splash_skip_sub), first = true,
-                        onClick = { change(!splashSkip) },
-                        modifier = Modifier.focusHighlightTarget(SettingsFocusKey.SPLASH_SKIP),
-                    ) {
-                        MikaSwitch(splashSkip, change, Modifier.semantics { contentDescription = label })
+                    // 能碰哪些 App 是手机操作的一部分:放在平时一组最上面
+                    blockedApps?.let { n ->
+                        ListRow(MikaIcons.Apps, stringResource(R.string.appaccess_title), first = true, onClick = onOpenAppAccess, modifier = Modifier.testTag("phone-app-access")) {
+                            if (n > 0) RowValue(stringResource(R.string.appaccess_blocked_count, n))
+                            RowChevron()
+                        }
+                    }
+                    onSplashSkip?.let { change ->
+                        val label = stringResource(R.string.settings_splash_skip)
+                        ListRow(
+                            MikaIcons.TouchControl, label, stringResource(R.string.settings_splash_skip_sub), first = blockedApps == null,
+                            onClick = { change(!splashSkip) },
+                            modifier = Modifier.focusHighlightTarget(SettingsFocusKey.SPLASH_SKIP),
+                        ) {
+                            MikaSwitch(splashSkip, change, Modifier.semantics { contentDescription = label })
+                        }
                     }
                 }
             }

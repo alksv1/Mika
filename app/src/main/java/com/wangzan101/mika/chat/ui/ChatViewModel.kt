@@ -583,14 +583,10 @@ class ChatViewModel(
     // ChatNoteOps
     fun noteText(note: MemoryNote): String = noting.noteText(note)
     fun undoNote(runId: String, note: MemoryNote) = noting.undoNote(runId, note)
-    fun approveNote(runId: String, note: MemoryNote) = noting.approveNote(runId, note)
-    fun rejectNote(runId: String, note: MemoryNote) = noting.rejectNote(runId, note)
     fun usedMemoryTexts(ids: List<String>): List<String> = noting.usedMemoryTexts(ids)
     fun viewSkill(note: SkillNote) = noting.viewSkill(note)
     fun restoreSkill(runId: String, note: SkillNote) = noting.restoreSkill(runId, note)
     fun deleteSkill(runId: String, note: SkillNote) = noting.deleteSkill(runId, note)
-    fun restoreRoute(runId: String, note: SkillNote) = noting.restoreRoute(runId, note)
-    fun deleteRoute(runId: String, note: SkillNote) = noting.deleteRoute(runId, note)
 
     companion object {
         const val DONE_LINGER_MS = 3_000L

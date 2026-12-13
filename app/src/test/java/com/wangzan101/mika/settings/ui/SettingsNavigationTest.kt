@@ -32,7 +32,7 @@ class SettingsNavigationTest {
         assertEquals(SettingsPage.Home, SettingsPage.Home.parent())
 
         for (page in listOf(
-            SettingsPage.Advanced, SettingsPage.AppAccess, SettingsPage.PhoneOps,
+            SettingsPage.Advanced, SettingsPage.PhoneOps,
             SettingsPage.Calls, SettingsPage.MessagingChannels, SettingsPage.DuringWork, SettingsPage.Capsule,
             SettingsPage.Language, SettingsPage.Notifications, SettingsPage.Recommendations,
             SettingsPage.Proactive, SettingsPage.Backup, SettingsPage.Pause,
@@ -57,9 +57,10 @@ class SettingsNavigationTest {
         assertEquals(SettingsPage.Home, SettingsPage.ComputerAccess.parent())
         assertEquals(SettingsPage.Home, SettingsPage.McpServers.parent())
 
-        // 用户平时会找的放回各自的页:网页搜索在首页,文件夹在手机操作,环境变量在插件
+        // 用户平时会找的放回各自的页:网页搜索在首页,文件夹和应用访问在手机操作,环境变量在插件
         assertEquals(SettingsPage.Home, SettingsPage.WebSearch.parent())
         assertEquals(SettingsPage.PhoneOps, SettingsPage.DeviceDirectories.parent())
+        assertEquals(SettingsPage.PhoneOps, SettingsPage.AppAccess.parent())
         assertEquals(SettingsPage.Plugins, SettingsPage.EnvVars.parent())
         assertEquals(SettingsPage.Developer, SettingsPage.RunStats.parent())
     }

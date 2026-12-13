@@ -98,11 +98,11 @@ class ProactiveRuntime(
     private val policy = ProactiveLockPolicy(prefs.lastLockedAtMs)
 
     private val _enabled = MutableStateFlow(false)
-    /** 总开关(在这个版本上能用、并且开着)。判定和归纳都只看它和 [consent]。 */
+    /** 总开关(在这个版本上能用、并且开着)。判定和归纳都只看它。 */
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
-    private val _consent = MutableStateFlow(prefs.consent)
-    /** 用户同意把通知文字发给的那个服务商和模型(判定、归纳共用);没有它什么都不发。 */
-    val consent: StateFlow<TriageConsent?> = _consent.asStateFlow()
+
+    /** 开着就发给模型页里选好的那一家那个模型(有轻量模型用轻量模型),不另外问;关着什么都不发。 */
+    private fun consentNow(): TriageConsent? = if (_enabled.value) triageHooks.target()?.let(TriageConsent::of) else null
     /** 主动能力每天的 Token 上限:Mika 内部定,不给用户调。 */
     val triageLimit: StateFlow<Long> = MutableStateFlow(flags.proactiveDailyTokenBudget()).asStateFlow()
     /** 判定和归纳共用:主动能力的后台请求一次只发一个。 */
@@ -110,7 +110,7 @@ class ProactiveRuntime(
     private val triage = TriageRunner(
         inbox, triageHooks,
         on = { _enabled.value },
-        consent = { _consent.value },
+        consent = ::consentNow,
         budgetLimit = flags::proactiveDailyTokenBudget,
         language = ::triageLanguage,
         log = { Log.i(TAG, it) },
@@ -124,7 +124,7 @@ class ProactiveRuntime(
     private val learn = LearnRunner(
         triageHooks,
         on = { _enabled.value },
-        consent = { _consent.value },
+        consent = ::consentNow,
         budgetLimit = flags::proactiveDailyTokenBudget,
         language = ::triageLanguage,
         eligible = { pkg -> BlockedApps.learnEligible(pkg, allowed.current(), access().blocked) },
@@ -142,17 +142,7 @@ class ProactiveRuntime(
         log = { Log.i(TAG, it) },
     )
     val learnState = learn.state
-    val learnTopics = learn.topics
-    val learnTopicsBlocked = learn.topicsBlocked
-    val learnDigestRemoved = learn.digestRemoved
-    val learnDigestRemovedDays = learn.digestRemovedDays
     val learnContactsView = learn.contactsView
-    /** 当日消息归纳攒下的句子(分段归纳)。 */
-    val learnDigestNotes = learn.digestNotes
-    /** 各天的当日归纳,新的在前。 */
-    val learnDigestDays = learn.digestDays
-    val learnDigestWeeks = learn.digestWeeks
-    val learnDigestMonths = learn.digestMonths
 
     @Volatile private var service: NoticeListenerService? = null
 
@@ -204,13 +194,12 @@ class ProactiveRuntime(
     }
 
     /**
-     * 设置页的总开关:唯一改开关的入口。打开时 [target] 是确认框里给用户看过的那一家那个模型,同意就对着它记
-     * (没配模型时为 null:先开着收,不发任何东西,配好模型后在页面上确认)。关掉时同意一并清掉:再打开要重新确认。
-     * 关掉不删已经归纳出的东西(话题、联系人、各级归纳):那些由用户自己清;通知原文和内存里没处理完的清掉。
+     * 设置页的总开关:唯一改开关的入口。打开就用模型页里选好的模型(没配模型时先开着收,不发任何东西)。
+     * 关掉时读过的都不留:通知原文、内存里没处理完的,和归纳出的话题、联系人、各级归纳一起删。
      */
-    fun setEnabled(on: Boolean, target: TriageTarget? = null) {
+    fun setEnabled(on: Boolean) {
         flags.setProactive(on)
-        setConsent(TriageConsent.afterSwitch(on, target, _consent.value))
+        prefs.clearOldConsent()
         if (on) preselectApps()
         _enabled.value = on
         scope.launch {
@@ -227,6 +216,7 @@ class ProactiveRuntime(
                 inbox.clear()
                 triage.clear()
                 learn.clear()
+                learn.clearAll()
                 dedup.clear()
                 live.clear()
                 prefs.clearDedup()
@@ -274,20 +264,6 @@ class ProactiveRuntime(
 
     /** 判定实际会用的服务商和模型;没配模型为 null。只在主动能力开着时由本页取。 */
     fun triageTarget(): TriageTarget? = triageHooks.target()
-
-    /**
-     * 用户在确认框里同意了把通知发给 [target](总开关开着、但还没同意过,或服务商、模型变了之后):对着它记,
-     * 判定和归纳接着跑。
-     */
-    fun confirmModel(target: TriageTarget) {
-        setConsent(TriageConsent.of(target))
-        scope.launch { triage.poke(); learn.poke() }
-    }
-
-    private fun setConsent(consent: TriageConsent?) {
-        prefs.consent = consent
-        _consent.value = consent
-    }
 
     /**
      * 用户在页面上勾选、取消勾选一个 App:选了的读它的通知,也从它归纳。取消时它已收的事件、存着的原文、
@@ -340,15 +316,6 @@ class ProactiveRuntime(
                 }
         }
     }
-
-    /** 归纳页上的操作(读话题池、删话题之类)丢到串行协程上做。 */
-    internal fun onLearn(block: LearnRunner.() -> Unit) {
-        scope.launch { learn.block() }
-    }
-
-    /** 页面用:一句分段归纳是照着哪些通知写的。等太久(串行协程正忙着读写文件)算读不出来。 */
-    internal suspend fun learnRaw(note: com.wangzan101.mika.core.proactive.DigestNote): RawNotices =
-        kotlinx.coroutines.withTimeoutOrNull(NOTICES_WAIT_MS) { scope.async { learn.rawFor(note) }.await() } ?: RawNotices.Unavailable
 
     fun retryTriage() {
         scope.launch { triage.retryFailed() }

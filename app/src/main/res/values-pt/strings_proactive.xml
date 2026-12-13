@@ -12,8 +12,6 @@
     <string name="proactive_inbox_empty">Nada ainda</string>
     <string name="proactive_history_more">+%1$d anteriores</string>
     <string name="proactive_triage_no_model">Nenhum modelo configurado. Escolha um primeiro em Configurações › Modelo.</string>
-    <string name="proactive_triage_consent_title">Enviar notificações a um modelo?</string>
-    <string name="proactive_triage_reconfirm_action">Confirmar</string>
     <string name="proactive_triage_counts">Pendentes %1$d · avaliadas %2$d · com falha %3$d · em pausa %4$d</string>
     <string name="proactive_triage_sending">enviando um lote</string>
     <string name="proactive_triage_state_tokens">A parte de tokens da triagem de hoje acabou. A triagem volta amanhã.</string>
@@ -39,16 +37,11 @@
     <string name="notice_talk_intro">Separei %1$d notificações que talvez você queira ver:</string>
     <string name="notice_talk_more">Há mais %1$d que não foram listadas; abra o aviso de novo para vê-las.</string>
     <string name="notice_talk_outro">Diga qual delas você quer que eu resolva. É só responder aqui.</string>
-    <string name="proactive_status_consent">Você ainda não confirmou para qual modelo as notificações vão</string>
     <string name="proactive_status_working">Em funcionamento · %1$d notificações recebidas hoje</string>
     <string name="proactive_apps_unreadable">Não foi possível carregar a lista de apps lidos, então agora nenhum é lido. Escolha os apps de novo; o que já foi reunido não é afetado.</string>
     <string name="proactive_apps_unsaved">Não foi possível salvar essa alteração (o armazenamento pode estar cheio). Escolha de novo. Se você escolheu «Não ler», o app já deixou de ser lido.</string>
-    <string name="proactive_known_sub">%1$d temas · %2$d pessoas e grupos</string>
-    <string name="proactive_consent_body">O texto das notificações dos apps que você escolheu (título, texto e mensagens recentes) será enviado a %1$s, modelo %2$s, para decidir quais merecem um aviso e para reunir temas curtos e os nomes e a relação presumida das pessoas e grupos com quem você conversa. O que for reunido fica guardado neste telefone, criptografado.\n\nDesativar a chave principal interrompe o envio.</string>
     <string name="proactive_apps_auto_note">Ao ativar, os apps que costumam receber mensagens já foram escolhidos. Você pode mudar.</string>
-    <string name="proactive_footer">O texto das notificações é enviado ao modelo que você confirmou; o texto original fica guardado criptografado no telefone por até 2 dias.</string>
-    <string name="proactive_details">Mais detalhes</string>
-    <string name="proactive_details_body">O que vai para o modelo: o título, o texto e as mensagens recentes das notificações dos apps que você escolheu, um app por vez, para o modelo que você confirmou; além do nome do pacote do app, se é conversa em grupo ou privada, se você abriu ou dispensou cada notificação e os nomes de até 30 temas já existentes. Os resumos diários, semanais e mensais são feitos só com frases já escritas, não com o texto das notificações. O diário recebe também os nomes das conversas.\n\nO que fica guardado neste telefone, criptografado: temas curtos, e os nomes e a relação presumida das pessoas e grupos com quem você conversa. Os resultados da classificação ficam só na memória. Quando você abre um lembrete, essas notificações são escritas em uma conversa e guardadas como as outras; se você continuar ali, esse texto vai para o modelo que faz o trabalho. Desativar a chave, ou apagar ou limpar o que está em “O que o Mika reuniu”, não apaga essa conversa. Para que as tarefas possam perguntar sobre notificações, também ficam guardados: o texto das notificações (até 2 dias), as notas feitas a partir dele (8 dias), o resumo de cada dia (35 dias), os resumos semanais (26 semanas) e os mensais (2 anos).\n\nAo desativar a chave, nada mais é lido nem enviado, e as notificações não processadas e o texto guardado são apagados. Temas, contatos e resumos já reunidos ficam; apague-os em “O que o Mika reuniu”. O acesso às notificações continua concedido até você revogá-lo nas configurações do sistema.</string>
+    <string name="proactive_footer">O texto das notificações é enviado ao modelo que você escolheu; o texto original fica guardado criptografado no telefone por até 2 dias.</string>
     <string name="proactive_apps_title">Quais apps ler</string>
     <string name="proactive_apps_search">Buscar apps</string>
     <string name="proactive_apps_reading">Lendo · %1$d</string>

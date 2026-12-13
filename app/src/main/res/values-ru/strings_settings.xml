@@ -13,22 +13,8 @@
     <string name="settings_phone_ops">Управление телефоном</string>
     <string name="settings_during_work">Выполнение задач</string>
     <string name="settings_saved_data">Сохранённые данные</string>
-    <string name="settings_web_logins">Входы на сайты</string>
-    <plurals name="settings_count_sites">
-        <item quantity="one">%1$d сайт</item>
-        <item quantity="few">%1$d сайта</item>
-        <item quantity="many">%1$d сайтов</item>
-        <item quantity="other">%1$d сайта</item>
-    </plurals>
     <string name="settings_advanced">Дополнительно</string>
     <string name="settings_sandbox">Файлы и среда вычислений</string>
-    <string name="settings_routes">Сохранённые маршруты</string>
-    <plurals name="settings_count_routes">
-        <item quantity="one">%1$d маршрут</item>
-        <item quantity="few">%1$d маршрута</item>
-        <item quantity="many">%1$d маршрутов</item>
-        <item quantity="other">%1$d маршрута</item>
-    </plurals>
     <string name="settings_developer">Для разработчиков</string>
     <string name="settings_about">О Mika</string>
     <string name="pill_unsupported">Не поддерживается</string>
@@ -88,22 +74,7 @@
     <string name="capsule_card_size_normal">Обычный</string>
     <string name="capsule_card_size_large">Большой</string>
     <string name="capsule_card_size_xlarge">Очень большой</string>
-    <string name="routes_saved">Сохранённые маршруты</string>
     <string name="loading">Загрузка</string>
-    <plurals name="routes_count">
-        <item quantity="one">%1$d маршрут · повторяет то, что получалось раньше, быстрее</item>
-        <item quantity="few">%1$d маршрута · повторяют то, что получалось раньше, быстрее</item>
-        <item quantity="many">%1$d маршрутов · повторяют то, что получалось раньше, быстрее</item>
-        <item quantity="other">%1$d маршрута · повторяют то, что получалось раньше, быстрее</item>
-    </plurals>
-    <string name="routes_clear_all">Очистить всё</string>
-    <string name="routes_clear_title">Очистить все сохранённые маршруты?</string>
-    <string name="routes_clear_body">После очистки Mika в следующий раз снова будет разбираться шаг за шагом. Остальные настройки не затрагиваются.</string>
-    <string name="routes_disabled_note">Приостановлен после нескольких неудач. Не будет выполняться сам, пока вы не включите его снова.</string>
-    <string name="route_disabled">Этот маршрут несколько раз не совпал, поэтому он приостановлен: %1$s</string>
-    <string name="routes_enable">Включить снова</string>
-    <string name="routes_delete_title">Удалить этот маршрут?</string>
-    <string name="routes_delete_body">«%1$s» будет удалён. Остальные маршруты останутся; в следующий раз Mika снова разберётся шаг за шагом.</string>
     <string name="clear">Очистить</string>
     <string name="net_proxy">Сетевой прокси</string>
     <string name="net_proxy_hint">Используется для обращений Mika к моделям (чат, списки моделей, вход через аккаунт), загрузки обновлений в приложении, встроенного браузера и команд в разделе «Файлы и среда вычислений», пока там включён доступ к сети. Адреса этого телефона и локальной сети (localhost, 192.168.x.x, 10.x.x.x, имена на .local) всегда подключаются напрямую, так что локальные модели продолжают работать. Может содержать user:password@ — хранится на этом телефоне в зашифрованном виде. Оставьте пустым для прямого подключения.</string>
@@ -333,12 +304,6 @@
         <item quantity="few">%1$d навыка</item>
         <item quantity="many">%1$d навыков</item>
         <item quantity="other">%1$d навыка</item>
-    </plurals>
-    <plurals name="settings_skills_pending">
-        <item quantity="one">%1$d ждёт проверки</item>
-        <item quantity="few">%1$d ждут проверки</item>
-        <item quantity="many">%1$d ждут проверки</item>
-        <item quantity="other">%1$d ждут проверки</item>
     </plurals>
     <string name="appearance_images_group">Изображения</string>
     <string name="mcp_servers_added">Добавлено · %1$d</string>

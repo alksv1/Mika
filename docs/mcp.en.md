@@ -78,14 +78,18 @@ adb shell am start-foreground-service -n com.wangzan101.mika/.mcp.McpService -a 
 
 ### Turning it on
 
-1. In Mika, open Settings › Connect a computer and turn on "Connect through Wi-Fi" under "Allow computers"; or tap "Set up manually", pick "MCP client" and "Same Wi-Fi", then tap "Enable network access". Network access is off by default; viewing the steps does not enable it.
+1. In Mika, open Settings › Connect a computer and turn on "Connect through Wi-Fi" under "Allow computers". Network access is off by default.
 2. While it is on, a "Computer access is on" notification stays in the shade to show Mika is listening in the background; its "Turn off" button switches it off right there.
-3. In "Set up manually" (with "MCP client" and "Same Wi-Fi"), select an address reachable from the computer, then tap "Copy config" and add it to your MCP client. The copied config contains the address and token. "Preview" is collapsed by default and only displays a token placeholder when expanded.
+3. Once it is on, the phone's addresses (such as `http://192.168.1.5:8765`) are listed under "Connect through Wi-Fi"; tap the one the computer can reach to copy it, then copy the token from More › Access token. In your MCP client, add the address with `/mcp` appended and the header `Authorization: Bearer <token>`, for example
+
+   ```json
+   {"mcpServers": {"mika": {"url": "http://192.168.1.5:8765/mcp", "headers": {"Authorization": "Bearer <token>"}}}}
+   ```
 4. Connect or refresh tools in the client, then check that the top of the Connect a computer page shows "Computer connected" and the request time.
 
-"Copy for your computer's AI" at the top copies instructions; the AI on the computer follows them, picks the Skill, CLI or MCP itself and connects. The access switches (USB, Wi-Fi), history viewing and remote wake/unlock sit under "Allow computers"; token copying and replacement, the listening port, the connection notification and the remote gateway are under "More". "Set up manually" first asks whether you use "Terminal commands or a Skill" or an "MCP client", then whether you connect by USB cable, the same Wi-Fi or an internet gateway; the terminal route has two steps: install and connect; connect verifies the connection. Network mode uses the HTTP origin and a token file, without MCP configuration.
+"Copy for your computer's AI" at the top copies instructions; the AI on the computer follows them, picks the Skill, CLI or MCP itself and connects. The access switches (USB, Wi-Fi), history viewing and remote wake/unlock sit under "Allow computers"; token copying and replacement and the remote gateway are under "More". "Set up manually" opens the "Using Mika from a computer" guide; with the CLI, network mode uses the HTTP origin and a token file (`mika connect --url http://ADDRESS:8765 --token-file …`), without MCP configuration. To hide the persistent notification, long-press it and turn that kind of notification off in the system; computer access keeps working.
 
-The token is stored encrypted on the phone, the same way as provider API keys. Turning the switch off closes the port (if USB mode is still on, only the listener on the phone itself stays). If the default port 8765 is taken by another service on the phone, change it under More › Listening port (1024–65535); it applies immediately, and `connect` and `adb forward` on the computer follow the port shown on the phone.
+The token is stored encrypted on the phone, the same way as provider API keys. Turning the switch off closes the port (if USB mode is still on, only the listener on the phone itself stays). If the default port 8765 is taken by another service on the phone, the top of the page says it could not start; tap "Change port" to pick another (1024–65535); it applies immediately, and `connect` and `adb forward` on the computer follow the port shown on the phone.
 
 ### Connecting from a computer
 
