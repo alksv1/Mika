@@ -4,23 +4,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DeviceFilePolicyTest {
-    @Test fun directOnlyDoesNotAllowNestedOrPrefixCollisions() {
-        val policy = DeviceFilePolicy(listOf(DeviceFilePolicy.Root("/storage/emulated/0/Download", false)))
-        assertTrue(policy.allowsDirectory("/storage/emulated/0/Download"))
-        assertTrue(policy.allowsFile("/storage/emulated/0/Download/a.txt"))
-        assertFalse(policy.allowsDirectory("/storage/emulated/0/Download/sub"))
-        assertFalse(policy.allowsFile("/storage/emulated/0/Download/sub/a.txt"))
-        assertFalse(policy.allowsFile("/storage/emulated/0/Downloads/a.txt"))
-        assertFalse(policy.allowsDescendants("/storage/emulated/0/Download"))
-    }
-
-    @Test fun recursiveAccessIsBoundedToApprovedRoot() {
-        val policy = DeviceFilePolicy(listOf(DeviceFilePolicy.Root("/storage/emulated/0/Download", true)))
-        assertTrue(policy.allowsDirectory("/storage/emulated/0/Download/sub"))
-        assertTrue(policy.allowsFile("/storage/emulated/0/Download/sub/a.txt"))
-        assertTrue(policy.allowsDescendants("/storage/emulated/0/Download/sub"))
-        assertFalse(policy.allowsDirectory("/storage/emulated/0"))
-        assertFalse(policy.allowsFile("/storage/emulated/10/Download/a.txt"))
-        assertFalse(DeviceFilePolicy.EMPTY.allowsDirectory("/storage/emulated/0/Download"))
+    @Test fun onlyRegularFilesDirectlyInThisUsersDownloadCanBeListedSearchedOrOpened() {
+        val policy = DeviceFilePolicy(10, true)
+        assertEquals("/storage/emulated/10/Download", policy.root)
+        assertTrue(policy.allows("report.pdf", true))
+        assertFalse(policy.allows("WeChat", false))
+        for (name in listOf("QQ/report.pdf", "../report.pdf", "..", "/sdcard/Download/report.pdf"))
+            assertFalse(policy.allows(name, true))
+        assertFalse(DeviceFilePolicy(10, false).allows("report.pdf", true))
     }
 }

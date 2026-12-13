@@ -404,6 +404,13 @@ fun SettingsScreen(
         SettingsPage.PhoneOps -> {
             // 打开这一页时把「用电脑启动」的脚本备好(助手不在时带新口令),和设置向导一样
             LaunchedEffect(Unit) { shellManager.usbScript.refresh() }
+            var folderNames by remember { mutableStateOf<List<String>>(emptyList()) }
+            LaunchedEffect(Unit) {
+                folderNames = withContext(Dispatchers.IO) {
+                    com.wangzan101.mika.cap.sandbox.GrantedFolderFiles(context).grants().map { it.name } +
+                        if (deviceDirectories.download().enabled) listOf("Download") else emptyList()
+                }
+            }
             val usbCommand = remember { shellManager.usbScript.command() }
             PhoneOpsScreen(
                 status, androidRelease, onProblem, onBack = back,
@@ -425,7 +432,7 @@ fun SettingsScreen(
                 onOpenRoot = { setJump(SettingsJump(SettingsPage.PhoneOps, SettingsPage.Root)); page = SettingsPage.Root },
                 splashSkip = splashSkip,
                 onSplashSkip = { flags.setSplashSkip(it); splashSkip = it },
-                folders = remember { deviceDirectories.directories().map { it.name } },
+                folders = folderNames,
                 onOpenFolders = { page = SettingsPage.DeviceDirectories },
                 scrollState = pageScrolls.of(SettingsPage.PhoneOps),
             )

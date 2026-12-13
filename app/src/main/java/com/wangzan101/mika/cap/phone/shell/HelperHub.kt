@@ -65,50 +65,35 @@ class HelperHub internal constructor(
     private val deviceFilesSession = java.util.UUID.randomUUID().toString()
     private val detachScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
-    /** Synchronize on every call, including after helper reconnection; never fall back to an old policy. */
-    fun syncDeviceFiles(): Boolean = synchronized(deviceFilesLock) {
-        val sh = shell.value ?: run { directoryStore.clearSync(); return@synchronized false }
-        val snapshot = try { directoryStore.authorizationSnapshot() } catch (_: Exception) {
-            directoryStore.clearSync(); return@synchronized false
-        }
-        syncDeviceFilesLocked(sh, snapshot)
+    /** Revoke a previously installed policy even if the user never opens Download again. */
+    fun syncDownload() = synchronized(deviceFilesLock) {
+        val policy = directoryStore.download()
+        runCatching { shell.value?.setDeviceFilePolicy(2, deviceFilesSession, policy.revision, policy.enabled) }
+        Unit
     }
 
-    private fun syncDeviceFilesLocked(sh: IMikaShell, snapshot: com.wangzan101.mika.settings.DeviceDirectoryAuthorizationSnapshot): Boolean {
-        return try {
-            val result = sh.setDeviceFilePolicy(1, deviceFilesSession, snapshot.revision, snapshot.directories.map { it.path }.toTypedArray(),
-                snapshot.directories.map { it.includeSubdirectories }.toBooleanArray())
-            val ok = result?.getString("status") == "ok" && result.getInt("protocol") == 1 &&
-                result.getString("session") == deviceFilesSession && result.getLong("revision", -1) == snapshot.revision &&
-                shell.value === sh && directoryStore.acknowledgeSynced(snapshot.revision)
-            if (!ok) directoryStore.clearSync()
-            ok
-        } catch (_: Exception) { directoryStore.clearSync(); false }
-    }
-
+    /** Reinstall the current policy before each operation, including after a reconnect. */
     private inline fun deviceFileCall(block: (IMikaShell) -> Bundle): Bundle = synchronized(deviceFilesLock) {
-        val sh = shell.value ?: return@synchronized Bundle().apply { putString("status", "policy_unsynced") }
-        val snapshot = try { directoryStore.authorizationSnapshot() } catch (_: Exception) {
-            directoryStore.clearSync(); return@synchronized Bundle().apply { putString("status", "policy_unsynced") }
-        }
-        if (!syncDeviceFilesLocked(sh, snapshot)) return@synchronized Bundle().apply { putString("status", "policy_unsynced") }
+        val sh = shell.value ?: throw IOException("Phone helper unavailable")
+        val policy = directoryStore.download()
+        val ack = sh.setDeviceFilePolicy(2, deviceFilesSession, policy.revision, policy.enabled)
+        if (ack?.getString("status") != "ok" || ack.getInt("protocol") != 2 || ack.getString("session") != deviceFilesSession ||
+            ack.getLong("revision", -1) != policy.revision || !policy.enabled || policy != directoryStore.download())
+            return@synchronized Bundle().apply { putString("status", "policy_unsynced") }
         val response = block(sh)
-        val revision = try { directoryStore.authorizationSnapshot().revision } catch (_: Exception) { null }
-        if (shell.value !== sh || revision != snapshot.revision) {
+        if (shell.value !== sh || directoryStore.download() != policy) {
             response.getParcelable<ParcelFileDescriptor>("fd")?.close()
-            directoryStore.clearSync()
             Bundle().apply { putString("status", "policy_changed") }
         } else response
     }
 
-    /** 以助手的 shell 权限列目录;字段及错误见 IMikaShell.listFiles。 */
-    fun listFiles(path: String, afterName: String?, limit: Int): Bundle = deviceFileCall { it.listFiles(path, afterName, limit) }
+    fun listFiles(afterName: String?, limit: Int): Bundle = deviceFileCall { it.listFiles(afterName, limit) }
 
-    fun searchFiles(path: String, name: String?, extension: String?, after: Long, before: Long, depth: Int, entries: Int, timeout: Int): Bundle =
-        deviceFileCall { it.searchFiles(path, name, extension, after, before, depth, entries, timeout) }
+    fun searchFiles(name: String?, extension: String?, after: Long, before: Long, results: Int, entries: Int, timeout: Int): Bundle =
+        deviceFileCall { it.searchFiles(name, extension, after, before, results, entries, timeout) }
 
     /** 成功时调用方须关闭返回的 fd。 */
-    fun openFile(path: String): Bundle = deviceFileCall { it.openFile(path) }
+    fun openFile(name: String): Bundle = deviceFileCall { it.openFile(name) }
 
     /** 交给助手的本进程令牌:Mika 进程一死,助手就从它的死亡通知得知,撤掉 Mika 留下的改动。 */
     private val token = Binder()
@@ -132,7 +117,6 @@ class HelperHub internal constructor(
         handoffDiagnostics.clear()
         synchronized(deviceFilesLock) {
             _shell.value = null
-            directoryStore.clearSync()
         }
     }
 
@@ -164,14 +148,13 @@ class HelperHub internal constructor(
         }
         val next = gate.accept(nonce) ?: return reject(callingUid, HelperHandoff.Reject.BadNonce)
         try {
-            binder.linkToDeath({ synchronized(deviceFilesLock) { if (_shell.compareAndSet(shell, null)) directoryStore.clearSync() } }, 0)
+            binder.linkToDeath({ synchronized(deviceFilesLock) { _shell.compareAndSet(shell, null) } }, 0)
         } catch (e: Exception) {
             return reject(callingUid, HelperHandoff.Reject.NoBinder)
         }
         // 换了新的助手:旧的随后会被新的结束,它的死亡通知因为不是当前这个而被忽略
         handoffDiagnostics.clear()
         synchronized(deviceFilesLock) {
-            directoryStore.clearSync()
             _shell.value = shell
         }
         if (extras?.containsKey(HelperHandoff.KEY_RESTORED_AT) == true) {
@@ -208,7 +191,7 @@ class HelperHub internal constructor(
             binder.linkToDeath(
                 {
                     synchronized(deviceFilesLock) {
-                        if (_shell.compareAndSet(shell, null)) directoryStore.clearSync()
+                        _shell.compareAndSet(shell, null)
                     }
                 },
                 0,
@@ -218,7 +201,6 @@ class HelperHub internal constructor(
         }
         handoffDiagnostics.clear()
         synchronized(deviceFilesLock) {
-            directoryStore.clearSync()
             _shell.value = shell
         }
         Log.i(TAG, "shizuku helper pid ${ids[1]} uid ${ids[0]} attached")
@@ -231,7 +213,6 @@ class HelperHub internal constructor(
             val current = _shell.value
             if (shell == null || current === shell) {
                 _shell.value = null
-                directoryStore.clearSync()
                 current
             } else {
                 null

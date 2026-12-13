@@ -10,5 +10,5 @@
     <string name="device_browser_show_files">Просмотр файлов</string>
     <string name="device_browser_history_hint">Копии из истории могли быть удалены. Проверьте библиотеку файлов.</string>
     <string name="device_browser_search">Поиск файлов</string>
-    <string name="device_browser_truncated">Поиск достиг ограничения глубины, времени или числа файлов; результаты могут быть неполными.</string>
+    <string name="device_browser_truncated">Результаты могут быть неполными. Для поиска облачных файлов откройте нужную папку.</string>
 </resources>

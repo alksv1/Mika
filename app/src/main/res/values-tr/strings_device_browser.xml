@@ -11,5 +11,5 @@
     <string name="device_browser_show_files">Dosyalara göz at</string>
     <string name="device_browser_history_hint">İçe aktarma geçmişi; kopyalar kaldırılmış olabilir. Dosyaları görüntülemek için dosya kitaplığını açın.</string>
     <string name="device_browser_search">Dosyalarda ara</string>
-    <string name="device_browser_truncated">Arama derinlik, süre veya dosya sınırında durdu; sonuçlar eksik olabilir.</string>
+    <string name="device_browser_truncated">Sonuçlar eksik olabilir. Bulut dosyaları için ilgili klasörde arama yapın.</string>
 </resources>

@@ -15,7 +15,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.wangzan101.mika.ChineseUi
 import com.wangzan101.mika.core.workspace.DeviceFileEntry
 import com.wangzan101.mika.core.workspace.DeviceFileImport
-import com.wangzan101.mika.core.cap.devicefiles.DeviceFilePage
+import com.wangzan101.mika.core.workspace.DeviceFilePage
 import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
 import com.wangzan101.mika.core.workspace.DeviceFileSearchResult
 import com.wangzan101.mika.core.cap.devicefiles.DeviceFilesPort
@@ -34,21 +34,21 @@ class DeviceFileBrowserUiTest {
 
     private class FakeDeviceFiles : DeviceFilesPort {
         override suspend fun list(path: String?, cursor: String?, limit: Int): DeviceFilePage = when (path) {
-            null -> DeviceFilePage(listOf(DeviceFileEntry("Download", "/sdcard/Download", isDirectory = true)))
-            "/sdcard/Download" -> DeviceFilePage(
+            null -> DeviceFilePage(listOf(DeviceFileEntry("Download", "/folders/docs", isDirectory = true, description = "下载目录")))
+            "/folders/docs" -> DeviceFilePage(
                 listOf(
-                    DeviceFileEntry("Work", "/sdcard/Download/Work", isDirectory = true),
-                    DeviceFileEntry("notes.txt", "/sdcard/Download/notes.txt", isDirectory = false, size = 128),
+                    DeviceFileEntry("Work", "/folders/docs/Work", isDirectory = true),
+                    DeviceFileEntry("notes.txt", "/folders/docs/notes.txt", isDirectory = false, size = 128),
                 ),
             )
-            "/sdcard/Download/Work" -> DeviceFilePage(
+            "/folders/docs/Work" -> DeviceFilePage(
                 listOf(
-                    DeviceFileEntry("VeryDeepFolderName", "/sdcard/Download/Work/VeryDeepFolderName", isDirectory = true),
+                    DeviceFileEntry("VeryDeepFolderName", "/folders/docs/Work/VeryDeepFolderName", isDirectory = true),
                 ),
             )
-            "/sdcard/Download/Work/VeryDeepFolderName" -> DeviceFilePage(
+            "/folders/docs/Work/VeryDeepFolderName" -> DeviceFilePage(
                 listOf(
-                    DeviceFileEntry("report.pdf", "/sdcard/Download/Work/VeryDeepFolderName/report.pdf", isDirectory = false, size = 2048),
+                    DeviceFileEntry("report.pdf", "/folders/docs/Work/VeryDeepFolderName/report.pdf", isDirectory = false, size = 2048),
                 ),
             )
             else -> DeviceFilePage(emptyList())
@@ -58,8 +58,8 @@ class DeviceFileBrowserUiTest {
 
         override suspend fun search(query: DeviceFileSearchQuery): DeviceFileSearchResult = DeviceFileSearchResult(
             entries = listOf(
-                DeviceFileEntry("VeryDeepFolderName", "/sdcard/Download/Work/VeryDeepFolderName", isDirectory = true),
-                DeviceFileEntry("report.pdf", "/sdcard/Download/Work/VeryDeepFolderName/report.pdf", isDirectory = false, size = 2048),
+                DeviceFileEntry("VeryDeepFolderName", "/folders/docs/Work/VeryDeepFolderName", isDirectory = true),
+                DeviceFileEntry("report.pdf", "/folders/docs/Work/VeryDeepFolderName/report.pdf", isDirectory = false, size = 2048),
             ),
             visited = 4,
             truncated = true,
@@ -74,7 +74,7 @@ class DeviceFileBrowserUiTest {
             DeviceImportRecord(
                 id = "r1",
                 conversationId = "c1",
-                sourcePath = "/sdcard/Download/old.png",
+                sourcePath = "/folders/docs/old.png",
                 workspacePath = "/workspace/inbox/old.png",
                 size = 512,
                 importedAt = 1_700_000_000_000L,
@@ -86,7 +86,6 @@ class DeviceFileBrowserUiTest {
             MikaTheme {
                 DeviceFileBrowserDialog(
                     files = FakeDeviceFiles(),
-                    loadRootDescriptions = { mapOf("/sdcard/Download" to "下载目录") },
                     records = records,
                     onAddSelected = { added += it },
                     onClose = { closed = true },
@@ -139,7 +138,7 @@ class DeviceFileBrowserUiTest {
         // Confirm selection
         compose.onNodeWithTag("device-browser-add").performClick()
         assertEquals(
-            listOf(listOf("/sdcard/Download/notes.txt", "/sdcard/Download/Work/VeryDeepFolderName/report.pdf")),
+            listOf(listOf("/folders/docs/notes.txt", "/folders/docs/Work/VeryDeepFolderName/report.pdf")),
             added,
         )
 

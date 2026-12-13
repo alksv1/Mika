@@ -9,40 +9,85 @@ import com.wangzan101.mika.cap.sandbox.GrantedFolderFiles
 import com.wangzan101.mika.core.cap.sandbox.FolderFiles
 import com.wangzan101.mika.cap.sandbox.SandboxDirs
 import com.wangzan101.mika.cap.sandbox.WorkspaceKey
-import com.wangzan101.mika.settings.DeviceDirectory
 import com.wangzan101.mika.settings.DeviceDirectoryStore
-import com.wangzan101.mika.core.cap.devicefiles.DeviceDirectoryHint
 import com.wangzan101.mika.core.workspace.DeviceFileEntry
 import com.wangzan101.mika.core.workspace.DeviceFileImport
-import com.wangzan101.mika.core.cap.devicefiles.DeviceFilePage
+import com.wangzan101.mika.core.workspace.DeviceFilePage
 import com.wangzan101.mika.core.cap.devicefiles.DeviceFilesPort
 import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
 import com.wangzan101.mika.core.workspace.DeviceFileSearchResult
 import com.wangzan101.mika.core.workspace.SandboxError
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** A system folder grant: its shared-storage location and its `/folders/…` identifier. */
-internal data class FolderRoot(val location: String, val folderPath: String)
-
-/** The `/folders/…` path of [path] inside the innermost grant that contains it; null when no grant does. */
-internal fun folderPathFor(path: String, roots: List<FolderRoot>, canonical: (String) -> String): String? {
-    val target = canonical(path)
-    return roots.sortedByDescending { it.location.length }.firstNotNullOfOrNull { root ->
-        val location = canonical(root.location)
-        when {
-            target == location -> root.folderPath
-            target.startsWith("$location/") -> root.folderPath + target.removePrefix(location)
+/** A search shares one deadline and two counters. Only explicit selections may contact remote providers. */
+internal suspend fun searchDirectories(
+    query: DeviceFileSearchQuery, roots: Map<String, Boolean>, now: () -> Long,
+    search: suspend (DeviceFileSearchQuery) -> DeviceFileSearchResult,
+): DeviceFileSearchResult {
+    val deadline = now() + query.timeoutMs
+    val requested = listOfNotNull(query.path) + query.paths
+    val entries = linkedMapOf<String, DeviceFileEntry>()
+    val searched = mutableListOf<String>()
+    val skipped = mutableMapOf<String, String>()
+    val failed = mutableMapOf<String, String>()
+    var visited = 0
+    var reason: String? = null
+    for (path in requested.distinct().ifEmpty { roots.keys.toList() }) {
+        if (requested.isEmpty() && roots[path] == false) {
+            skipped[path] = "explicit_selection_required"
+            continue
+        }
+        val root = try { "/folders/${FolderFiles.parts(path).first()}" } catch (_: SandboxError) { null }
+        if (root == null || root !in roots) {
+            failed[path] = "folder_access_denied"
+            continue
+        }
+        val time = deadline - now()
+        val exhausted = when {
+            time <= 0 -> "timeout"
+            visited >= query.maxEntries -> "max_entries"
+            entries.size >= query.maxResults -> "max_results"
             else -> null
         }
+        if (exhausted != null) {
+            skipped[path] = exhausted
+            reason = exhausted
+            continue
+        }
+        val result = try {
+            search(query.copy(path = path, paths = emptyList(), timeoutMs = time.toInt(),
+                maxEntries = query.maxEntries - visited, maxResults = query.maxResults - entries.size))
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            failed[path] = (e as? SandboxError)?.code ?: "folder_io"
+            continue
+        }
+        visited += result.visited
+        if (result.failed.isNotEmpty()) {
+            failed.putAll(result.failed)
+            continue
+        }
+        searched += path
+        for (item in result.entries) entries.putIfAbsent(item.identity, item)
+        if (result.truncated) reason = result.reason ?: "incomplete"
     }
+    return DeviceFileSearchResult(entries.values.toList(), visited, reason != null, reason, searched, skipped, failed)
 }
 
-/**
- * Read device files and copy them into the conversation workspace. Folders the user picked in the system
- * picker are read through their SAF grant on any Android phone; the shell helper is used when it is connected.
- */
+/** Page roots by identifier so grants with identical display names stay distinct. */
+internal fun rootPage(grants: List<DeviceFileEntry>, downloadAvailable: Boolean, cursor: String?, limit: Int,
+    description: (String) -> String,
+): DeviceFilePage {
+    val roots = if (downloadAvailable) grants + DeviceFileEntry("Download", FolderFiles.DOWNLOAD, true,
+        displayLocation = "Download") else grants
+    val remaining = roots.filter { cursor == null || it.path > cursor }.sortedBy { it.path }
+    val page = remaining.take(limit).map { it.copy(description = description(it.path)) }
+    return DeviceFilePage(page, if (remaining.size > limit) page.last().path else null)
+}
+
 internal class AndroidDeviceFiles(
     private val hub: HelperHub,
     private val directoryStore: DeviceDirectoryStore,
@@ -56,98 +101,70 @@ internal class AndroidDeviceFiles(
         folders: GrantedFolderFiles? = null,
     ) : this(hub, directoryStore, DeviceWorkspaceImports(dirs, sandbox::freeBytes, imports, resolveWorkspace, conversationIdFor, limits), folders)
 
-    private fun grants() = folders?.grants().orEmpty().filter { it.available }
+    private val downloadAvailable get() = directoryStore.download().enabled && hub.shell.value != null
+    override val available get() = folders != null || downloadAvailable
 
-    /** The SAF path to read [path] through, or null to use the phone helper. */
-    private fun viaFolders(path: String): String? = when {
-        FolderFiles.owns(path) -> path
-        folders == null || hub.shell.value != null -> null
-        else -> folderPathFor(path, grants().mapNotNull { g -> g.displayLocation?.let { FolderRoot(it, g.path) } }, directoryStore::canonical)
+    private fun requireDownload() {
+        if (!downloadAvailable)
+            throw failure("device_access_denied", "Download is unavailable. Check the folder setting and helper connection.")
     }
 
-    private fun hint(directory: DeviceDirectory): DeviceDirectoryHint {
-        val status = if (viaFolders(directory.path) != null) "ok"
-        else try { hub.listFiles(directory.path, null, 1).getString("status") ?: "helper_error" }
-        catch (_: Exception) { "helper_unavailable" }
-        return DeviceDirectoryHint(directory.path, directory.name, directory.description, directory.source, status)
-    }
+    private fun granted() = folders ?: throw failure("folder_access_denied", "Folder access is unavailable for this task.")
 
-    override suspend fun listDirectoryHints(): List<DeviceDirectoryHint> = withContext(Dispatchers.IO) {
-        directoryStore.directories().map(::hint)
-    }
-
-    override suspend fun updateDirectoryDescription(path: String, description: String): DeviceDirectoryHint = withContext(Dispatchers.IO) {
-        val updated = try { directoryStore.updateDescription(path, description) }
-        catch (_: NoSuchElementException) { throw failure("not_found", "Directory hint not found.") }
-        catch (_: IllegalArgumentException) { throw failure("invalid", "Invalid directory description.") }
-        hint(updated)
+    override suspend fun updateDirectoryDescription(path: String, description: String): String = withContext(Dispatchers.IO) {
+        if (path == FolderFiles.DOWNLOAD) requireDownload() else granted().requireRoot(path)
+        try { directoryStore.updateDescription(path, description) }
+        catch (_: IllegalStateException) { throw failure("save_failed", "Could not save the description.") }
     }
 
     override suspend fun list(path: String?, cursor: String?, limit: Int): DeviceFilePage = withContext(Dispatchers.IO) {
-        if (path == null) {
-            val allowed = directoryStore.authorizationSnapshot().directories.map { it.path }.toSet()
-            val saved = directoryStore.directories().filter { it.path in allowed }
-            val covered = saved.map { directoryStore.canonical(it.path) }.toSet()
-            // Grants outside shared storage (SD cards, cloud providers) have no saved path: list them by identifier.
-            val granted = grants().filter { g -> g.displayLocation?.let(directoryStore::canonical) !in covered }
-            return@withContext DeviceFilePage(saved.map { DeviceFileEntry(it.name, it.path, true) } +
-                granted.map { DeviceFileEntry(it.name, it.path, true) })
-        }
-        viaFolders(path)?.let { folderPath ->
-            val base = path.trimEnd('/')
-            return@withContext DeviceFilePage(folders!!.list(folderPath).entries.map {
-                DeviceFileEntry(it.name, "$base/${it.name}", it.directory, if (it.directory) null else it.size)
-            })
-        }
-        val response = callHelper { hub.listFiles(path, cursor, limit.coerceIn(1, 128)) }
-        requireOk(response)
-        val names = response.getStringArrayList("names") ?: arrayListOf()
-        val types = response.getIntArray("types") ?: intArrayOf()
-        val sizes = response.getLongArray("sizes")?.takeIf { it.size == names.size }
-        val modified = response.getLongArray("modified")?.takeIf { it.size == names.size }
-        if (names.size != types.size) throw failure("helper_error", "Invalid directory response from phone helper.")
-        val entries = names.mapIndexedNotNull { index, name ->
-            when (types[index]) {
-                1, 2 -> DeviceFileEntry(name, path.trimEnd('/') + "/" + name, types[index] == 2,
-                    sizes?.get(index)?.takeIf { it >= 0 && types[index] == 1 },
-                    modified?.get(index)?.takeIf { it >= 0 })
-                else -> null
+        val count = limit.coerceIn(1, 128)
+        if (path == null || path == "/folders") {
+            val roots = folders?.grants().orEmpty().filter { it.available }.map { grant ->
+                DeviceFileEntry(grant.name, grant.path, true, writable = grant.writable,
+                    displayLocation = grant.displayLocation, recursive = true)
             }
+            return@withContext rootPage(roots, downloadAvailable, cursor, count, directoryStore::description)
         }
-        DeviceFilePage(entries, response.getString("next"))
+        if (path != FolderFiles.DOWNLOAD) return@withContext granted().list(path, cursor, count)
+        requireDownload()
+        val reply = callHelper { hub.listFiles(cursor, count) }
+        requireOk(reply)
+        DeviceFilePage(downloadEntries(reply), reply.getString("next"))
+    }
+
+    private fun downloadEntries(reply: Bundle): List<DeviceFileEntry> {
+        val names = reply.getStringArrayList("names") ?: throw failure("helper_error", "Missing file list.")
+        val sizes = reply.getLongArray("sizes")
+        val modified = reply.getLongArray("modified")
+        return names.mapIndexed { i, name ->
+            DeviceFileEntry(name, "${FolderFiles.DOWNLOAD}/$name", false, sizes?.getOrNull(i), modified?.getOrNull(i))
+        }
     }
 
     override suspend fun search(query: DeviceFileSearchQuery): DeviceFileSearchResult = withContext(Dispatchers.IO) {
-        viaFolders(query.path)?.let { folderPath ->
-            val base = query.path.trimEnd('/')
-            val result = folders!!.search(query.copy(path = folderPath))
-            return@withContext result.copy(entries = result.entries.map { it.copy(path = base + it.path.removePrefix(folderPath)) })
+        val roots = folders?.roots().orEmpty().toMutableMap()
+        if (directoryStore.download().enabled) roots[FolderFiles.DOWNLOAD] = true
+        searchDirectories(query, roots, android.os.SystemClock::elapsedRealtime) { scope ->
+            if (scope.path != FolderFiles.DOWNLOAD) return@searchDirectories granted().search(scope)
+            requireDownload()
+            val reply = callHelper { hub.searchFiles(scope.name, scope.extension, scope.modifiedAfter ?: -1,
+                scope.modifiedBefore ?: -1, scope.maxResults, scope.maxEntries, scope.timeoutMs) }
+            val reason = reply.getString("reason")
+            val status = reply.getString("status") ?: "helper_error"
+            if (status != "ok") DeviceFileSearchResult(emptyList(), reply.getInt("visited"), false,
+                failed = mapOf(FolderFiles.DOWNLOAD to status))
+            else DeviceFileSearchResult(downloadEntries(reply), reply.getInt("visited"), reason != null, reason)
         }
-        val response = callHelper { hub.searchFiles(query.path, query.name, query.extension, query.modifiedAfter ?: -1, query.modifiedBefore ?: -1, query.maxDepth, query.maxEntries, query.timeoutMs) }
-        requireOk(response)
-        val paths = response.getStringArrayList("paths") ?: throw failure("helper_error", "Invalid search response from phone helper.")
-        val types = response.getIntArray("types")?.takeIf { it.size == paths.size }
-        val sizes = response.getLongArray("sizes")?.takeIf { it.size == paths.size }
-        val modified = response.getLongArray("modified")?.takeIf { it.size == paths.size }
-        val entries = paths.mapIndexedNotNull { index, path ->
-            val isDirectory = types?.get(index) == 2
-            if (isDirectory && !query.includeDirectories) return@mapIndexedNotNull null
-            DeviceFileEntry(
-                name = File(path).name,
-                path = path,
-                isDirectory = isDirectory,
-                size = sizes?.get(index)?.takeIf { it >= 0 && !isDirectory },
-                modifiedAt = modified?.get(index)?.takeIf { it >= 0 },
-            )
-        }
-        DeviceFileSearchResult(entries, response.getInt("visited"), response.getBoolean("truncated"), response.getString("reason"))
     }
 
     override suspend fun importFile(path: String, workspace: String): DeviceFileImport {
-        val folderPath = withContext(Dispatchers.IO) { viaFolders(path) }
-        if (folderPath != null) return copies.fromFolder(path, workspace) { folders!!.openForImport(folderPath) }
+        val parts = FolderFiles.parts(path)
+        if (!path.startsWith("${FolderFiles.DOWNLOAD}/")) return copies.fromFolder(path, workspace, granted()::openForImport)
+        if (parts.size != 2) throw failure("device_access_denied", "Select a file directly in Download.")
         return copies.fromHelper(path, workspace) {
-            val response = callHelper { hub.openFile(path) }
+            requireDownload()
+            val response = callHelper { hub.openFile(parts.last()) }
             requireOk(response)
             @Suppress("DEPRECATION")
             response.getParcelable<ParcelFileDescriptor>("fd")

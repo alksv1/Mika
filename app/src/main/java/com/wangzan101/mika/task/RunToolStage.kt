@@ -7,6 +7,7 @@ import com.wangzan101.mika.core.screen.uistate.PlacePace
 import kotlin.random.Random
 import com.wangzan101.mika.settings.ui.StatusCopy
 import com.wangzan101.mika.cap.sandbox.GrantedFolderFiles
+import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
 import com.wangzan101.mika.cap.sandbox.SandboxDirs
 import com.wangzan101.mika.cap.phone.setup.RootShell
 import com.wangzan101.mika.cap.root.RootCommands
@@ -15,7 +16,6 @@ import com.wangzan101.mika.core.agent.AgentLoop
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.run.RunOrigin
-import com.wangzan101.mika.core.cap.sandbox.FolderFileImporter
 import com.wangzan101.mika.channel.AndroidChannelOwnerPort
 import com.wangzan101.mika.core.run.ChildAgentRunner
 import com.wangzan101.mika.core.screen.vision.VisionService
@@ -30,6 +30,9 @@ import java.io.File
 import com.wangzan101.mika.core.assembly.toolDispatcher
 import com.wangzan101.mika.core.assembly.pagePacing
 import com.wangzan101.mika.core.cap.web.WEB
+
+internal fun allowsFolderGrants(status: SandboxStatus, capabilities: Set<String>?) =
+    status !is SandboxStatus.Unsupported && (capabilities == null || "sandbox" in capabilities)
 
 // 运行装配:工具分发器
 internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: RunPhone, mem: RunMemory, rec: RunRecord, pr: RunPrompt, web: LazyWebPort?): RunTools {
@@ -142,7 +145,7 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
             resolveWorkspace = { workspaceKey }, conversationIdFor = { conversationId },
             limits = { FeatureFlags.get(service).attachmentLimits() }) // 每次导入现取档位,与聊天附件同一套
     } else null
-    val folders = sandbox.folderFiles as? GrantedFolderFiles
+    val folders = if (allowsFolderGrants(sandbox.status(), runSpec.capabilities)) sandbox.folderFiles as? GrantedFolderFiles else null
     // 相册里找到的文件复制进工作区:读媒体同一项权限,定时、渠道任务也能用
     val mediaImports = deviceImports ?: if (!runSpec.readOnly) {
         DeviceWorkspaceImports(SandboxDirs(service), sandbox::freeBytes, DeviceImportStore.get(service),
@@ -187,12 +190,9 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         // 同项目对话共用 p:<projectId>,其余按对话隔离
         sandbox = sandbox, workspace = { workspaceKey.wire },
         sandboxBudgetMs = sandboxBudgetMs,
-        deviceFiles = if (deviceImports != null) {
-            AndroidDeviceFiles(phoneServices.hub, com.wangzan101.mika.settings.DeviceDirectoryStore.get(service), deviceImports, folders)
-        } else null,
-        folderFileImporter = if (deviceImports != null && folders != null) {
-            FolderFileImporter { path, workspace -> deviceImports.fromFolder(path, workspace, folders::openForImport) }
-        } else null,
+        deviceFiles = deviceImports?.let { imports ->
+            AndroidDeviceFiles(phoneServices.hub, com.wangzan101.mika.settings.DeviceDirectoryStore.get(service), imports, folders)
+        },
         audio = audioPort,
         image = imagePort,
         // 存相册由用户在对话里说，不另外确认；张数内部固定

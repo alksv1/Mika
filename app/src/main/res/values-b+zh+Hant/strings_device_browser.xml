@@ -10,5 +10,5 @@
     <string name="device_browser_show_files">瀏覽檔案</string>
     <string name="device_browser_history_hint">匯入紀錄中的副本可能已刪除，可在檔案庫查看。</string>
     <string name="device_browser_search">搜尋檔案</string>
-    <string name="device_browser_truncated">搜尋受到深度、時間或檔案數量限制，結果可能不完整。</string>
+    <string name="device_browser_truncated">結果可能不完整。若要尋找雲端檔案，請進入對應的資料夾搜尋。</string>
 </resources>

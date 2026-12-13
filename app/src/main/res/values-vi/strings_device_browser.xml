@@ -10,5 +10,5 @@
     <string name="device_browser_show_files">Duyệt tệp</string>
     <string name="device_browser_history_hint">Lịch sử nhập; bản sao có thể đã bị xóa. Mở thư viện tệp để xem tệp.</string>
     <string name="device_browser_search">Tìm kiếm tệp</string>
-    <string name="device_browser_truncated">Tìm kiếm đã dừng ở giới hạn độ sâu, thời gian hoặc số tệp; kết quả có thể chưa đầy đủ.</string>
+    <string name="device_browser_truncated">Kết quả có thể chưa đầy đủ. Để tìm tệp trên đám mây, hãy mở thư mục tương ứng.</string>
 </resources>

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -20,7 +21,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.wangzan101.mika.R
 import com.wangzan101.mika.cap.phone.shell.HelperHub
 import com.wangzan101.mika.cap.sandbox.GrantedFolderFiles
-import com.wangzan101.mika.settings.DeviceDirectory
+import com.wangzan101.mika.core.cap.sandbox.FolderFiles
+import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.settings.DeviceDirectoryStore
 import com.wangzan101.mika.ui.components.*
 import kotlinx.coroutines.CancellationException
@@ -41,130 +43,128 @@ internal class FolderGrantPicker(write: Boolean) : ActivityResultContract<Unit, 
     }
 }
 
-private class DirectoryState(val grants: List<FolderGrantInfo>, val saved: List<DeviceDirectory>, val helperReads: Set<String>)
-
-/**
- * 设置 › 手机操作 › 文件夹:Mika 能读的文件夹。聊天和任务里从手机存储挑文件复制进来一直可以,不在这里开关。「添加文件夹」打开系统的文件夹选择器,要读写两项,持久保存系统实际给的(任何安卓手机都能读,
- * 提供方允许时还能保存);共享存储里的目录同时记下路径并允许内置助手读取,助手的读取范围在每次读文件前自动同步。
- * 内置助手连着时还可以手动填写路径(如选择器选不了的 /sdcard/Download),只经助手读取。
- */
 @Composable
-fun DeviceDirectoriesScreen(
-    store: DeviceDirectoryStore,
-    hub: HelperHub,
-    onBack: () -> Unit,
-) {
+fun DeviceDirectoriesScreen(store: DeviceDirectoryStore, hub: HelperHub, onBack: () -> Unit) {
     val context = LocalContext.current
     val folders = remember(context) { GrantedFolderFiles(context.applicationContext) }
     val scope = rememberCoroutineScope()
     val lock = remember { Mutex() }
     val shell by hub.shell.collectAsState()
-    var state by remember { mutableStateOf(DirectoryState(emptyList(), emptyList(), emptySet())) }
+    var grants by remember { mutableStateOf<List<GrantedFolderFiles.Grant>>(emptyList()) }
+    var download by remember { mutableStateOf(store.download().enabled) }
+    var descriptions by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var busy by remember { mutableStateOf(false) }
-    var grantFailed by remember { mutableStateOf(false) }
-    var writeFailed by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf<DirectoryRow?>(null) }
-    var typing by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Int?>(null) }
+    var selected by remember { mutableStateOf<String?>(null) }
+    var replacing by rememberSaveable { mutableStateOf<String?>(null) }
 
-    fun load(): DirectoryState {
-        val grants = folders.grants().map { FolderGrantInfo(it.uri.toString(), it.name, it.displayLocation, it.available, it.writable) }
-        val saved = store.directories()
-        val withGrant = grants.mapNotNull { it.location?.let(store::canonical) }.toSet()
-        // A saved folder without a grant (added before folders were picked) is readable only through the helper.
-        val helperReads = if (hub.shell.value == null) emptySet() else saved
-            .filter { it.allowed && store.canonical(it.path) !in withGrant }
-            .filter { d -> try { hub.listFiles(d.path, null, 1).getString("status") == "ok" } catch (_: Exception) { false } }
-            .map { it.path }.toSet()
-        return DirectoryState(grants, saved, helperReads)
-    }
-    fun refresh(action: () -> Unit = {}) {
+    fun refresh(reloadGrants: Boolean = true, action: () -> Unit = {}) {
         scope.launch { lock.withLock {
             busy = true
             try {
-                state = withContext(Dispatchers.IO) { action(); load() }
-                grantFailed = false
-                writeFailed = false
+                withContext(Dispatchers.IO) { action() }
+                if (reloadGrants) grants = withContext(Dispatchers.IO) { folders.grants() }
+                error = null
             } catch (e: CancellationException) { throw e }
-            catch (_: IllegalStateException) { writeFailed = true }
-            catch (_: Exception) { grantFailed = true }
+            catch (_: IllegalStateException) { error = R.string.device_dirs_write_failed }
+            catch (_: Exception) { error = R.string.folder_grant_error }
             finally { busy = false }
         } }
     }
     val picker = rememberLauncherForActivityResult(remember { FolderGrantPicker(write = true) }) { result ->
+        val old = grants.find { it.path == replacing }
+        replacing = null
         if (result != null) refresh {
             folders.authorize(result.first, result.second)
-            val grant = folders.grants().first { it.uri == result.first }
-            grant.displayLocation?.takeIf(store::accepts)?.let { store.add(it, grant.name) }
+            if (old != null && old.uri != result.first) {
+                folders.revoke(old.uri)
+                store.updateDescription(old.path, "")
+            }
         }
     }
-    fun pick() {
-        try { picker.launch(Unit) } catch (_: ActivityNotFoundException) { grantFailed = true }
+    fun pick(path: String? = null) {
+        replacing = path
+        try { picker.launch(Unit) } catch (_: ActivityNotFoundException) { error = R.string.folder_grant_error }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh() }
-    LaunchedEffect(shell) { refresh() }
-
-    val rows = directoryRows(state.grants, state.saved, { it in state.helperReads }, store::canonical)
+    LaunchedEffect(grants) {
+        store.changes().collect {
+            download = store.download().enabled
+            descriptions = (grants.map { it.path } + FolderFiles.DOWNLOAD).associateWith(store::description)
+        }
+    }
+    val selectedGrant = grants.find { it.path == selected }
+    val selectedDownload = selected == FolderFiles.DOWNLOAD && download
+    LaunchedEffect(selectedGrant, selectedDownload, selected) {
+        if (selectedGrant == null && !selectedDownload) selected = null
+    }
     PageScaffold(stringResource(R.string.device_dirs_title), onBack) {
         GroupLabel(stringResource(R.string.device_dirs_group))
         GroupCard(note = stringResource(R.string.device_dirs_footer)) {
-            rows.forEachIndexed { index, row ->
-                ListRow(null, row.name, if (row.recursive) stringResource(R.string.device_dirs_recursive) else null,
-                    first = index == 0, onClick = { selected = row }) {
-                    if (row.readable) {
-                        RowValue(stringResource(if (row.writable) R.string.folder_grant_writable else R.string.device_dirs_available), ValueTone.Ok)
-                    } else {
-                        RowValue(stringResource(R.string.device_dirs_unreadable), ValueTone.Bad)
-                        TextButton(enabled = !busy, onClick = ::pick) { Text(stringResource(R.string.device_dirs_repick)) }
-                    }
+            grants.forEachIndexed { index, grant ->
+                val status = when {
+                    !grant.available -> R.string.device_dirs_unreadable
+                    grant.writable -> R.string.folder_grant_writable
+                    else -> R.string.device_dirs_available
+                }
+                ListRow(null, grant.name, descriptions[grant.path]?.take(100), first = index == 0,
+                    detail = grant.displayLocation, onClick = { selected = grant.path }) {
+                    RowValue(stringResource(status), if (grant.available) ValueTone.Ok else ValueTone.Bad)
+                    RowChevron()
                 }
             }
-            ListRow(null, stringResource(R.string.device_dirs_add), first = rows.isEmpty(), onClick = if (busy) null else ::pick) { RowChevron() }
-            if (shell != null) ListRow(null, stringResource(R.string.device_dirs_manual), onClick = if (busy) null else ({ typing = true })) { RowChevron() }
+            ListRow(null, stringResource(R.string.device_dirs_add), first = grants.isEmpty(),
+                onClick = if (busy) null else ({ pick() })) { RowChevron() }
         }
-        if (grantFailed) FooterNote(stringResource(R.string.folder_grant_error))
-        if (writeFailed) FooterNote(stringResource(R.string.device_dirs_write_failed))
-    }
-    if (typing) {
-        var path by remember { mutableStateOf("") }
-        var invalid by remember { mutableStateOf(false) }
-        MikaDialog(
-            onDismissRequest = { typing = false },
-            title = { Text(stringResource(R.string.device_dirs_manual)) },
-            text = {
-                Column {
-                    MikaTextField(path, { path = it.take(1024); invalid = false }, Modifier.fillMaxWidth(),
-                        placeholder = { Text("/sdcard/Download") }, singleLine = true)
-                    if (invalid) Text(stringResource(R.string.device_dirs_path_invalid))
+        GroupCard(note = stringResource(R.string.device_dirs_download_note)) {
+            val change: (Boolean) -> Unit = { enabled ->
+                refresh(reloadGrants = false) {
+                    store.setDownload(enabled)
+                    hub.syncDownload()
                 }
-            },
-            confirmButton = {
-                TextButton({
-                    val clean = path.trim().trimEnd('/')
-                    if (!store.accepts(clean)) invalid = true
-                    else {
-                        typing = false
-                        refresh { store.add(clean, clean.substringAfterLast('/')) }
-                    }
-                }) { Text(stringResource(R.string.device_dirs_save)) }
-            },
-            dismissButton = { TextButton({ typing = false }) { Text(stringResource(R.string.device_dirs_cancel)) } },
-        )
+            }
+            ListRow(null, stringResource(R.string.device_dirs_download), first = true,
+                detail = if (download && shell == null) stringResource(R.string.device_dirs_disconnected) else null,
+                detailColor = MikaTheme.colors.warn, onClick = { change(!download) }) {
+                MikaSwitch(download, change)
+            }
+            if (download) ListRow(null, "Download", descriptions[FolderFiles.DOWNLOAD]?.take(100),
+                onClick = { selected = FolderFiles.DOWNLOAD }) {
+                RowValue(stringResource(R.string.device_dirs_available))
+                RowChevron()
+            }
+        }
+        error?.let { FooterNote(stringResource(it)) }
     }
-    selected?.let { row ->
-        MikaDialog(
-            onDismissRequest = { selected = null },
-            title = { Text(row.name) },
-            text = row.location?.let { location -> { Text(location) } },
-            confirmButton = {
-                TextButton({
-                    selected = null
-                    refresh {
-                        row.grantUri?.let { folders.revoke(Uri.parse(it)) }
-                        row.savedPath?.let(store::remove)
-                    }
-                }) { Text(stringResource(R.string.device_dirs_remove)) }
-            },
-            dismissButton = { TextButton({ selected = null }) { Text(stringResource(R.string.device_dirs_cancel)) } },
-        )
-    }
+    val path = selected ?: return
+    if (selectedGrant == null && !selectedDownload) return
+    var description by remember(path, descriptions[path]) { mutableStateOf(descriptions[path].orEmpty()) }
+    MikaDialog(
+        onDismissRequest = { selected = null },
+        title = { Text(selectedGrant?.name ?: "Download") },
+        text = {
+            Column {
+                selectedGrant?.let { Text(it.displayLocation) }
+                MikaTextField(description, { description = it.take(500) }, Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.device_dirs_description)) }, maxLines = 5)
+                if (selectedGrant != null) {
+                    TextButton({ selected = null; pick(path) }, enabled = !busy) { Text(stringResource(R.string.device_dirs_repick)) }
+                    TextButton({
+                        selected = null
+                        refresh {
+                            folders.revoke(selectedGrant.uri)
+                            store.updateDescription(path, "")
+                        }
+                    }, enabled = !busy) { Text(stringResource(R.string.device_dirs_remove), color = MikaTheme.colors.bad) }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton({
+                selected = null
+                refresh(reloadGrants = false) { store.updateDescription(path, description) }
+            }, enabled = !busy) { Text(stringResource(R.string.device_dirs_save)) }
+        },
+        dismissButton = { TextButton({ selected = null }) { Text(stringResource(R.string.device_dirs_cancel)) } },
+    )
 }

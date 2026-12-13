@@ -69,7 +69,7 @@ Mika 现在的闭环是「说一句 → 办成 → 交出文字、表格或文�
 - **不可信内容**：外来文字包进 `<untrusted>`（`core/screen/observation/Untrusted.kt`）。
 - **网页**：`app/ui/terminal/TerminalWebView.kt` 已用 `WebViewAssetLoader` 把内置资源映射成 https 地址；`androidx.webkit` 已在依赖里。
 - **插件**（`app/plugin/`）：zip 安装、`PluginInstaller` 校验、`PluginDisclosure` 安装前展示；清单 `PluginManifest` 预留了 `pages` 但拒绝安装。
-- **技能市场**（`app/skills/ui/SkillMarketScreen.kt`、`app/skills/SkillImportFlow.kt`）：写本稿时是公开 GitHub 仓库的 index.json + 哈希校验；main 后来把它并进「导入技能」，现在是一个记住的来源（GitHub 仓库、目录链接或 zip 链接），读取、挑选、预览、加入都走导入同一条流程。小应用目录（`MiniAppMarket`）仍按 index.json + 哈希校验自己实现。
+- **技能市场**（`app/skills/ui/SkillImportScreen.kt`、`app/skills/SkillImportFlow.kt`）：写本稿时是公开 GitHub 仓库的 index.json + 哈希校验；main 后来把它并进「导入技能」，现在是一个记住的来源（GitHub 仓库、目录链接或 zip 链接），读取、挑选、预览、加入都走导入同一条流程。小应用目录（`MiniAppMarket`）仍按 index.json + 哈希校验自己实现。
 - **电脑端**（`core/mcp/McpTaskTools.kt`）：MCP 服务端的工具表，已按 `McpDeviceTools`、`McpCallTools` 分块挂。
 - **沙箱**（`core/cap/sandbox/SandboxPort.kt`）：`run(workspace, argv, cwd, timeoutMs, onProgress)`，只在 arm64 上可用。
 - **备份**（`app/backup/BackupEngine.kt`）：遍历 `files/` 打 zip。

@@ -10,5 +10,5 @@
     <string name="device_browser_show_files">ファイルを参照</string>
     <string name="device_browser_history_hint">履歴内のコピーは削除されている場合があります。ファイルライブラリで確認できます。</string>
     <string name="device_browser_search">ファイルを検索</string>
-    <string name="device_browser_truncated">深さ、時間またはファイル数の制限に達したため、結果が不完全な場合があります。</string>
+    <string name="device_browser_truncated">結果が一部のみの可能性があります。クラウドのファイルは該当フォルダ内で検索してください。</string>
 </resources>

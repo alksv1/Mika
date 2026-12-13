@@ -13,7 +13,7 @@ import com.wangzan101.mika.ChineseUi
 import com.wangzan101.mika.core.assembly.toolDispatcher
 import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
 import com.wangzan101.mika.core.cap.sandbox.FolderFiles
-import com.wangzan101.mika.core.cap.sandbox.FolderFileImporter
+import com.wangzan101.mika.task.AndroidDeviceFiles
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.screen.uistate.ScreenPort
@@ -94,7 +94,7 @@ class GrantedFolderFilesDeviceTest {
             val imports = DeviceWorkspaceImports(dirs, sb::freeBytes, history, WorkspaceKey::parse, { workspace.id })
             val spec = RunSpec(RunId("folder-test"), "folder-test", "folder-test", provenance = RunProvenance(RunOrigin.Ui, Attendance.Present))
             val tools = toolDispatcher(screen, sandbox = sb, workspace = { workspace.wire }, runSpec = spec,
-                folderFileImporter = FolderFileImporter { path, key -> imports.fromFolder(path, key, folders::openForImport) })
+                deviceFiles = AndroidDeviceFiles(PhoneServices.of(context).hub, store, imports, folders))
             suspend fun tool(name: String, args: JsonObject) = tools.runAction(Part.ToolCall("folder", name, args.toString())).content
             val path = "${grant.path}/五十音学习.md"
             val text = "# 五十音学习\n每天练十个假名，配单词朗读。\n"
@@ -184,7 +184,7 @@ class GrantedFolderFilesDeviceTest {
             compose.waitUntil(10_000) { compose.onAllNodesWithText(testName).fetchSemanticsNodes().isEmpty() }
             expectError("folder_access_denied") { folders.read(path) }
             expectError("folder_access_denied") { folders.openForImport(binaryPath) }
-            expectError("folder_access_denied") { folders.search(binarySearch) }
+            assertEquals("folder_access_denied", folders.search(binarySearch).failed[grant.path])
             assertEquals(JsonPrimitive("folder_access_denied"), tool("copy_device_file", buildJsonObject { put("path", binaryPath) })["error"])
             expectError("folder_access_denied") { folders.write(path, "拒绝".toByteArray(), updated["sha256"]!!.jsonPrimitive.content, false) }
             val revoked = tool("write_file", buildJsonObject { put("path", path); put("content", "拒绝") })

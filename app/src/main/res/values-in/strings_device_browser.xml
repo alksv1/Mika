@@ -10,5 +10,5 @@
     <string name="device_browser_show_files">Jelajahi file</string>
     <string name="device_browser_history_hint">Salinan dalam riwayat mungkin telah dihapus. Lihat pustaka file.</string>
     <string name="device_browser_search">Cari file</string>
-    <string name="device_browser_truncated">Pencarian mencapai batas kedalaman, waktu, atau jumlah file; hasil mungkin tidak lengkap.</string>
+    <string name="device_browser_truncated">Hasil mungkin tidak lengkap. Untuk mencari file cloud, buka folder terkait.</string>
 </resources>

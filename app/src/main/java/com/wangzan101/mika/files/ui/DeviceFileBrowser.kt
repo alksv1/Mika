@@ -66,6 +66,7 @@ import com.wangzan101.mika.chat.WorkspaceResolver
 import com.wangzan101.mika.core.workspace.DeviceFileEntry
 import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
 import com.wangzan101.mika.core.cap.devicefiles.DeviceFilesPort
+import com.wangzan101.mika.core.cap.sandbox.FolderFiles
 import com.wangzan101.mika.settings.DeviceDirectoryStore
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.task.AndroidDeviceFiles
@@ -88,9 +89,8 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.ui.theme.MikaRadius
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.map
 import java.text.DateFormat
 import java.util.Date
 import com.wangzan101.mika.chat.ui.ChatViewModel
@@ -127,9 +127,14 @@ internal fun DeviceFileBrowser(vm: ChatViewModel, conversationId: String, onClos
     val context = LocalContext.current.applicationContext
     val directories = remember(context) { DeviceDirectoryStore.get(context) }
     val importStore = remember(context) { DeviceImportStore.get(context) }
+    val hub = remember(context) { PhoneServices.of(context).hub }
+    val shell by hub.shell.collectAsState()
+    val download by remember(directories) {
+        directories.changes().map { directories.download().enabled }
+    }.collectAsState(initial = directories.download().enabled)
     val files = remember(context) {
         AndroidDeviceFiles(
-            PhoneServices.of(context).hub,
+            hub,
             SandboxDirs(context),
             AndroidSandbox(context, SandboxState.get(context)),
             directories,
@@ -144,11 +149,7 @@ internal fun DeviceFileBrowser(vm: ChatViewModel, conversationId: String, onClos
     val workspaceId = remember(context, conversationId) { WorkspaceResolver.resolveFor(context, conversationId).wire }
     DeviceFileBrowserDialog(
         files = files,
-        loadRootDescriptions = { authorized ->
-            withContext(Dispatchers.IO) {
-                directories.directories().filter { it.path in authorized }.associate { it.path to it.description }
-            }
-        },
+        downloadAvailable = shell != null && download,
         records = records.filter { it.workspaceId == workspaceId }.asReversed(),
         onAddSelected = { selectedPaths ->
             vm.importDeviceAttachments(conversationId, selectedPaths, files::importFile)
@@ -161,7 +162,7 @@ internal fun DeviceFileBrowser(vm: ChatViewModel, conversationId: String, onClos
 @Composable
 internal fun DeviceFileBrowserDialog(
     files: DeviceFilesPort,
-    loadRootDescriptions: suspend (Set<String>) -> Map<String, String> = { emptyMap() },
+    downloadAvailable: Boolean = false,
     records: List<DeviceImportRecord> = emptyList(),
     onAddSelected: (List<String>) -> Unit,
     onClose: () -> Unit,
@@ -170,7 +171,7 @@ internal fun DeviceFileBrowserDialog(
     ActivitySizedDialog(onDismiss = { backSignal++ }, dismissOnClickOutside = false) { safeArea ->
         DeviceFileBrowserScreen(
             files = files,
-            loadRootDescriptions = loadRootDescriptions,
+            downloadAvailable = downloadAvailable,
             records = records,
             backSignal = backSignal,
             safeAreaModifier = safeArea,
@@ -183,7 +184,7 @@ internal fun DeviceFileBrowserDialog(
 @Composable
 internal fun DeviceFileBrowserScreen(
     files: DeviceFilesPort,
-    loadRootDescriptions: suspend (Set<String>) -> Map<String, String> = { emptyMap() },
+    downloadAvailable: Boolean = false,
     records: List<DeviceImportRecord> = emptyList(),
     backSignal: Int = 0,
     safeAreaModifier: Modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars).imePadding(),
@@ -196,7 +197,7 @@ internal fun DeviceFileBrowserScreen(
     var entries by remember { mutableStateOf<List<DeviceFileEntry>>(emptyList()) }
     var cursor by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
-    var rootDescriptions by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var roots by remember { mutableStateOf<Map<String, DeviceFileEntry>>(emptyMap()) }
     var error by remember { mutableStateOf(false) }
     var request by remember { mutableIntStateOf(0) }
     var append by remember { mutableStateOf(false) }
@@ -233,7 +234,7 @@ internal fun DeviceFileBrowserScreen(
 
     fun triggerSearch() {
         val trimmed = query.trim()
-        if (trimmed.isEmpty() || path == null || loading) return
+        if (trimmed.isEmpty() || loading) return
         loading = true
         activeQuery = trimmed
         entries = emptyList()
@@ -256,12 +257,20 @@ internal fun DeviceFileBrowserScreen(
         if (backSignal > 0) handleBack()
     }
 
-    LaunchedEffect(path, request) {
+    val inDownload = path == FolderFiles.DOWNLOAD
+    LaunchedEffect(downloadAvailable) {
+        if (!downloadAvailable) {
+            selected = selected.filterNot { it.startsWith("${FolderFiles.DOWNLOAD}/") }.toSet()
+            if (inDownload) navigateTo(emptyList())
+            if (path == null) entries = entries.filterNot { it.path == FolderFiles.DOWNLOAD || it.path.startsWith("${FolderFiles.DOWNLOAD}/") }
+        }
+    }
+    LaunchedEffect(path, request, path == null && downloadAvailable) {
         loading = true
         error = false
         try {
             val search = activeQuery
-            if (search != null && path != null) {
+            if (search != null) {
                 val result = files.search(
                     DeviceFileSearchQuery(
                         path = path,
@@ -277,16 +286,14 @@ internal fun DeviceFileBrowserScreen(
                 )
                 entries = result.entries
                 cursor = null
-                truncated = result.truncated
+                truncated = result.truncated || result.skipped.isNotEmpty() || result.failed.isNotEmpty()
+                error = result.failed.isNotEmpty() && result.searched.isEmpty()
             } else {
                 val page = files.list(path, if (append) cursor else null, 128)
-                if (path == null) {
-                    val authorized = page.entries.map { it.path }.toSet()
-                    rootDescriptions = loadRootDescriptions(authorized)
-                }
-                entries = if (append) entries + page.entries else page.entries
+                entries = if (append) (entries + page.entries).distinctBy { it.path } else page.entries
+                if (path == null) roots = entries.associateBy { it.path }
                 cursor = page.nextCursor
-                truncated = false
+                truncated = page.truncated && cursor == null
             }
         } catch (e: CancellationException) {
             throw e
@@ -322,16 +329,14 @@ internal fun DeviceFileBrowserScreen(
                         }
                     },
                 )
-                if (path != null) {
-                    DeviceSearchBar(
-                        query = query,
-                        activeQuery = activeQuery,
-                        loading = loading,
-                        onQueryChange = { query = it.take(255) },
-                        onSearch = ::triggerSearch,
-                        onClear = ::clearSearch,
-                    )
-                }
+                DeviceSearchBar(
+                    query = query,
+                    activeQuery = activeQuery,
+                    loading = loading,
+                    onQueryChange = { query = it.take(255) },
+                    onSearch = ::triggerSearch,
+                    onClear = ::clearSearch,
+                )
                 if (truncated) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
@@ -370,7 +375,7 @@ internal fun DeviceFileBrowserScreen(
                         loading && entries.isEmpty() -> {
                             LoadingNote(stringResource(R.string.file_library_loading))
                         }
-                        !loading && entries.isEmpty() -> {
+                        !loading && entries.isEmpty() && cursor == null -> {
                             EmptyNote(stringResource(R.string.device_browser_empty))
                         }
                         else -> {
@@ -381,7 +386,7 @@ internal fun DeviceFileBrowserScreen(
                                 itemsIndexed(entries, key = { _, item -> item.path }) { index, entry ->
                                     val isSelected = !entry.isDirectory && entry.path in selected
                                     val subtitle = when {
-                                        entry.isDirectory && path == null -> rootDescriptions[entry.path]?.takeIf { it.isNotBlank() }
+                                        entry.isDirectory && path == null && activeQuery == null -> entry.description
                                         else -> {
                                             val typeTag = if (!entry.isDirectory) fileBadge(entry.name).second else null
                                             val sizeLabel = entry.size?.takeIf { !entry.isDirectory }?.let { ChatViewModel.sizeLabel(it) }
@@ -389,7 +394,14 @@ internal fun DeviceFileBrowserScreen(
                                             listOfNotNull(typeTag, sizeLabel, timeLabel).joinToString(" · ").takeIf { it.isNotEmpty() }
                                         }
                                     }
-                                    val locationHint = if (activeQuery != null) relativeSubdir(entry.path, path) else null
+                                    val rootPath = entry.path.substringAfter("/folders/").substringBefore('/').let { "/folders/$it" }
+                                    val root = roots[rootPath]
+                                    val locationHint = when {
+                                        activeQuery == null -> entry.displayLocation
+                                        path != null -> relativeSubdir(entry.path, path)
+                                        else -> listOfNotNull(root?.displayLocation ?: root?.name ?: rootPath,
+                                            relativeSubdir(entry.path, rootPath)).joinToString(" / ")
+                                    }
                                     DeviceEntryRow(
                                         entry = entry,
                                         subtitle = subtitle,
@@ -399,7 +411,10 @@ internal fun DeviceFileBrowserScreen(
                                         divider = index > 0,
                                         onClick = {
                                             if (entry.isDirectory) {
-                                                navigateTo(crumbsIntoDirectory(crumbs, path, entry))
+                                                if (path == null && activeQuery != null) {
+                                                    val first = DeviceBreadcrumb(root?.name ?: rootPath, rootPath)
+                                                    navigateTo(crumbsIntoDirectory(listOf(first), rootPath, entry))
+                                                } else navigateTo(crumbsIntoDirectory(crumbs, path, entry))
                                             } else {
                                                 selected = if (isSelected) selected - entry.path else selected + entry.path
                                             }

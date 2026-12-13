@@ -10,5 +10,5 @@
     <string name="device_browser_show_files">تصفح الملفات</string>
     <string name="device_browser_history_hint">قد تكون النسخ في السجل قد حذفت. افتح مكتبة الملفات لعرضها.</string>
     <string name="device_browser_search">البحث عن الملفات</string>
-    <string name="device_browser_truncated">بلغ البحث حد العمق أو الوقت أو عدد الملفات؛ قد تكون النتائج غير مكتملة.</string>
+    <string name="device_browser_truncated">قد تكون النتائج غير مكتملة. للعثور على الملفات السحابية، ابحث داخل المجلد المعني.</string>
 </resources>

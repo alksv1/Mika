@@ -10,5 +10,5 @@
     <string name="device_browser_show_files">Explorar arquivos</string>
     <string name="device_browser_history_hint">As cópias do histórico podem ter sido removidas. Consulte a biblioteca de arquivos.</string>
     <string name="device_browser_search">Pesquisar arquivos</string>
-    <string name="device_browser_truncated">A pesquisa atingiu um limite de profundidade, tempo ou arquivos; os resultados podem estar incompletos.</string>
+    <string name="device_browser_truncated">Os resultados podem estar incompletos. Para buscar arquivos remotos, abra a pasta correspondente.</string>
 </resources>
