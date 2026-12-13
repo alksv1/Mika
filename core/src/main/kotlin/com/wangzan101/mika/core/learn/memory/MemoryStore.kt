@@ -19,12 +19,13 @@ interface MemoryPersistence {
     fun save(items: List<MemoryItem>)
 }
 
-/** [code]:`sensitive`|`too_long`|`memory_full`|`not_found`|`duplicate_id`|`unavailable`(记忆文件暂时读不出)。 */
+/** [code]:`sensitive`(只有没让记的自动提取会碰到)|`too_long`|`memory_full`|`not_found`|`duplicate_id`|`unavailable`(记忆文件暂时读不出)。 */
 class MemoryRejected(val code: String) : Exception(code)
 
 /**
  * 记忆的唯一写入口。所有写方法共用一把锁:并行任务的写入串行化。
- * 写入前过 [SensitiveFilter];每次变更整份落盘;撤销令牌只在内存里保留最近 [UNDO_KEEP] 个。
+ * 用户没开口让记的(自动提取)写入前过 [SensitiveFilter];用户亲口让记、让改的([userAsked])照存——用户的要求就是依据。
+ * 每次变更整份落盘;撤销令牌只在内存里保留最近 [UNDO_KEEP] 个。
  */
 class MemoryStore(
     private val persistence: MemoryPersistence,
@@ -63,11 +64,11 @@ class MemoryStore(
     // 插入顺序即新旧顺序,超出时丢最旧的
     private val undos = LinkedHashMap<String, Change>()
 
-    fun add(kind: MemoryKind, content: String, keywords: List<String>, source: MemorySource): Result<Change.Added> = synchronized(lock) {
+    fun add(kind: MemoryKind, content: String, keywords: List<String>, source: MemorySource, userAsked: Boolean = false): Result<Change.Added> = synchronized(lock) {
         if (!reloadIfNeeded()) return Result.failure(MemoryRejected("unavailable"))
         val text = clean(content)
         val kws = cleanKeywords(keywords)
-        check(text, kws, source)?.let { return Result.failure(it) }
+        check(text, kws, source, userAsked)?.let { return Result.failure(it) }
         if (_items.value.size >= limit) return Result.failure(MemoryRejected("memory_full"))
         val now = clock()
         val id = ids()
@@ -83,9 +84,9 @@ class MemoryStore(
 
     /**
      * [keywords]/[source] 为 null 时沿用原值。做法的内容被新的非手写来源(模型提取、memory_save / memory_edit)改动后要重新批准;
-     * 只改关键词不算。用户在设置里改(manual)或不带来源的改动保持原状态。
+     * 只改关键词不算。用户在设置里改(manual)或不带来源的改动保持原状态。[userAsked] 同 [add]。
      */
-    fun update(id: String, content: String, keywords: List<String>?, source: MemorySource?): Result<Change.Updated> = synchronized(lock) {
+    fun update(id: String, content: String, keywords: List<String>?, source: MemorySource?, userAsked: Boolean = false): Result<Change.Updated> = synchronized(lock) {
         if (!reloadIfNeeded()) return Result.failure(MemoryRejected("unavailable"))
         val matches = _items.value.filter { it.id == id }
         if (matches.size > 1) return Result.failure(MemoryRejected("duplicate_id"))
@@ -93,7 +94,7 @@ class MemoryStore(
         val text = clean(content)
         val kws = keywords?.let(::cleanKeywords) ?: before.keywords
         val src = source ?: before.source
-        check(text, kws, src)?.let { return Result.failure(it) }
+        check(text, kws, src, userAsked)?.let { return Result.failure(it) }
         val reapprove = before.kind == MemoryKind.procedure && source != null && source.type != "manual" && text != before.content
         val item = before.copy(
             content = text, keywords = kws, source = src, updatedAt = clock(),
@@ -204,8 +205,9 @@ class MemoryStore(
         commit(emptyList())
     }
 
-    private fun check(content: String, keywords: List<String>, source: MemorySource): MemoryRejected? {
+    private fun check(content: String, keywords: List<String>, source: MemorySource, userAsked: Boolean): MemoryRejected? {
         if (content.isEmpty() || content.length > MAX_CONTENT) return MemoryRejected("too_long")
+        if (userAsked) return null
         val texts = listOf(content) + keywords + listOfNotNull(source.quote)
         if (texts.any { SensitiveFilter.hit(it) != null }) return MemoryRejected("sensitive")
         return null

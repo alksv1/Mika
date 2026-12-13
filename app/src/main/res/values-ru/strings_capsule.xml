@@ -71,4 +71,6 @@
     <string name="region_capture_text_place">Поместить текст</string>
     <string name="region_capture_frozen">Экран заморожен</string>
     <string name="region_capture_rotated">Экран повернулся, захват области отменён</string>
+    <string name="capsule_look_group">Вид</string>
+    <string name="capsule_assistant_group">Вызвать Mika без капсулы</string>
 </resources>

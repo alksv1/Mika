@@ -127,7 +127,7 @@ class ConversationStore(
     @Synchronized
     fun setCurrent(chat: CurrentChat?) {
         val target = when (chat) {
-            is CurrentChat.Open -> if (safe(chat.id) in deleted) null else chat
+            is CurrentChat.Open -> if (safe(chat.id) in deleted) null else CurrentChat.Open(shownConversation(chat.id))
             else -> chat
         }
         if (target == _current.value) return
@@ -148,7 +148,11 @@ class ConversationStore(
         return when {
             text.isEmpty() -> null
             text == CURRENT_FRESH -> CurrentChat.Fresh
-            else -> safe(text).takeIf(String::isNotEmpty)?.let(CurrentChat::Open)
+            // 以前可能把子对话记成了当前对话:启动时换回它所属的那条聊天
+            // (这时其余字段还没初始化,只看前台对话的文件还在不在)
+            else -> safe(text).takeIf(String::isNotEmpty)?.let { id ->
+                CurrentChat.Open(deskParent(id)?.takeIf { file(it).isFile } ?: id)
+            }
         }
     }
 
@@ -384,18 +388,51 @@ class ConversationStore(
     }
 
     /**
-     * 给对话记下起好的标题;已经有标题(起好的或用户改的)就不动(标题只起一次)。写进去了返回 true。
-     * 所以后台起标题晚到时,用户先改的名字不会被盖掉。
+     * 给对话记下起好的标题(模型起的、派单时给的名字);已经有标题(起好的或用户改的)就不动(标题只起一次)。写进去了返回 true。
+     * 所以后台起标题晚到时,用户先改的名字不会被盖掉。旁边记一个 `.title_auto` 标记,和用户改的名字分开([titleByModel])。
      */
     @Synchronized
     fun setTitle(conversationId: String, title: String): Boolean {
         if (title(conversationId) != null) return false
-        return writeTitle(conversationId, title)
+        val ok = writeTitle(conversationId, title)
+        if (ok) runCatching { autoTitleFile(conversationId).writeText("") }
+        return ok
     }
 
-    /** 用户给对话改名:不管有没有标题都换成 [title];空的不改。写进去了返回 true。 */
+    /** 用户给对话改名:不管有没有标题都换成 [title];空的不改。写进去了返回 true。改过就不再算模型起的。 */
     @Synchronized
-    fun rename(conversationId: String, title: String): Boolean = writeTitle(conversationId, title)
+    fun rename(conversationId: String, title: String): Boolean {
+        val ok = writeTitle(conversationId, title)
+        if (ok) autoTitleFile(conversationId).delete()
+        return ok
+    }
+
+    /** 这个标题是模型起的(或派单时给的),不是用户改的。分开记之前存下的旧标题两样都不是。 */
+    @Synchronized
+    fun titleByModel(conversationId: String): Boolean = autoTitleFile(conversationId).isFile
+
+    /**
+     * 一次性清掉以前起坏的标题:以前模型的回复超长时被截到正好上限存下([shouldDrop] 认这种),名字成了半句回答。
+     * 只看分开记之前的旧标题(没有模型标记的);删掉后界面退回第一句话。做过一次就记下,之后不再扫。返回清掉几个。
+     */
+    @Synchronized
+    fun dropOldCutTitles(shouldDrop: (String) -> Boolean): Int {
+        val done = File(dir, TITLES_CHECKED)
+        if (done.isFile) return 0
+        var dropped = 0
+        dir.listFiles { f -> f.name.endsWith(".title") }?.forEach { f ->
+            val id = f.name.removeSuffix(".title")
+            val title = runCatching { f.readText().trim() }.getOrNull() ?: return@forEach
+            if (autoTitleFile(id).isFile || !shouldDrop(title)) return@forEach
+            if (f.delete()) {
+                dropped++
+                touch(id) { it.copy(title = null) }
+                _changes.tryEmit(id)
+            }
+        }
+        if (dir.isDirectory) runCatching { done.writeText("1") }
+        return dropped
+    }
 
     private fun writeTitle(conversationId: String, title: String): Boolean {
         val t = title.trim()
@@ -621,6 +658,12 @@ class ConversationStore(
     }
 
     /**
+     * 给用户看的是哪条对话:前台派活开的子对话(前台对话还在时)换成它所属的那条聊天,其余原样。
+     * 打开、切换、记住当前对话、侧栏「进行中」都只认这个,子对话不直接出现在界面上。
+     */
+    fun shownConversation(id: String): String = availableDeskParent(id) ?: id
+
+    /**
      * 已保存或本进程已派活的前台对话。父对话删掉了,或重启后找不到它的记录,
      * 聊天、通话与用量都直接落在子对话本身。
      */
@@ -639,6 +682,15 @@ class ConversationStore(
     fun projectId(conversationId: String): String? =
         runCatching { projectFile(conversationId).takeIf { it.isFile }?.readText()?.trim() }
             .getOrNull()?.takeIf(ProjectStore::isValidId)
+
+    /** 按项目旁文件找成员，包括已保存的隐藏子对话、归档对话，以及已派发但首轮还没落盘的对话。 */
+    internal fun projectConversationIds(projectId: String, active: List<String>): List<String> {
+        ensureIndex()
+        return synchronized(this) {
+            val saved = metas!!.filter { (id, meta) -> meta.saved && meta.projectId == projectId && id !in deleted }.keys
+            (saved + active.filter { projectId(it) == projectId }).toList()
+        }
+    }
 
     /** 绑定对话所属的项目;null 表示解除绑定(删掉旁文件)。删掉的对话或非法项目编号不动。写进去了返回 true。 */
     @Synchronized
@@ -916,6 +968,15 @@ class ConversationStore(
         null
     }
 
+    /** 从别处搬来的一整段对话一次写进来([turns] 按时间排好);这条对话已经有了就不动,返回 false。 */
+    @Synchronized
+    fun import(conversationId: String, turns: List<Turn>): Boolean {
+        if (file(conversationId).isFile || turns.isEmpty()) return false
+        deleted -= safe(conversationId)
+        write(conversationId, turns.map { it to emptyList() })
+        return true
+    }
+
     /**
      * 往对话里存进一轮。有新的一轮就是又有动静了,归档的对话自动取消归档(和主流聊天软件一致);
      * 只改已有那一轮的 [updateTurn] 不算。
@@ -1057,11 +1118,15 @@ class ConversationStore(
         /** 对话自己的运行设置；不是一轮对话，不进入列表、归档或导出。 */
         private const val SETTINGS_SUFFIX = ".settings.json"
         private const val DESK_PARENT_SUFFIX = ".desk_parent"
+        /** 旧标题清理做过的标记(见 [dropOldCutTitles])。 */
+        private const val TITLES_CHECKED = "titles-checked"
     }
 
     // id 来自 newConversation 或外部传入,只留安全字符,免得拼出目录外的路径
     private fun file(id: String) = File(dir, "${safe(id)}.json")
     private fun titleFile(id: String) = File(dir, "${safe(id)}.title")
+    /** 标题是模型起的标记;跟在对话文件名后面,删对话时一起删。 */
+    private fun autoTitleFile(id: String) = File(dir, "${safe(id)}.json.title_auto")
     private fun pinFile(id: String) = File(dir, "${safe(id)}.pin")
     private fun pageFile(id: String) = File(dir, "${safe(id)}.page")
     private fun branchFile(id: String) = File(dir, "${safe(id)}.branch")

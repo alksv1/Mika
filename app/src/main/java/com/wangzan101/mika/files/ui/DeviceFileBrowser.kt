@@ -1,6 +1,7 @@
 package com.wangzan101.mika.files.ui
 
 import androidx.compose.foundation.background
+import com.wangzan101.mika.ui.components.LoadingNote
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -134,6 +135,7 @@ internal fun DeviceFileBrowser(vm: ChatViewModel, conversationId: String, onClos
             directories,
             importStore,
             resolveWorkspace = WorkspaceResolver.resolver(context), limits = { FeatureFlags.get(context).attachmentLimits() },
+            folders = com.wangzan101.mika.cap.sandbox.GrantedFolderFiles(context),
         )
     }
     val records by remember(importStore) {
@@ -368,14 +370,7 @@ internal fun DeviceFileBrowserScreen(
                             }
                         }
                         loading && entries.isEmpty() -> {
-                            Column(
-                                Modifier.fillMaxWidth().padding(vertical = 40.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                CircularProgressIndicator(Modifier.size(26.dp), color = c.accent, strokeWidth = 2.5.dp)
-                                EmptyNote(stringResource(R.string.file_library_loading))
-                            }
+                            LoadingNote(stringResource(R.string.file_library_loading))
                         }
                         !loading && entries.isEmpty() -> {
                             EmptyNote(stringResource(R.string.device_browser_empty))

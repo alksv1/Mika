@@ -64,6 +64,24 @@ class ConversationStoreTest {
         assertFalse(File(dir, "c1.desk_parent").exists())
     }
 
+    // 给用户看的对话:藏着的子对话换成它所属的聊天;记当前对话、重启后读回来也照这个,以前记成子对话的也换回来
+    @Test fun shownConversationMapsHiddenDeskChildToParent() {
+        val dir = tmp.newFolder()
+        val store = ConversationStore(dir)
+        store.append("p", Turn("帮我订票", "在办", "desk"))
+        store.append("c1", Turn("订明早的票", "订好了", "succeeded"))
+        store.setDeskParent("c1", "p")
+        assertEquals("p", store.shownConversation("c1"))
+        assertEquals("p", store.shownConversation("p"))
+        store.setCurrent(CurrentChat.Open("c1"))
+        assertEquals(CurrentChat.Open("p"), store.currentChat())
+        File(dir, "current").writeText("c1") // 以前的版本记下的是子对话
+        assertEquals(CurrentChat.Open("p"), ConversationStore(dir).currentChat())
+        // 前台对话删了:子对话自己回到列表里,打开的就是它自己
+        store.delete("p")
+        assertEquals("c1", store.shownConversation("c1"))
+    }
+
     // 子对话只在前台对话还在时藏起来:前台对话删了(或重启后找不到),子对话回到列表里,不会再也找不到
     @Test fun deskChildShownOnceParentIsGone() {
         val dir = tmp.newFolder()

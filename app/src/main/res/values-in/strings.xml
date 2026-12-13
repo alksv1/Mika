@@ -167,4 +167,7 @@
     <string name="desk_report_cancelled">Dibatalkan</string>
     <string name="desk_task_not_started">Tugas tidak sempat dimulai. Buka Mika lalu coba lagi.</string>
     <string name="sheet_no_matches">Tidak ada yang cocok</string>
+    <string name="drawer_project_new_short">Baru</string>
+    <string name="drawer_project_new_desc">Obrolan dalam satu proyek berbagi file yang sama: file yang diunduh atau dibuat satu obrolan bisa langsung dipakai obrolan berikutnya. Cocok untuk pekerjaan yang diselesaikan dalam beberapa kali.</string>
+    <string name="drawer_project_name_example">Nama proyek, mis. \"Anggaran rumah\"</string>
 </resources>

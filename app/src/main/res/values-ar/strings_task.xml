@@ -51,7 +51,6 @@
     <string name="task_error">خطأ في المهمة: %1$s</string>
     <string name="task_app_blocked">«%1$s» معطّل، لذا لا يستطيع Mika قراءته أو تشغيله. اسمح به من الإعدادات › الوصول إلى التطبيقات ثم حاول مجددًا.</string>
     <string name="task_app_this_app">هذا التطبيق</string>
-    <string name="task_app_access_unavailable">تعذّرت قراءة إعدادات الوصول إلى التطبيقات. أعد ضبطها من الإعدادات › الوصول إلى التطبيقات ثم حاول مجددًا.</string>
     <string name="task_app_protected">يتطلب هذا التطبيق أن تتولى الأمر بنفسك؛ لا يستطيع Mika أتمتته.</string>
     <string name="task_app_unverified">تعذّر التحقق من التطبيق الظاهر، لذا لم يُتخذ أي إجراء آخر. حاول مجددًا أو افتح التطبيق المطلوب أولًا.</string>
     <string name="task_condition_interrupted">توقف فحص الشرط</string>
@@ -92,19 +91,10 @@
     <string name="task_stopped_body">أوقفت هذه المهمة</string>
     <string name="gate_user_on_page">أنت تستخدم الصفحة، لذا أوقف Mika مؤقتًا</string>
     <string name="task_no_phone_helper_usb">توقف مساعد الهاتف (عادةً بعد إعادة تشغيل الهاتف). افتح Mika وشغّل أمر بدء USB مجددًا؛ يمكنك نسخه من «إعداد التحكم بالهاتف». لا تتأثر مهام الويب والملفات.</string>
-    <string name="drawer_screens">الشاشات الخلفية</string>
-    <string name="screens_title">الشاشات الخلفية</string>
-    <string name="screens_empty">لا توجد مهمة قيد التشغيل الآن.</string>
-    <string name="screens_note">تعمل كل مهمة قيد التشغيل على شاشة خلفية مستقلة، لتبقى شاشتك متاحة. انقر على مهمة للعودة إلى محادثتها.</string>
-    <string name="screens_using_app">يستخدم %1$s</string>
-    <string name="screens_using_browser">يستخدم المتصفح</string>
-    <string name="screens_no_app">لم يفتح تطبيقًا بعد</string>
-    <string name="screens_app_unknown">تعذّر معرفة التطبيق المفتوح الآن</string>
     <string name="screens_preview">عرض الشاشة مباشرة</string>
     <string name="screens_hide_preview">إخفاء الشاشة المباشرة</string>
     <string name="screens_waiting">بانتظار</string>
     <string name="screens_needs_you">تحتاج إليك</string>
-    <string name="screens_zoom">تكبير هذه الشاشة</string>
     <string name="task_trigger_time_limit">استغرقت المهمة المجدولة أكثر من %1$d دقيقة، لذا توقفت.</string>
     <string name="trigger_failed_streak">المهمة المجدولة: عدد مرات الفشل المتتالية %1$d</string>
     <string name="trigger_failed_streak_hint">يمكنك إيقاف هذه الخطة مؤقتًا أو تغييرها من صفحة المهام المجدولة.</string>

@@ -161,7 +161,7 @@ class ActionExecutor(
         }
         // 没有可用的同意就不执行,也不计入失败熔断
         var d = decision.judge(call.name, args, origin)
-        // 不在屏上、工具声明要问的一步(会改动东西的 root 命令):调用方问得到人就当场问,同意了按这次同意再判一次;
+        // 不在屏上、工具声明要问的一步(拨号、重置清空):调用方问得到人就当场问,同意了按这次同意再判一次;
         // 问不到人(这次运行不能问、调用方不是模型单步)就不做,照被拦下记
         val declared = if (d is Decision.Required || d is Decision.Denied) tools.approvalRisk(call.name, args) else null
         val ask = declared?.ask
@@ -169,7 +169,8 @@ class ActionExecutor(
             val hit = Irreversible(ask.action, ask.content)
             val answer = (if (d is Decision.Required) followUp.approve(ask, declared.taskWide) else null)
                 ?: return declined(call, args, origin, before, hit, ToolExecution(Refusals.unavailable()), followUp, "approval_unavailable")
-            if (answer.content["ok"] != JsonPrimitive(true)) return declined(call, args, origin, before, hit, answer, followUp, "confirmation_declined")
+            if (answer.content["ok"] != JsonPrimitive(true)) return declined(call, args, origin, before, hit, answer, followUp,
+                if (answer.content["error"] == JsonPrimitive("approval_unavailable")) "approval_unavailable" else "confirmation_declined")
             d = decision.judge(call.name, args, origin)
         }
         when (d) {
@@ -194,10 +195,7 @@ class ActionExecutor(
         dwelt.stop?.let { stop ->
             return ran(Step(call, args, origin, before, writing = false, offScreen, verb, null, followUp, reads, preset = stop, pacedMs = paced + dwelt.waitMs))
         }
-        if (writing) {
-            guards.noteAction()
-            decision.noteWrite(call.name)
-        }
+        if (writing) guards.noteAction()
         val step = Step(call, args, origin, before, writing, offScreen, verb, (d as? Decision.Traced)?.detail, followUp, reads, note = note,
             pacedMs = paced + dwelt.waitMs, idleScrolls = dwelt.idleScrolls, outward = site != null)
         // 动作一旦开始就做完并记下:脚本超时、任务取消都不能把它掐在半中间、漏掉记录

@@ -75,7 +75,7 @@ You can also say:
 - **Files**: "Transcribe this recording and turn it into meeting notes", "Combine the tables in these screenshots into one Excel sheet" <sub>(each conversation has a Linux sandbox that runs Python, Node and shell)</sub>
 - **Create**: send a photo, "change the background to a beach"; "make a 5-second video from this photo" <sub>(images with OpenAI or Gemini, videos with Volcengine Ark Seedance or OpenAI, all on your own key)</sub>
 - **Calls**: "Call the repairman and ask what time he can come fix the AC tomorrow"; after a call, draft a follow-up message <sub>(Standard mode: speech recognition → your chat model → speech synthesis, any models; or Realtime with OpenAI Realtime or Volcengine Ark Doubao)</sub>
-- **Phone data**: "Move tomorrow's meeting to 4 and text everyone invited", "What was that verification code just now?", "Turn on Do Not Disturb and turn it off at 7 tomorrow" <sub>(asks you before deleting or texting)</sub>
+- **Phone data**: "Move tomorrow's meeting to 4 and text everyone invited", "What was that verification code just now?", "Turn on Do Not Disturb and turn it off at 7 tomorrow"
 - **Automation**: "Do my daily check-ins in these shopping apps, and every day at 8 from now on", "Tell me when this drops by more than $50"
 - **Mini apps**: "Make me a water-intake tracker", "How much water did I drink this week?" <sub>(little tools Mika builds in chat, each with its own data and screen; scheduled tasks and reminders can write into them)</sub>
 
@@ -154,7 +154,7 @@ You can also skip the key and sign in with a ChatGPT (Plus / Pro), xAI / Grok or
 
 ## Which phones
 
-Chat, web and files work from Android 10; operating apps needs Android 12, and **Android 14+ is recommended**. Not sure your phone is up to it? Run Settings › Advanced › Recovery & repair › **Compatibility self-check**: it takes about a minute, and you can [send us the results](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) in one tap.
+Chat, web and files work from Android 10; operating apps needs Android 12, and **Android 14+ is recommended**. Not sure your phone is up to it? Run Settings › Advanced › **Compatibility self-check**: it takes about a minute, and you can [send us the results](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) in one tap.
 
 <details>
 <summary>Detailed requirements</summary>
@@ -170,8 +170,8 @@ Chat, web and files work from Android 10; operating apps needs Android 12, and *
 
 ## Privacy & safety
 
-- **There is no Mika server**: what you say and what's on your screen go only to the model provider you set up; API keys and memories are stored encrypted on the phone, conversations and run records stay on the device, and update checks only contact GitHub and the update mirrors listed under About (on by default; you can edit them or turn them off).
-- Memory keeps only preferences and ways of doing things you've clearly told it, and you can view, edit or delete them; passwords, verification codes and card numbers are never kept.
+- **There is no Mika server**: what you say and what's on your screen go only to the model provider you set up; API keys are stored encrypted on the phone; memories, conversations and run records stay on the device (Android backup and phone transfer carry them to a new phone, without the keys), and update checks only contact GitHub and the update mirrors listed under About (on by default; you can edit them or turn them off).
+- Memory keeps only preferences and ways of doing things you've clearly told it, and you can view, edit or delete them; passwords, codes and card numbers are kept only when you ask it to remember them.
 - Operating third-party apps and websites automatically may break their terms of service, so use your own judgment. For anything important, use Ask mode and check the results ([disclaimer](docs/disclaimer.en.md)). Apps like WeChat run their own risk controls and may show a security warning or restrict login when operated automatically: keep the pace moderate and be careful with important accounts.
 
 <details>

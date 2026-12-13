@@ -103,19 +103,17 @@
 
     <!-- 用 ChatGPT 登录 -->
     <string name="chatgpt_use_plan_title">Use your ChatGPT plan</string>
-    <string name="chatgpt_use_plan_body">Complete eligible AI requests in this app with usage included in your ChatGPT plan or credits balance. Works with ChatGPT Plus and Pro. Mika itself is free; nothing is charged by Mika.</string>
+    <string name="chatgpt_use_plan_body">Uses the usage in your ChatGPT Plus / Pro plan. Mika doesn’t charge anything extra.</string>
     <string name="chatgpt_continue">Continue with ChatGPT</string>
     <string name="chatgpt_waiting">Finish signing in in your browser, then come back to Mika.</string>
     <string name="chatgpt_welcome_title">You’re using your ChatGPT plan</string>
-    <string name="chatgpt_welcome_body">Eligible usage in this app uses your ChatGPT plan. Manage usage in your ChatGPT settings.</string>
     <string name="chatgpt_got_it">Got it</string>
     <string name="chatgpt_account">Account</string>
     <string name="chatgpt_signed_in">Signed in</string>
     <string name="chatgpt_signed_out">Signed out</string>
     <string name="chatgpt_sign_out">Sign out</string>
     <string name="chatgpt_manage_usage">Manage usage</string>
-    <string name="chatgpt_plan_note">Using ChatGPT plan. On Plus, the 5-hour limit is shared with other apps that use your plan; Pro has no 5-hour limit.</string>
-    <string name="chatgpt_signed_out_note">Signed out on this phone. Continue with ChatGPT to use your plan again; your model choices are kept.</string>
+    <string name="chatgpt_plan_note">On Plus, the 5-hour limit is shared with your other apps that use the plan.</string>
     <string name="chatgpt_revoke_unconfirmed">Signed out on this phone, but ChatGPT didn’t confirm it. You can also disconnect Mika in your ChatGPT settings.</string>
     <string name="chatgpt_fail_denied">Sign-in was cancelled. If the page said the required permission isn’t available: using your plan needs ChatGPT Plus or Pro. With a free account, add another provider’s API key instead.</string>
     <string name="chatgpt_fail_mismatch">The sign-in reply didn’t match this attempt. Please try again.</string>
@@ -151,8 +149,8 @@
     <string name="account_fail_no_sub">This account does not have a usable xAI subscription.</string>
     <string name="account_fail_network">Could not reach the sign-in service. Check the network and try again.</string>
     <string name="account_fail_issuer">The sign-in address was not allowed, so nothing was sent.</string>
-    <string name="account_signed_in_note_xai">Using your xAI / Grok subscription. Usage is shared with other clients on this account. This sign-in reuses the public sign-in client of xAI\'s official command-line tool; see the notice shown before you continue.</string>
-    <string name="account_signed_out_note">Signed out on this phone. To revoke the grant on xAI too, disconnect it in your xAI account settings. Model choices are kept.</string>
+    <string name="account_signed_in_note_xai">Usage is shared with other clients on this account.</string>
+    <string name="account_signed_out_note">To revoke the grant on xAI too, disconnect it in your xAI account settings.</string>
     <string name="account_manage_xai">Open xAI account</string>
     <string name="signin_group">Sign in with an account · no key needed</string>
     <string name="signin_key_group">Enter an API key</string>
@@ -164,8 +162,8 @@
     <string name="signin_use_key">Use an API key instead</string>
     <string name="signin_stored_note">Sign-in details are stored encrypted on this phone only and are never written to logs.</string>
     <string name="signin_xai_title">Sign in with xAI</string>
-    <string name="signin_xai_body">Use Grok in Mika with your SuperGrok or X Premium+ subscription, with no separate API credit to buy. Requests go straight to xAI.</string>
-    <string name="signin_xai_risk">This sign-in borrows the public sign-in entry of xAI\'s official command-line tool; xAI did not set it up for Mika. xAI may restrict this use, and some subscription tiers still can\'t make calls after signing in (you\'ll see 403). If that happens, use an xAI API key instead.</string>
+    <string name="signin_xai_body">No separate API credit to buy. Requests go straight to xAI.</string>
+    <string name="signin_xai_risk">This borrows the sign-in entry of xAI’s command-line tool, and xAI may restrict it. If you see 403, use an API key instead.</string>
     <string name="signin_xai_starting">Opening the xAI confirmation page…</string>
     <string name="signin_xai_code_title">Confirm in your browser</string>
     <string name="signin_xai_code_body">The xAI confirmation page is open. Check that the code there matches the one below, then approve.</string>
@@ -173,14 +171,15 @@
     <string name="signin_xai_code_copy_reopen">Copy the code and reopen the page</string>
     <string name="signin_xai_code_waiting">Waiting for you to confirm in the browser…</string>
     <string name="signin_xai_403_note">If calls fail with 403, your subscription tier can\'t use this API. Use an xAI API key instead.</string>
+    <string name="signin_xai_403_link">Seeing 403?</string>
     <string name="signin_openrouter_title">Sign in with OpenRouter</string>
-    <string name="signin_openrouter_body">Opens OpenRouter\'s authorization page. Once you approve, OpenRouter gives Mika a key of your own; usage comes out of your OpenRouter balance, and hundreds of models are ready at once.</string>
-    <string name="signin_openrouter_note">This is OpenRouter\'s official sign-in for third-party apps. The key is stored encrypted on this phone; if you no longer want it, delete it on OpenRouter\'s Keys page.</string>
+    <string name="signin_openrouter_body">Approve on OpenRouter; usage comes out of your OpenRouter balance.</string>
+    <string name="signin_openrouter_note">The key is stored only on this phone, encrypted.</string>
     <string name="signin_openrouter_authorize">Authorize on OpenRouter</string>
     <string name="signin_openrouter_waiting">Approve in the browser, then come back to Mika.</string>
     <string name="signin_openrouter_manage">Open OpenRouter\'s Keys page</string>
-    <string name="signin_openrouter_signed_in_note">Usage comes out of your OpenRouter balance. The key is stored encrypted on this phone; to stop using it, delete the key named \"Mika\" on OpenRouter\'s Keys page.</string>
-    <string name="signin_openrouter_signed_out_note">The key was deleted from this phone. It still exists on OpenRouter; delete it on the Keys page. Model choices are kept.</string>
+    <string name="signin_openrouter_signed_in_note">Usage comes out of your OpenRouter balance.</string>
+    <string name="signin_openrouter_signed_out_note">This key still exists on OpenRouter; you can delete it on the Keys page.</string>
     <string name="signin_set_main">Set as main model</string>
     <string name="signin_set_main_note">Mika uses it to get things done</string>
     <string name="signin_sign_out_note">Only clears the sign-in on this phone</string>
@@ -314,7 +313,6 @@
     <string name="tool_video_save">Save video</string>
     <string name="tool_share_video">Share video to app</string>
     <string name="role_video">Video model</string>
-    <string name="role_video_what">Lets Mika generate short videos</string>
     <string name="video_hint">Mika can generate short videos from a prompt with your own video model. Prompts are sent to the service you pick, and each video is billed by that service.</string>
     <string name="video_enable">Allow Mika to generate videos</string>
     <string name="video_enable_note">Off by default. Each generation is billed by the service</string>
@@ -343,4 +341,8 @@
     <string name="provider_url_invalid">Enter a valid http:// or https:// URL</string>
     <string name="provider_url_duplicate">A provider with this address already exists</string>
     <string name="provider_url_save_failed">Couldn’t save the URL; try again</string>
+    <string name="models_group_generate">Generate</string>
+    <string name="models_group_more">More</string>
+    <string name="models_decision">Decision model</string>
+    <string name="models_fallbacks">Backup models</string>
 </resources>

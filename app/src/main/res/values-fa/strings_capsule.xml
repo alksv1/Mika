@@ -67,4 +67,6 @@
     <string name="region_capture_text_place">قرار دادن متن</string>
     <string name="region_capture_frozen">صفحه ثابت شده است</string>
     <string name="region_capture_rotated">صفحه چرخید، پس این گرفتن ناحیه لغو شد</string>
+    <string name="capsule_look_group">ظاهر</string>
+    <string name="capsule_assistant_group">فراخواندن Mika بدون کپسول</string>
 </resources>

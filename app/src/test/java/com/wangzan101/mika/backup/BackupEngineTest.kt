@@ -72,7 +72,6 @@ class BackupEngineTest {
         filesDir.write("proactive/journal.bin", exportCipher.encrypt("journal-plain".toByteArray()))
         filesDir.write("workflows-v1.bin", exportCipher.encrypt("""{"templates":[],"runs":[]}""".toByteArray()))
         filesDir.write("saved-checklists-v1.bin", exportCipher.encrypt("""[]""".toByteArray()))
-        filesDir.write("sms-login-consent.txt", exportCipher.encrypt("""{"version":2,"enabled":false}""".toByteArray()))
         prefsDir.write(
             "web_search.xml",
             """<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name="enabled" value="true" /><string name="api_key_encrypted_you">${b64(exportCipher.encrypt("you-key".toByteArray()))}</string><string name="api_key_encrypted">${b64(exportCipher.encrypt("legacy-search-key".toByteArray()))}</string><string name="endpoint_you">https://you.example</string></map>""",
@@ -128,7 +127,6 @@ class BackupEngineTest {
         assertTrue(manifest.entries.any { it.path == "files/proactive/topics.bin" && it.alias == "mika-proactive-topics" })
         assertTrue(manifest.entries.any { it.path == "files/workflows-v1.bin" && it.encrypted && it.alias == "mika-workflows" })
         assertTrue(manifest.entries.any { it.path == "files/saved-checklists-v1.bin" && it.encrypted && it.alias == "mika-saved-checklists" })
-        assertTrue(manifest.entries.any { it.path == "files/sms-login-consent.txt" && it.encrypted && it.alias == "mika-sms-login-profiles" })
         assertTrue(manifest.skippedProviderKeys.isEmpty())
         assertTrue(manifest.skippedPrefs.isEmpty())
         // 任务记忆在盘上是 task_memory/task_memory.bin:导出时要按 mika-memory 解密,不能把原机密文打进 ZIP。
@@ -154,7 +152,6 @@ class BackupEngineTest {
         assertEquals("contacts-plain", String(importCipher.decrypt(File(dstFiles, "proactive/contacts.bin").readBytes())))
         assertEquals("""{"templates":[],"runs":[]}""", String(importCipher.decrypt(File(dstFiles, "workflows-v1.bin").readBytes())))
         assertEquals("""[]""", String(importCipher.decrypt(File(dstFiles, "saved-checklists-v1.bin").readBytes())))
-        assertEquals("""{"version":2,"enabled":false}""", String(importCipher.decrypt(File(dstFiles, "sms-login-consent.txt").readBytes())))
 
         // Prefs: encrypted values were decrypted on export and re-encrypted on import;
         // plain values survive untouched.
@@ -599,12 +596,11 @@ class BackupEngineTest {
         buildSource(srcFiles, srcPrefs)
         srcFiles.write("runs/r1/screens/0001.jpg", ByteArray(16))
         srcFiles.write("runs/r1/run.json", "{}")
-        srcFiles.write("personal/replays/a/0001.jpg", ByteArray(16))
         srcFiles.write("notes/screens/keep.txt", "keep")
         val out = ByteArrayOutputStream()
         val exported = engine(srcFiles, srcPrefs, exportCipher).export { out }
         val keys = readZip(out.toByteArray()).keys
-        assertTrue(keys.none { it.contains("runs/r1/screens") || it.contains("personal/replays") })
+        assertTrue(keys.none { it.contains("runs/r1/screens") })
         assertTrue("files/runs/r1/run.json" in keys)
         assertTrue("files/notes/screens/keep.txt" in keys)
         assertTrue(exported.excluded.any { it.startsWith("runs/*/screens/") })

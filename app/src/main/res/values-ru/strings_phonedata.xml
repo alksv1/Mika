@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="phone_data_group">Данные телефона</string>
-    <string name="phone_data_grant">Разрешить всё сразу</string>
-    <string name="phone_data_grant_sub">Готово групп данных: %1$d из %2$d</string>
-    <string name="phone_data_grant_done">Всё разрешено</string>
-    <string name="phone_data_grant_missing">Не разрешено: %1$s</string>
-    <string name="phone_data_footer">Mika может напрямую читать и менять SMS, журнал звонков, контакты, календарь, данные о здоровье, файлы, местоположение, время использования и настройки. Встроенный помощник выдаёт разрешения один раз; без них Mika продолжает работать через экраны приложений.</string>
+    <string name="phone_data_access_sms">SMS</string>
+    <string name="phone_data_access_calllog">Журнал звонков</string>
+    <string name="phone_data_access_contacts">Контакты</string>
+    <string name="phone_data_access_calendar">Календарь</string>
+    <string name="phone_data_access_media">Фото и файлы</string>
+    <string name="phone_data_access_location">Местоположение</string>
+    <string name="phone_data_access_usage">Время использования</string>
+    <string name="phone_data_access_apps">Установленные приложения</string>
+    <string name="phone_data_access_phone">Состояние телефона</string>
+    <string name="phone_data_access_settings">Системные настройки</string>
+    <string name="phone_data_access_health">Здоровье</string>
+    <string name="phone_data_list_separator">", "</string>
+    <string name="phone_ops_group_how">Как Mika управляет телефоном</string>
+    <string name="phone_ops_group_online">Оставаться на связи</string>
+    <string name="phone_data_summary">%1$s и другое · %2$d видов</string>
+    <string name="phone_data_ready">Читает напрямую</string>
+    <string name="phone_data_needs_helper">Сначала подключите встроенного помощника</string>
 </resources>

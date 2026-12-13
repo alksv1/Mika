@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="phone_data_group">Datos del teléfono</string>
-    <string name="phone_data_grant">Conceder todo a la vez</string>
-    <string name="phone_data_grant_sub">%1$d de %2$d grupos listos</string>
-    <string name="phone_data_grant_done">Todo concedido</string>
-    <string name="phone_data_grant_missing">Sin conceder: %1$s</string>
-    <string name="phone_data_footer">Permite a Mika leer y cambiar directamente SMS, llamadas, contactos, calendario, salud, archivos, ubicación, uso y ajustes. El asistente integrado concede los permisos una vez; sin ellos Mika sigue trabajando a través de las pantallas de las apps.</string>
+    <string name="phone_data_access_sms">SMS</string>
+    <string name="phone_data_access_calllog">Registro de llamadas</string>
+    <string name="phone_data_access_contacts">Contactos</string>
+    <string name="phone_data_access_calendar">Calendario</string>
+    <string name="phone_data_access_media">Fotos y archivos</string>
+    <string name="phone_data_access_location">Ubicación</string>
+    <string name="phone_data_access_usage">Tiempo de uso</string>
+    <string name="phone_data_access_apps">Apps instaladas</string>
+    <string name="phone_data_access_phone">Estado del teléfono</string>
+    <string name="phone_data_access_settings">Ajustes del sistema</string>
+    <string name="phone_data_access_health">Salud</string>
+    <string name="phone_data_list_separator">", "</string>
+    <string name="phone_ops_group_how">Cómo Mika maneja tu teléfono</string>
+    <string name="phone_ops_group_online">Mantener conectado</string>
+    <string name="phone_data_summary">%1$s y más · %2$d tipos</string>
+    <string name="phone_data_ready">Lectura directa</string>
+    <string name="phone_data_needs_helper">Conecta antes el asistente integrado para leer directo</string>
 </resources>

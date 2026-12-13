@@ -3,13 +3,13 @@
     <string name="rec_a11y">Ativar a acessibilidade por mim</string>
     <string name="rec_default_on">Ativado por padrão</string>
     <string name="rec_learn_what">O que fazem estas opções?</string>
-    <string name="rec_a11y_body">O Mika usa a Acessibilidade para ler o texto e os botões da tela. Com isto ativado, o Mika liga para você o próprio serviço de acessibilidade nas configurações do sistema; outros serviços de acessibilidade que você usa não são afetados. Desative e o Mika desliga o próprio serviço.</string>
+    <string name="rec_a11y_body">Mantém ligado o serviço de acessibilidade do próprio Mika (para ler a tela); seus outros serviços não são tocados.</string>
     <string name="rec_battery">Bateria sem restrições</string>
-    <string name="rec_battery_body">Com isto ativado, o Mika se adiciona às exceções de otimização de bateria do sistema, para não ser interrompido em segundo plano para economizar energia, e o controle do celular cai menos. Pode gastar um pouco mais de bateria. Desative para voltar ao padrão do sistema.</string>
+    <string name="rec_battery_body">Impede o sistema de parar o Mika em segundo plano para economizar energia; pode gastar um pouco mais de bateria.</string>
     <string name="rec_boot">Restaurar após reiniciar</string>
-    <string name="rec_boot_body">A “Depuração wireless” se desativa sozinha depois de reiniciar. Com isto ativado, o Mika a ativa de novo na inicialização e reconecta. Isso exige a permissão “Modificar configurações do sistema”, usada só para ativar a Depuração wireless, e funciona apenas em redes Wi-Fi em que você confia. Desativar isto ou desparear devolve a permissão.</string>
+    <string name="rec_boot_body">Depois de ligar, ativa a depuração sem fio e reconecta. Usa a permissão “Modificar configurações do sistema” só para isso e só em Wi-Fi confiáveis.</string>
     <string name="rec_auto_wireless">Ativar a Depuração wireless automaticamente</string>
-    <string name="rec_auto_wireless_body">Depois que o Wi-Fi cai ou o celular reinicia, o sistema desativa a “Depuração wireless”. O controle do celular normalmente não precisa dela — só ao reiniciar (por exemplo, depois de uma atualização do Mika). Com isto ativado, nesses momentos e enquanto estiver no Wi-Fi, o Mika a ativa e reconecta, mas nunca a desativa por você. Isso usa a mesma permissão “Modificar configurações do sistema” de “Restaurar após reiniciar” e funciona apenas em redes Wi-Fi que você permitiu. Desative e o Mika deixa de fazer isso.</string>
+    <string name="rec_auto_wireless_body">Ativa a depuração sem fio e reconecta quando preciso, mas nunca a desativa por você. Usa a mesma permissão do item anterior.</string>
     <string name="rec_need_setup">Conclua primeiro a configuração do controle do celular</string>
     <string name="rec_failed">Não foi possível concluir. Confirme que o controle do celular está pronto e tente de novo.</string>
     <string name="rec_working">Processando…</string>
@@ -23,7 +23,6 @@
     <string name="rec_needs_pairing">Só funciona depois de parear a Depuração wireless. O assistente foi iniciado com o comando USB, então execute o comando de novo depois que o celular reiniciar.</string>
     <string name="rec_shizuku_no_wireless">A depuração sem fio não é usada enquanto o Shizuku estiver selecionado. O Mika se reconecta pelo Shizuku assim que ele estiver em execução.</string>
     <string name="rec_exclude_recents">Ocultar dos Recentes</string>
-    <string name="rec_exclude_recents_sub">Não mostrar o Mika na lista de apps recentes do sistema.</string>
     <string name="rec_exclude_recents_failed">Não foi possível mudar a visibilidade nos Recentes. Sua escolha salva não mudou; tente de novo.</string>
     <string name="rec_failed_reason">Motivo: %1$s</string>
     <string name="rec_restart_failed">Não foi possível reiniciar automaticamente o serviço de acessibilidade.</string>

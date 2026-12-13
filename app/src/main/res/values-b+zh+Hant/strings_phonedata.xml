@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="phone_data_group">手機資料</string>
-    <string name="phone_data_grant">一鍵全部授權</string>
-    <string name="phone_data_grant_sub">%2$d 組資料裡 %1$d 組已就緒</string>
-    <string name="phone_data_grant_done">已全部授權</string>
-    <string name="phone_data_grant_missing">沒授上:%1$s</string>
-    <string name="phone_data_footer">讓 Mika 直接讀寫簡訊、通話紀錄、聯絡人、日曆、健康、檔案、位置、使用時間和系統設定。權限由內建助手一次授好;沒有這些權限時 Mika 照樣經各 App 的介面去做。</string>
+    <string name="phone_data_access_sms">簡訊</string>
+    <string name="phone_data_access_calllog">通話記錄</string>
+    <string name="phone_data_access_contacts">聯絡人</string>
+    <string name="phone_data_access_calendar">日曆</string>
+    <string name="phone_data_access_media">相片和檔案</string>
+    <string name="phone_data_access_location">位置</string>
+    <string name="phone_data_access_usage">使用時間</string>
+    <string name="phone_data_access_apps">已安裝應用程式</string>
+    <string name="phone_data_access_phone">電話狀態</string>
+    <string name="phone_data_access_settings">系統設定</string>
+    <string name="phone_data_access_health">健康</string>
+    <string name="phone_data_list_separator">"、"</string>
+    <string name="phone_ops_group_how">Mika 怎麼操作手機</string>
+    <string name="phone_ops_group_online">保持連線</string>
+    <string name="phone_data_summary">%1$s等 %2$d 項</string>
+    <string name="phone_data_ready">可以直接讀</string>
+    <string name="phone_data_needs_helper">先連上內建助手，才能直接讀</string>
 </resources>

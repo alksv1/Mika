@@ -6,7 +6,7 @@
 
 - 按 `spec.capabilities` 选能力;无人在场的运行去掉追问、确认、接管、建定时、改画像这几个工具;只读运行只留只读工具(外加网页打开地址)。
 - 通用工具(`core/general/`)一直都在:`ask_user`、`hand_to_user`、`handle_obstacle`、`end_not_done`、`wait`、`view_past_screens` 等。
-  条件满足才提供的:`request_confirmation`(花钱前请用户同意;有确认关卡才有:询问模式、有人在场时)、记忆工具(「使用记忆」打开才有)、知识与技能查阅(有知识目录才有,`LookupTools`)、`schedule_task`、`spawn_agent`、`history_read`(有运行记录、之前有记过运行的轮次才有)、`notices_read`(读这两天的通知原文,和存着的各天、各周、各月的归纳;主动能力的「当日消息归纳」开着、激进程度不是最保守的一档、任务是用户在手机上发起的才有)、`web_search`(用户在设置里配好网页搜索服务才有;没配时走浏览器)、`web_fetch`(不开浏览器直接取一页的文字;网页搜索选了 Ollama 时先经 Ollama 取,没取到再直接取;取不到正文时让模型改用浏览器)。
+  条件满足才提供的:`request_confirmation`(花钱前请用户同意;有确认关卡才有:询问模式、有人在场时)、记忆工具(「使用记忆」打开才有)、知识与技能查阅(有知识目录才有,`LookupTools`)、`schedule_task`、`spawn_agent`、`history_read`(有运行记录、之前有记过运行的轮次才有)、`notices_read`(读这两天的通知原文,和存着的各天、各周、各月的归纳;主动能力的「任务里可以问通知」开着、任务是机主自己的(手机上、渠道私聊、定时)才有)、`web_search`(用户在设置里配好网页搜索服务才有;没配时走浏览器)、`web_fetch`(不开浏览器直接取一页的文字;网页搜索选了 Ollama 时先经 Ollama 取,没取到再直接取;取不到正文时让模型改用浏览器)。
 
 除下面几节的 phone、web、sandbox 外,`core/cap/` 下还有:`audio/`(文字合成成音频、存进音乐库;没配声音模型不装)、`image/`(生成、改图、存相册;没配图片模型不装)、`video/`(见「视频」)、`transcribe/`(把工作区里的音频文件转成文字)、`phonedata/`(不经界面直接读写短信、通话记录、联系人、日历、媒体、剪贴板、系统设置等,权限由内置助手一次授好)、`devicefiles/`(列出手机上的文件、记目录用途)、`root/`(已 root 且用户打开时的 root 命令)、`wechat/`(把结果发到机主微信)、`mcp/`(MCP 客户端,接用户在「MCP 服务器」里加的服务)。
 AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
@@ -165,6 +165,8 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
 - **工具**(`core/cap/phone/`、`core/screen/uistate/tools/`):
   - 基本:`phone_observe`、`phone_list_elements`、`phone_tap`、`phone_type_text`、`phone_clear_text`、`phone_scroll`、`phone_swipe`、`phone_back`、`phone_press_key`、`phone_launch_app`、`phone_share_text`、`phone_open_link`、`phone_list_apps`、`phone_screenshot`、`phone_diagnose`。
     默认的纵向 `phone_scroll` 优先用可滚动控件,找不到才退回手势。
+    `phone_press_key` 除了导航、编辑键,还能按音量(加、减、静音)和媒体键(播放/暂停、上一首、下一首、停止):这些键整机生效,交给系统音频服务(`app/cap/phone/DeviceKeys.kt`,安卓通用的 `AudioManager.adjustSuggestedStreamVolume` / `dispatchMediaKeyEvent`),不用先打开 App、也不要内置助手的注入权限;电源、Home、最近任务、搜索/助手、相机键不收。
+    `phone_open_link` 的设置页认任何 `android.settings.*` 动作,可带 `package:<包名>` 指定某个 App 的页面(应用详情页必须带),这台手机没有的页面报 `link_unresolved`(`core/tool/LinkPolicy.kt`);打开 Mika 自己的页面照旧由确认关卡按「作用在 Mika 自己身上」拦。
     `phone_tap` / `web_tap` 带 `holdMs`(500–5000 毫秒)时长按:手机端控件声明了原生长按动作就发 `ACTION_LONG_CLICK`(不看时长),动作返回成功但画面没动时再原地按住一次(有的 App 自己认按住手势),没有原生长按动作就在控件中心原地按住 `holdMs` 再抬手;只能长按的控件(按住才出菜单的列表行)读屏时也给编号;网页端在落点按下不动到点抬起。
     网页长按等待期间被取消时补发一笔取消触摸,不把页面留在按下态。
   - 查询与复合:`phone_query`(在完整控件树里按文字、资源 ID、控件类型查找,只读文字)、`phone_run`(一串有序命令,每步在当前页面重新定位,可按文字条件决定是否继续;目标缺失、无法区分、切到别的 App 时停下交回模型)、`phone_collect`(逐屏读长列表或聊天并按重叠合并)、`phone_find`(滚动找目标)、`phone_extract`(可见文字、列表行、表单字段;密码不返回值)、`phone_dialog`(读弹窗,只有给出唯一按钮文字时才点)、`phone_wait`、`phone_event`(等待或收集窗口、内容、通知事件)、`phone_gesture`(单指路径或双指)、`phone_set_wheel`(把滚轮转到一个值,见下)。
@@ -227,7 +229,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   用户在 Mika 里选定了界面语言(不是跟随系统)时,网页按这种语言请求(`app/cap/web/cdp/PageLanguage.kt`):经 `Emulation.setUserAgentOverride` 的 acceptLanguage 换 Accept-Language 和 navigator.language(s)(如 English → `en-US,en`),桌面版加在桌面身份上,手机版照搬 WebView 默认的 UA 与 UA-CH、只换语言;第一页在会话设好之前就发出去了的,设好后重新加载一次,中途换了语言的标签在下一次主文档加载前换过来;跟随系统时不覆盖,发系统给的那串。
 - 通过 WebView 的 DevTools 协议操作页面(`app/cap/web/cdp/WebDevtools.kt`),点击和输入是真实输入事件;连不上时退回注入的页面脚本。从不打开 Runtime 这一组(`Runtime.enable`):开着它时页面察觉得到挂着调试器,真机上有的网站因此一直重载;读脚本和页面脚本只用隔离世界和求值(页面脚本的 mika 调用经世界里的发件箱、由一直挂着的取件求值交回,不用要开 Runtime 的绑定),世界没了靠主框架换了文档(`Page.frameNavigated`)和求值报上下文不在来认。
 - 读屏交给模型的网页元素带状态(`ScreenJson`:手机的状态位在窗口树里,没有窗口树的快照写在元素上):`states`(checked、selected、expanded、pressed、disabled,页面脚本按原生属性和 aria 读,融合时并上无障碍树的)、`editable`、`scrollable`、`focused`、`secret`;链接带 `href`(只收 http(s),和当前页同一来源的只写路径)。
-- 读屏脚本(`app/src/main/assets/web/page.js`)的元素树里,密码框,以及 autocomplete 标着银行卡号、安全码、有效期、一次性验证码的文字输入框和 textarea,只报填了几位,不带值;这种 textarea 里的字也不进读页和摘要的正文。打字后的核对照旧在 App 里读值比对,不交给模型。
+- 读屏脚本(`app/src/main/assets/web/page.js`)的元素树里,密码框,以及 autocomplete 标着银行卡号、安全码、有效期的文字输入框和 textarea,只报填了几位,不带值(验证码框 `one-time-code` 照常读值,读脚本 `web_script` 同一条规则;手机读屏同样只遮密码框);这种 textarea 里的字也不进读页和摘要的正文。打字后的核对照旧在 App 里读值比对,不交给模型。
 - 标签页池:每个任务最多 4 个,全局最多 8 个(`app/cap/web/WebTabPool.kt`、`TabBudget.kt`)。页面要跳到外部 App 的链接不跳。
 - 下载落到当前对话工作区的 `downloads/`,不打开不安装;上传只交工作区里的文件(`WebDownloads.kt`、`UploadStaging.kt`)。
 - 只读脚本:`web_evaluate_js` 在页面的隔离环境里运行,页面对象是只读包装,写、点、跳转一律拦下,也不能联网(fetch、XMLHttpRequest、sendBeacon、WebSocket、EventSource、new Image() 一类报 blocked_network,DevTools 上见到它发出的任何请求也让这次以错误结束;页面背后的数据用 `web_capture` 读页面自己收到的响应),密码框一类的秘密输入框读出来是 `***`(同源 iframe、shadow root、template 里的也一样),它们自己接口上只有类型、名字这类页面定好的属性照读,innerHTML 一类、含秘密 textarea 的外层元素的 textContent 一类在一份不属于任何窗口的副本上打码(不构造页面的自定义元素),秘密 textarea 的子文本节点、秘密输入框的 value 属性节点读出来也是 `***`,拿到以后脱离了页面也是;按 value 属性选元素报 invalid_selector,选择器先照 CSS 的规矩还原(转义、注释、命名空间)再判断,带 `url(` 的一律拦,`web_script` 的 `mika.query` 用同一套(`core/cap/web/ReadScript.kt`、`SelectorPolicy.kt`)。
@@ -300,7 +302,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   - **进程**:页面留着时任务服务不退,没有任务在跑时前台通知换成它的常驻通知(「后台网页在运行」· 站点 · 倒计时到自动关,按钮「关闭网页」「打开对话」,进度频道);有任务在跑时它是另一条普通的常驻通知。页面关掉而没有任务时退出前台、停掉服务;服务被销毁时如实关掉那一页(Mika 退出了)。
   - **界面**:对话页在留页的那一轮下面一行绿色「这一页保持在后台运行 · 站点 · 还剩多久后自动关 · 关闭」,关了换成一句灰字「后台网页已关闭（原因）」;没有任务在跑时顶栏写「后台保持着 1 个网页」(`app/chat/ui/KeptPageRow.kt`、`KeptPageCopy.kt`)。悬浮胶囊:没有任务、结果也停完了时展开成「后台网页运行中」(绿点);开关是「从不显示」时照样不显示,只靠通知。点开是它的卡片(`CardView.Kept`):实时画面(它那块显示的最新一帧,和画中画同一个来源)、还剩多久、来自哪个对话,「打开对话」「关闭网页」。
 - 任务结束时虚拟屏上的 App:手机这一侧的虚拟屏(`AgentDisplay`)在任务收尾时随 `ResourceScope` 放掉(`AgentDisplay.release` → 内置助手 `releaseDisplay` → `VirtualDisplay.release`);这块屏建的时候带着「移除时销毁内容」的标志,上面的 App 窗口随屏一起结束(进程留不留由系统定),静音照原样恢复。留页只管网页,不管这块屏上的 App。
-- 一页一页看的节奏(`core/cap/web/PagePacing.kt` 纯逻辑,`PageDwell.kt` 接到任务上):每个动作本身的鼠标键盘节奏之外,同一网站(按可注册域名)连着换页也不秒开。
+- 一页一页看的节奏(`core/cap/web/PagePacing.kt` 纯逻辑,`PageDwell.kt` 接到任务上):操作节奏(见上)选了比「快」慢的档位时,每个动作本身的鼠标键盘节奏之外,同一网站(按可注册域名)连着换页也不秒开;默认「快」只等页面加载完,不另停留(`AppPacePlan.pagePacing` 给 `PagePacing.Off`)。
   读屏或打开网页时地址变了(不计 `#` 后面)、往下滚时页面自己又收到成批的 JSON 或文本响应(加载更多),都算来了一页;这个网站在最近 10 分钟里的第一页不停留,第二页起停留 4–7 秒,之后每多一页上下限各加 0.6 / 1 秒,最长 12 秒。
   可能换页的动作(打开同站网址、点击、后退、按键、往下滚、滑动,`web_interact` 的按键)之前补足这一页还没停够的部分,模型思考、读页面花掉的时间都算在内;打字、清空、往上滚、读不等,去别的网站不等。
   停了多久记进这次调用(`ToolExecution.waitMs` → 运行记录 `tool_result.waitMs`,小结里算等待,`do_steps` 子步的也算进那一批),不另告诉模型;只由 App 的任务装上(`toolDispatcher(webPacing = …)`),核心测试默认不等。
@@ -375,7 +377,7 @@ App 侧 `settings/VideoSelection.kt` 的 `VideoProviders` 按登记表筛服务�
 
 ## 子任务
 
-`spawn_agent`(`core/general/SpawnAgent.kt`、`core/run/ChildRuns.kt`)派一个子任务去查一个有边界的问题:只有网页和沙箱、只读、无人在场、默认 15 步(模型可传 `maxSteps`,1–40),不能追问、不能对外发送、不能写记忆、不能建定时、不能再派子任务,也没有知识与技能查阅工具。
+`spawn_agent`(`core/general/SpawnAgent.kt`、`core/run/ChildRuns.kt`)派一个子任务去做一件有边界的事:和主任务一样能操作(点、滑、填、跑命令),每一步过同一套确认和每步关卡(锁屏、暂停、不碰 Mika 自己的界面);一次只派一个(`goal`)时主任务在等它,手机屏借给它用;几个并排派(`tasks`)时各开一个网页标签页,手机屏只有一块,不给。无人在场、默认 15 步(模型可传 `maxSteps`,1–40),不能追问、不能写记忆、不能建定时、不能再派子任务,也没有知识与技能查阅工具。
 结果有长度上限(默认 4,000 字,模型可传 `maxResultChars`,500–8,000;超出范围的拉回范围内,不是整数的按参数错退回;截掉时结果里写 `truncated` 和原始长度 `fullLength`;执行器交回全文,落盘记录另存最多 4,000 字的预览),作为不可信的观察交回父任务;一次只派一个,父任务等它做完;子任务做完不等于用户的目标完成。
 只在对话界面发起、有网页能力的运行里提供。
 
@@ -394,7 +396,7 @@ App 侧 `settings/VideoSelection.kt` 的 `VideoProviders` 按登记表筛服务�
 ## 电脑连接:CLI 与 MCP
 
 两个方向。
-**Mika 作为 MCP 服务器**(电脑连接)已经接上,三种连法:经 USB(电脑用 adb 打开,只听回环)、经局域网 / 私有组网(用户在设置里打开,默认关),和经自托管远程网关(手机主动出站 WSS 连 `companions/relay/`,见下文 `RelayGateway` 与 [remote-mcp.md](remote-mcp.md));三种通道都能走 CLI(`/api/v1`)或 MCP(`/mcp`),引导页 `McpScreen` 先选协议再选通道;**Mika 作为 MCP 客户端**去连外部服务器(设置 › 高级 › MCP 服务器):`core/cap/mcp/HttpMcpClient.kt` 走 Streamable HTTP(2025-03-26),`LegacySseMcpClient.kt` 走旧版 HTTP+SSE(2024-11-05),`StdioMcpClient.kt` 走沙箱里的本地进程;`McpOAuth.kt` 支持 OAuth 2.1 发现、动态注册、PKCE 与刷新,也可手动填 Bearer;工具按注解定风险、开局冻结,resources/prompts 合成只读工具。
+**Mika 作为 MCP 服务器**(电脑连接)已经接上,三种连法:经 USB(电脑用 adb 打开,只听回环)、经局域网 / 私有组网(用户在设置里打开,默认关),和经自托管远程网关(手机主动出站 WSS 连 `companions/relay/`,见下文 `RelayGateway` 与 [remote-mcp.md](remote-mcp.md));三种通道都能走 CLI(`/api/v1`)或 MCP(`/mcp`),引导页 `McpScreen` 先选协议再选通道;**Mika 作为 MCP 客户端**去连外部服务器(设置 › MCP 服务器):`core/cap/mcp/HttpMcpClient.kt` 走 Streamable HTTP(2025-03-26),`LegacySseMcpClient.kt` 走旧版 HTTP+SSE(2024-11-05),`StdioMcpClient.kt` 走沙箱里的本地进程;`McpOAuth.kt` 支持 OAuth 2.1 发现、动态注册、PKCE 与刷新,也可手动填 Bearer;工具按注解定风险、开局冻结,resources/prompts 合成只读工具。
 连接恢复在 `core/cap/mcp/McpLink.kt`:`McpLinkState` 是三种传输共用的「已断」标记(读循环结束、stdio 进程退出、HTTP 会话失效 404);`ResilientMcpEndpoint` 在连接已断时先重连握手再发,请求发出前就发现已断(`McpSessionLostException`)的重连后重发一次,已发出、等回复时断开的直接失败、不重发(结果未知,避免重复副作用),目录沿用第一次连接时的。
 外部 MCP 工具的长结果和结果里的二进制(图片、音频、文件)由 `ConversationMcpResultStore`(`app/mcp/`)写进当前任务工作区的 `mcp-results/`,模型再用 `read_file` 等工具读。
 对外工具名统一为 `mcp_<服务编号>__<工具名>`，非法字符替换为下划线；超过 64 字符或清洗后撞名的工具使用带 SHA-256 摘要的短名。
@@ -426,7 +428,7 @@ The MCP client passes each connected server's `instructions` to the model as bou
 - 另外三组手机工具由 `PhoneTools`(`core/mcp/PhoneTools.kt`)汇总,MCP 和 HTTP 共用,按构造时是否传入对应能力才注册(HTTP 发现响应对应 `device_control`、`calls`、`miniapps`、`miniapp_import`):`McpDeviceTools`(`mika_device_state`、`mika_wake_device`、`mika_unlock_device`)、`McpCallTools`(`mika_call_state`、`mika_call_dial`、`mika_call_answer`、`mika_call_hangup`、`mika_call_takeover`)、`McpMiniAppTools`(`mika_miniapp_list`、`mika_miniapp_query`、`mika_miniapp_run`、`mika_miniapp_authoring`、`mika_miniapp_open`、`mika_miniapp_save`、`mika_miniapp_import`)。
   Mika 暂停期间,亮屏、解锁、拨号、接听和小应用的写入、保存、导入一律拒绝(`PhoneTools.PAUSE_REFUSED`,两种入口同一处)。
 - `RemoteEndpoints`(`core/remote/RemoteEndpoints.kt`):完成传输认证后的共用协议路由,持有 `RemoteTaskService`,把 `/api/v1` 交给普通 API、`/mcp` 交给 MCP,并记录近期活动。它不认证连接,由调用者先完成对应入口的认证。
-- `RemoteTaskLog`(`core/remote/RemoteTaskLog.kt`):远程任务记录。
+- `RemoteTaskLog`(`core/remote/RemoteTaskLog.kt`):电脑交来的任务的记录(连接电脑页状态卡底部进入)。
   `RemoteEndpoints` 把每次请求的任务入口包一层 `LoggedRemoteTasks`,开任务成功时记一条:时间、经哪条路(USB / 局域网与私有组网 / 远程网关)、来源地址、过 `Redactor` 后截短的目标和任务编号(同一任务重发只记一次),存在 `files/remote_task_log.json`,只留最近 100 条。
   只是记录,不拦请求。
   手机「电脑连接」页状态下面一行进去看(`app/mcp/ui/McpTaskLogScreen.kt`),有运行记录的按任务编号找到 run id 打开运行过程。
@@ -467,7 +469,7 @@ The MCP client passes each connected server's `instructions` to the model as bou
   先选 CLI / Skill 或 MCP,再选两者共用的 USB、Wi-Fi / 私有网络或远程网关方式。
   CLI 只有安装和连接两步,connect 自带验连;网络方式提供 HTTP 根地址、令牌文件命令及令牌复制,MCP 则提供 /mcp 配置。
   切换引导不改变权限。
-  访问开关、令牌管理和远程唤醒放在默认收起的高级设置中;网络 MCP 配置预览也默认收起且隐藏令牌,复制时才生成完整配置。
+  顶部状态卡带「复制给电脑上的 AI」(复制给电脑上 AI 的安装连接指引,它自己选 Skill、CLI 或 MCP);连接步骤在「自己动手连」子页;访问开关、查看历史和远程唤醒平铺在「允许电脑」,令牌、端口、通知、远程网关在「更多」;网络 MCP 配置预览也默认收起且隐藏令牌,复制时才生成完整配置。
   地址和请求时间沿用页面内两秒刷新。
   `ComputerAccessScreenTest` 验证引导切换、显式权限操作、状态和配置复制。
 

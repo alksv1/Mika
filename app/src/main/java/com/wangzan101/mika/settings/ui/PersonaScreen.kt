@@ -31,7 +31,6 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
-import com.wangzan101.mika.core.model.TokenEstimate
 import com.wangzan101.mika.core.prompt.PersonaPrompt
 import com.wangzan101.mika.core.prompt.PersonaStyle
 import com.wangzan101.mika.settings.Persona
@@ -153,7 +152,7 @@ private fun PersonaPage(store: PersonaStore, onBack: () -> Unit, onManage: () ->
         // 卡片本身就是输入框的外形:里面是不带描边的输入区(同卡片里的输入行),不再套一层直角的框
         val promptNote = listOf(
             if (tooLong) stringResource(R.string.persona_prompt_too_long, PersonaPrompt.MAX_PROMPT_CHARS)
-            else stringResource(R.string.persona_counter, prompt.length, TokenEstimate.of(prompt)),
+            else stringResource(R.string.persona_counter, prompt.length),
             stringResource(R.string.persona_empty_sub),
             stringResource(R.string.persona_applies_note),
         ).joinToString("\n")

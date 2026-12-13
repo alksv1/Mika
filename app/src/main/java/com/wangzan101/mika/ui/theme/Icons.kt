@@ -54,6 +54,8 @@ object MikaIcons {
     val Trash = stroke("trash", "M4 7 h16 M9 7 V4.5 h6 V7", "M6.5 7 l1 13 h9 l1 -13")
     /** 语音转文字:一支话筒。 */
     val Mic = stroke("mic", "M9 6 a3 3 0 0 1 6 0 v5 a3 3 0 0 1 -6 0 z", "M5 11 a7 7 0 0 0 14 0", "M12 18 v3")
+    /** 声波:和 Mika 语音聊天(听筒留给 AI 电话)。 */
+    val Wave = stroke("wave", "M4 10 v4 M8 7 v10 M12 4 v16 M16 7 v10 M20 10 v4")
     /** 麦克风关了:话筒加一道斜线(通话静音)。 */
     val MicOff = stroke("mic-off", "M9 6 a3 3 0 0 1 6 0 v5 a3 3 0 0 1 -6 0 z", "M5 11 a7 7 0 0 0 14 0", "M12 18 v3", "M4 4 l16 16")
     /** 挂断:横放的听筒。 */
@@ -69,6 +71,10 @@ object MikaIcons {
     )
     /** 轻量模型:一片叶子。 */
     val Leaf = stroke("leaf", "M5 19 c0 -8 5 -13 14 -14 c0 9 -5 14 -13 14", "M5 19 l7 -7")
+    /** 拖动排序的把手:三道横线。 */
+    val Grip = stroke("grip", "M5 8 h14", "M5 12 h14", "M5 16 h14")
+    /** 小应用:一个方块盒子。 */
+    val Cube = stroke("cube", "M12 3 l8 4.5 v9 L12 21 l-8 -4.5 v-9 z", "M4 7.5 l8 4.5 l8 -4.5", "M12 12 v9")
     val Apps = stroke(
         "apps",
         "M5.8 4 h2.9 a1.8 1.8 0 0 1 1.8 1.8 v2.9 a1.8 1.8 0 0 1 -1.8 1.8 h-2.9 a1.8 1.8 0 0 1 -1.8 -1.8 v-2.9 a1.8 1.8 0 0 1 1.8 -1.8 z",
@@ -83,10 +89,20 @@ object MikaIcons {
     val Doc = stroke(
         "doc", "M14 3 H7 a2 2 0 0 0 -2 2 v14 a2 2 0 0 0 2 2 h10 a2 2 0 0 0 2 -2 V8 z", "M14 3 v5 h5 M9 13 h6 M9 17 h4",
     )
+    /** 数据:叠起的圆柱(手机数据)。 */
+    val Data = stroke(
+        "data", "M5 6 a7 2.8 0 1 0 14 0 a7 2.8 0 1 0 -14 0", "M5 6 v12 a7 2.8 0 0 0 14 0 v-12", "M5 12 a7 2.8 0 0 0 14 0",
+    )
     /** 文件夹:设备目录。 */
     val Folder = stroke(
         "folder",
         "M3.5 6.5 a2 2 0 0 1 2 -2 h4 l2 2.5 h7 a2 2 0 0 1 2 2 v8.5 a2 2 0 0 1 -2 2 h-13 a2 2 0 0 1 -2 -2 z",
+    )
+    /** 带加号的文件夹:新建项目(项目在侧栏里是文件夹)。 */
+    val FolderPlus = stroke(
+        "folder-plus",
+        "M3.5 6.5 a2 2 0 0 1 2 -2 h4 l2 2.5 h7 a2 2 0 0 1 2 2 v8.5 a2 2 0 0 1 -2 2 h-13 a2 2 0 0 1 -2 -2 z",
+        "M12 10.5 v5 M9.5 13 h5",
     )
     /** 柱状图:Token 用量。 */
     val Chart = stroke("chart", "M4 20 h16", "M7 16 v-4 M12 16 V6 M17 16 v-7")
@@ -254,6 +270,17 @@ object MikaIcons {
     val Bookmark = stroke("bookmark", "M7 4.5 h10 v15 l-5 -3.5 l-5 3.5 z")
     /** 显示器:电脑版网页。 */
     val Desktop = stroke("desktop", "M5 5 h14 a1.5 1.5 0 0 1 1.5 1.5 v8 a1.5 1.5 0 0 1 -1.5 1.5 H5 a1.5 1.5 0 0 1 -1.5 -1.5 v-8 A1.5 1.5 0 0 1 5 5 z", "M9 20 h6 M12 16 v4")
+    /** USB 插头:经数据线连电脑。 */
+    val Usb = stroke(
+        "usb", "M12 20.5 V4.5", "M9.5 7 L12 4.5 L14.5 7", "M12 15 L8 12.5 V10", "M12 17.5 L16 15 V12.5",
+        "M7 9 h2 v2 h-2 z", "M15 10.5 h2 v2 h-2 z",
+    )
+    /** Wi-Fi 三道弧。 */
+    val Wifi = stroke("wifi", "M3 9.5 a13 13 0 0 1 18 0", "M6 13 a8.5 8.5 0 0 1 12 0", "M9 16.5 a4.2 4.2 0 0 1 6 0", "M12 19.6 v0.1")
+    /** 井号:端口号。 */
+    val Hash = stroke("hash", "M9.5 4 L8 20", "M16 4 L14.5 20", "M4.5 9 h15", "M4 15 h15")
+    /** 云:外网网关。 */
+    val Cloud = stroke("cloud", "M7 18.5 a4.5 4.5 0 0 1 -0.6 -9 a6 6 0 0 1 11.5 -0.4 a4.6 4.6 0 0 1 0.1 9.4 z")
     val Shield = stroke("shield", "M12 3 l7.5 3 v5.5 c0 4.6 -3.2 8.4 -7.5 9.5 c-4.3 -1.1 -7.5 -4.9 -7.5 -9.5 V6 z")
     /** 手:无障碍。 */
     val Hand = stroke(
@@ -290,6 +317,8 @@ object MikaIcons {
     )
     /** 实心:播放(操作回放)。 */
     val Play = filled("play", "M8 5 v14 l11 -7 z")
+    /** 暂停:两道竖线(暂停 Mika)。 */
+    val Pause = stroke("pause", "M9 6 v12", "M15 6 v12")
     /** 区域截图:标记。圆角框加一枚箭头，线宽和圆角跟应用格子图标一致。 */
     val Mark = stroke(
         "mark",

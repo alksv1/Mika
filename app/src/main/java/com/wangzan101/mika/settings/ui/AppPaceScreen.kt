@@ -1,6 +1,7 @@
 package com.wangzan101.mika.settings.ui
 
 import androidx.compose.foundation.background
+import com.wangzan101.mika.ui.components.LoadingNote
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -209,10 +210,9 @@ fun AppPaceScreen(
         when (resolveAppPaceListMode(overrides)) {
             AppPaceListMode.Loading -> {
                 GroupCard {
-                    EmptyNote(
+                    LoadingNote(
                         stringResource(R.string.appaccess_loading),
                         Modifier.testTag("app-pace-loading"),
-                        loading = true,
                     )
                 }
             }
@@ -227,7 +227,7 @@ fun AppPaceScreen(
                         icon = MikaIcons.Plus,
                         title = stringResource(R.string.settings_pace_per_app_add),
                         first = true,
-                        titleColor = c.accent,
+                        titleColor = c.ink,
                         tone = TileTone.Accent,
                         onClick = { adding = true },
                         modifier = Modifier.testTag("app-pace-add"),
@@ -257,7 +257,7 @@ fun AppPaceScreen(
                         icon = MikaIcons.Plus,
                         title = stringResource(R.string.settings_pace_per_app_add),
                         first = true,
-                        titleColor = c.accent,
+                        titleColor = c.ink,
                         tone = TileTone.Accent,
                         onClick = { adding = true },
                         modifier = Modifier.testTag("app-pace-add"),

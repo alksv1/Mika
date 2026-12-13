@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_title">バックアップとデータ</string>
-    <string name="backup_warning_title">このバックアップは暗号化されていません</string>
-    <string name="backup_warning_body">ZIP には API キー、OAuth トークン、サービス資格情報などすべての機密が含まれます。非公開に保ち、共有せず、インポート後に削除してください。</string>
+    <string name="backup_warning_title">エクスポートしたバックアップは暗号化されません</string>
+    <string name="backup_warning_body">API キーとログイントークンが入っています。共有せず、インポート後に削除してください。</string>
     <string name="backup_included_label">含まれるもの</string>
     <string name="backup_included_body">プロバイダーとキー、チャット、ペルソナ、スキル、メモリ、ワークフロー、タスク実行、ミニアプリとそのデータ、設定。</string>
     <string name="backup_excluded_body">含まれないもの：ワイヤレスデバッグのペアリング（インポート後に再ペアリング）、アクセシビリティサービス設定（Android 設定で再び有効化）、サンドボックスワークスペース、ファイルライブラリの添付。音声パックはサイズが大きいためバックアップされません。復元後に再ダウンロードしてください。この端末の通話録音は含まれません。タスク実行で保存されたスクリーンショットと個人モードの再生画面も含まれません。</string>
@@ -23,9 +23,9 @@
     <string name="backup_overwrite">インポートして上書き</string>
     <string name="backup_imported_title">バックアップを復元しました</string>
     <string name="backup_imported_body">%1$d ファイルを復元しました。</string>
-    <string name="backup_after_import_body">復元データを使うには Mika を閉じて開き直してください。その後ワイヤレスデバッグを再ペアリングし、Android 設定でアクセシビリティサービスを再度有効化し、バックアップ ZIP を削除してください。</string>
+    <string name="backup_after_import_body">Mika を開き直し、ワイヤレスデバッグを再ペアリングし、ユーザー補助をオンに戻して、最後にバックアップ ZIP を削除します。</string>
     <string name="backup_close_app">Mika を閉じる</string>
-    <string name="backup_restart_note">何かをアンインストールする前に先に書き出してください：このインストールだけがデータを復号できます。</string>
+    <string name="backup_restart_note">アンインストールする前に書き出してください：API キーとチャネルのアカウントはこのインストールでしか解除できません。</string>
     <string name="storage_label">ストレージ使用量</string>
     <string name="storage_measuring">計算中…</string>
     <string name="storage_total">合計 %1$s</string>

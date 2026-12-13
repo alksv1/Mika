@@ -39,12 +39,13 @@ import kotlinx.coroutines.launch
 
 /**
  * 前台的一轮在对话里的几行(按原型):用户的话(汇报那一轮没有)、前台回的话(和别的回答一样的浅灰块,顶上可带一个工具小标签)。
- * 前台派出去的任务不在对话里画卡片,看输入框上方的进度条;要你处理时对话末尾一张问题卡;汇报带着任务导出的文件时下面一行文件卡片。
+ * 前台这一轮派出去的事在回话下面各一张任务卡片([deskTaskCards]),进度、要你处理都在卡片里;汇报带着任务导出的文件时下面一行文件卡片。
  * 行 key 与 [chatItemKeys] 一致。
  */
 internal fun LazyListScope.deskExchange(
     index: Int, ex: Exchange, conversationId: String?, reduceMotion: Boolean, highlightKey: String?,
-    joinedAbove: Boolean, joinedBelow: Boolean, vm: ChatViewModel,
+    gapAbove: androidx.compose.ui.unit.Dp, vm: ChatViewModel,
+    cards: List<com.wangzan101.mika.core.frontdesk.DeskTaskView> = emptyList(), onTaskDetail: (String) -> Unit = {},
 ) {
     if (ex.goal.isNotEmpty()) item("u$index") {
         JumpHighlight(highlightKey == "u$index", reduceMotion) {
@@ -52,8 +53,9 @@ internal fun LazyListScope.deskExchange(
         }
     }
     item("r$index") {
-        JumpHighlight(highlightKey == "r$index", reduceMotion) { DeskReply(ex, "r$index", conversationId, reduceMotion, joinedAbove, joinedBelow) }
+        JumpHighlight(highlightKey == "r$index", reduceMotion) { DeskReply(ex, "r$index", conversationId, reduceMotion, gapAbove) }
     }
+    deskTaskCards(cards, highlightKey, reduceMotion, vm, onTaskDetail)
     // 汇报那一行带着后台任务导出的文件(存到「下载/Mika」的),和任务卡片下面一样出文件卡片
     // 汇报那一行带着后台任务建的、写进的小应用：和任务卡片下面一样出小应用卡片和「已记进… · 撤销」
     // 汇报那一行带着后台任务这一轮生成的图和视频(记在汇报那一轮里):和普通一轮一样出照片格子、视频卡片;
@@ -78,14 +80,14 @@ internal fun LazyListScope.deskExchange(
  * 没说出话就收尾的那一轮(只派了单)整行不画。
  */
 @Composable
-private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduceMotion: Boolean, joinedAbove: Boolean, joinedBelow: Boolean) {
+private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduceMotion: Boolean, gapAbove: androidx.compose.ui.unit.Dp) {
     if (!deskReplyShown(ex)) return
     val c = MikaTheme.colors
     val text = ex.deskReply.orEmpty()
     val working = ex.status == ExchangeStatus.Working
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxWidth().padding(bottom = if (joinedBelow) JoinedReplyGap else ReplyGap).testTag("desk-reply")) {
+    Column(Modifier.fillMaxWidth().padding(top = gapAbove, bottom = ReplyGap).testTag("desk-reply")) {
         ex.deskTool?.let { tool ->
             Text(
                 tool, Modifier.padding(bottom = 4.dp).background(c.fill, MikaShapes.Chip).padding(horizontal = 8.dp, vertical = 1.dp),
@@ -93,8 +95,8 @@ private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduce
             )
         }
         when {
-            text.isNotBlank() && working -> MarkdownText(text, AnswerText.copy(color = c.ink), Modifier.answerSurface(joinedAbove), streaming = true)
-            text.isNotBlank() -> AnswerArea(key, text, Modifier.answerSurface(joinedAbove)) { MarkdownText(text, AnswerText.copy(color = c.ink)) }
+            text.isNotBlank() && working -> MarkdownText(text, AnswerText.copy(color = c.ink), Modifier.answerSurface(), streaming = true)
+            text.isNotBlank() -> AnswerArea(key, text, Modifier.answerSurface()) { MarkdownText(text, AnswerText.copy(color = c.ink)) }
             working -> Thinking(reduceMotion)
         }
         if (!working && remember(text) { outputRefsParsed(text).hasAttachments }) Box(Modifier.padding(top = 6.dp)) {

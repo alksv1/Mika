@@ -91,19 +91,17 @@
     <string name="models_used_by">%1$s로 사용 중</string>
 
     <string name="chatgpt_use_plan_title">ChatGPT 요금제 사용</string>
-    <string name="chatgpt_use_plan_body">이 앱의 해당 AI 요청을 ChatGPT 요금제에 포함된 사용량이나 크레딧 잔액으로 처리해요. ChatGPT Plus와 Pro에서 쓸 수 있어요. Mika 자체는 무료이며 Mika가 청구하는 비용은 없어요.</string>
+    <string name="chatgpt_use_plan_body">ChatGPT Plus / Pro 요금제의 사용량을 써요. Mika는 따로 요금을 받지 않아요.</string>
     <string name="chatgpt_continue">ChatGPT로 계속</string>
     <string name="chatgpt_waiting">브라우저에서 로그인을 마친 다음 Mika로 돌아오세요.</string>
     <string name="chatgpt_welcome_title">ChatGPT 요금제를 사용 중이에요</string>
-    <string name="chatgpt_welcome_body">이 앱의 해당 사용량은 ChatGPT 요금제로 처리돼요. 사용량은 ChatGPT 설정에서 관리하세요.</string>
     <string name="chatgpt_got_it">확인</string>
     <string name="chatgpt_account">계정</string>
     <string name="chatgpt_signed_in">로그인됨</string>
     <string name="chatgpt_signed_out">로그아웃됨</string>
     <string name="chatgpt_sign_out">로그아웃</string>
     <string name="chatgpt_manage_usage">사용량 관리</string>
-    <string name="chatgpt_plan_note">ChatGPT 요금제를 사용 중이에요. Plus는 5시간 한도를 이 요금제를 쓰는 다른 앱과 공유하고, Pro는 5시간 한도가 없어요.</string>
-    <string name="chatgpt_signed_out_note">이 휴대전화에서 로그아웃했어요. 요금제를 다시 쓰려면 ChatGPT로 계속을 누르세요. 모델 선택은 유지돼요.</string>
+    <string name="chatgpt_plan_note">Plus는 5시간 한도를 요금제를 쓰는 다른 앱과 함께 써요.</string>
     <string name="chatgpt_revoke_unconfirmed">이 휴대전화에서는 로그아웃했지만 ChatGPT가 확인해 주지 않았어요. ChatGPT 설정에서 Mika 연결을 해제할 수도 있어요.</string>
     <string name="chatgpt_fail_denied">로그인이 취소됐어요. 페이지에 필요한 권한을 쓸 수 없다고 나왔다면, 요금제 사용에는 ChatGPT Plus나 Pro가 필요해요. 무료 계정이라면 다른 제공업체의 API 키를 추가하세요.</string>
     <string name="chatgpt_fail_mismatch">로그인 응답이 이번 시도와 맞지 않아요. 다시 시도하세요.</string>
@@ -139,8 +137,8 @@
     <string name="account_fail_no_sub">이 계정에는 사용할 수 있는 xAI 구독이 없어요.</string>
     <string name="account_fail_network">로그인 서비스에 연결하지 못했어요. 네트워크를 확인하고 다시 시도하세요.</string>
     <string name="account_fail_issuer">허용되지 않은 로그인 주소라서 아무것도 보내지 않았어요.</string>
-    <string name="account_signed_in_note_xai">xAI / Grok 구독을 사용 중이에요. 사용량은 이 계정을 쓰는 다른 클라이언트와 공유돼요. 이 로그인은 xAI 공식 명령줄 도구의 공개 로그인 클라이언트를 재사용해요. 계속하기 전에 표시되는 안내를 확인하세요.</string>
-    <string name="account_signed_out_note">이 휴대전화에서 로그아웃했어요. xAI에서도 권한을 취소하려면 xAI 계정 설정에서 연결을 해제하세요. 모델 선택은 유지돼요.</string>
+    <string name="account_signed_in_note_xai">사용량은 이 계정의 다른 클라이언트와 함께 써요.</string>
+    <string name="account_signed_out_note">xAI 쪽 권한까지 취소하려면 xAI 계정 설정에서 연결을 끊으세요.</string>
     <string name="account_manage_xai">xAI 계정 열기</string>
     <string name="signin_group">계정으로 로그인 · 키 필요 없음</string>
     <string name="signin_key_group">API 키 입력</string>
@@ -152,8 +150,8 @@
     <string name="signin_use_key">대신 API 키 사용</string>
     <string name="signin_stored_note">로그인 정보는 이 휴대전화에만 암호화되어 저장되며 로그에 기록되지 않아요.</string>
     <string name="signin_xai_title">xAI로 로그인</string>
-    <string name="signin_xai_body">SuperGrok 또는 X Premium+ 구독으로 Mika에서 Grok을 사용하세요. API 크레딧을 따로 살 필요가 없어요. 요청은 xAI로 바로 전달돼요.</string>
-    <string name="signin_xai_risk">이 로그인은 xAI 공식 명령줄 도구의 공개 로그인 진입점을 빌려 쓰는 것이며, xAI가 Mika를 위해 마련한 것이 아니에요. xAI가 이런 사용을 제한할 수 있고, 일부 구독 등급은 로그인한 뒤에도 호출할 수 없어요(403이 표시돼요). 그럴 때는 xAI API 키를 사용하세요.</string>
+    <string name="signin_xai_body">API 크레딧을 따로 살 필요 없어요. 요청은 xAI로 바로 가요.</string>
+    <string name="signin_xai_risk">xAI 명령줄 도구의 로그인 입구를 빌려 쓰는 방식이라 xAI가 제한할 수 있어요. 403이 나오면 API 키를 쓰세요.</string>
     <string name="signin_xai_starting">xAI 확인 페이지를 여는 중…</string>
     <string name="signin_xai_code_title">브라우저에서 확인하세요</string>
     <string name="signin_xai_code_body">xAI 확인 페이지가 열려 있어요. 그곳의 코드가 아래 코드와 같은지 확인한 뒤 승인하세요.</string>
@@ -161,14 +159,15 @@
     <string name="signin_xai_code_copy_reopen">코드를 복사하고 페이지 다시 열기</string>
     <string name="signin_xai_code_waiting">브라우저에서 확인하기를 기다리는 중…</string>
     <string name="signin_xai_403_note">호출이 403으로 실패하면 구독 등급으로는 이 API를 쓸 수 없는 거예요. 대신 xAI API 키를 사용하세요.</string>
+    <string name="signin_xai_403_link">403이 나오나요?</string>
     <string name="signin_openrouter_title">OpenRouter로 로그인</string>
-    <string name="signin_openrouter_body">OpenRouter의 인증 페이지를 열어요. 승인하면 OpenRouter가 Mika에 내 전용 키를 발급해 줘요. 사용량은 OpenRouter 잔액에서 차감되고, 수백 개 모델을 바로 쓸 수 있어요.</string>
-    <string name="signin_openrouter_note">타사 앱을 위한 OpenRouter의 공식 로그인이에요. 키는 이 휴대전화에 암호화되어 저장돼요. 더 이상 쓰지 않으려면 OpenRouter의 Keys 페이지에서 삭제하세요.</string>
+    <string name="signin_openrouter_body">OpenRouter에서 승인하면 사용량은 OpenRouter 잔액에서 빠져요.</string>
+    <string name="signin_openrouter_note">키는 이 휴대폰에만 암호화해 저장돼요.</string>
     <string name="signin_openrouter_authorize">OpenRouter에서 인증</string>
     <string name="signin_openrouter_waiting">브라우저에서 승인한 다음 Mika로 돌아오세요.</string>
     <string name="signin_openrouter_manage">OpenRouter의 Keys 페이지 열기</string>
-    <string name="signin_openrouter_signed_in_note">사용량은 OpenRouter 잔액에서 차감돼요. 키는 이 휴대전화에 암호화되어 저장돼요. 더 이상 쓰지 않으려면 OpenRouter의 Keys 페이지에서 \"Mika\"라는 키를 삭제하세요.</string>
-    <string name="signin_openrouter_signed_out_note">이 휴대전화에서 키를 삭제했어요. OpenRouter에는 아직 남아 있으니 Keys 페이지에서 삭제하세요. 모델 선택은 유지돼요.</string>
+    <string name="signin_openrouter_signed_in_note">사용량은 OpenRouter 잔액에서 빠져요.</string>
+    <string name="signin_openrouter_signed_out_note">이 키는 OpenRouter에 아직 남아 있어요. Keys 페이지에서 지울 수 있어요.</string>
     <string name="signin_set_main">메인 모델로 설정</string>
     <string name="signin_set_main_note">Mika가 일을 처리할 때 사용해요</string>
     <string name="signin_sign_out_note">이 휴대전화의 로그인만 지워요</string>
@@ -308,7 +307,6 @@
     <string name="tool_video_save">동영상 저장</string>
     <string name="tool_share_video">동영상을 앱으로 공유</string>
     <string name="role_video">동영상 모델</string>
-    <string name="role_video_what">Mika가 짧은 동영상을 생성하도록 허용</string>
     <string name="video_hint">Mika는 직접 설정한 동영상 모델로 프롬프트에서 짧은 동영상을 생성할 수 있습니다. 프롬프트는 선택한 서비스로 전송되며, 동영상마다 해당 서비스에서 과금됩니다.</string>
     <string name="video_enable">Mika의 동영상 생성 허용</string>
     <string name="video_enable_note">기본적으로 꺼져 있습니다. 생성할 때마다 서비스에서 과금됩니다</string>
@@ -336,4 +334,8 @@
     <string name="provider_url_invalid">유효한 http:// 또는 https:// URL을 입력하세요</string>
     <string name="provider_url_duplicate">이 주소를 사용하는 공급자가 이미 있습니다</string>
     <string name="provider_url_save_failed">URL을 저장하지 못했습니다. 다시 시도하세요</string>
+    <string name="models_group_generate">생성</string>
+    <string name="models_group_more">더 보기</string>
+    <string name="models_decision">결정 모델</string>
+    <string name="models_fallbacks">예비 모델</string>
 </resources>

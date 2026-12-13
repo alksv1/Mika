@@ -17,7 +17,7 @@
     <string name="chat_example_replace_action">استبدال المسودة</string>
     <string name="recommendations_title">المهام المحفوظة</string>
     <string name="recommendations_drag">اسحب لتغيير الترتيب</string>
-    <string name="recommendations_drag_hint">اسحب المقبض لتغيير ترتيب العرض.</string>
+    <string name="recommendations_drag_hint">اسحب المقبض على اليمين لإعادة الترتيب، واضغط علامة الطرح على اليسار للحذف.</string>
     <string name="recommendations_move_up">نقل لأعلى</string>
     <string name="recommendations_move_down">نقل لأسفل</string>
     <string name="recommendations_add">إضافة مهمة</string>
@@ -62,7 +62,7 @@
     <string name="chat_missing">مفقود: %1$s</string>
     <string name="chat_go_settings">افتح الإعدادات</string>
     <string name="chat_menu">القائمة</string>
-    <string name="drawer_personal">المساعد الشخصي</string>
+    <string name="personal_history_title">المساعد الشخصي</string>
     <string name="chat_new">محادثة جديدة</string>
     <string name="chat_expand_steps">عرض الخطوات</string>
     <string name="chat_view_process">عرض ما حدث</string>
@@ -87,8 +87,14 @@
     <string name="drawer_phone_not_ready">التحكم بالهاتف غير جاهز</string>
     <string name="all_ready">كل شيء جاهز</string>
     <string name="drawer_plans">المهام المجدولة</string>
-    <string name="memory_and_skills">الذاكرة والمهارات</string>
     <string name="drawer_browser">المتصفح</string>
+    <string name="drawer_all_features">المزيد</string>
+    <string name="drawer_nav_pinned_hint">إظهار في الشريط الجانبي</string>
+    <string name="drawer_nav_more_hint">محفوظة في المزيد</string>
+    <string name="drawer_nav_move_up">نقل لأعلى</string>
+    <string name="drawer_nav_move_down">نقل لأسفل</string>
+    <string name="drawer_nav_pin">إظهار في الشريط الجانبي</string>
+    <string name="drawer_nav_unpin">إزالة من الشريط الجانبي</string>
     <string name="drawer_recent">الأخيرة</string>
     <string name="drawer_delete_title">هل تريد حذف هذه المحادثة؟</string>
     <string name="drawer_delete_body">سيتم حذف «%1$s» والملفات الموجودة فيها.</string>
@@ -402,4 +408,8 @@
     <string name="chat_edited_resend">إعادة الإرسال</string>
     <string name="chat_resend_edited_title">إعادة إرسال الرسالة المعدّلة</string>
     <string name="chat_hide_edits">إخفاء التعديلات</string>
+    <string name="recommendations_home_group">بداية المحادثة الجديدة</string>
+    <string name="recommendations_edit_list">تعديل</string>
+    <string name="drawer_nav_drag_hint">اضغط مطولاً لإعادة الترتيب</string>
+    <string name="drawer_update">تحديث</string>
 </resources>

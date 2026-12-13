@@ -9,6 +9,7 @@ import com.wangzan101.mika.core.frontdesk.DispatchOutcome
 import com.wangzan101.mika.task.TaskCapacity
 import com.wangzan101.mika.task.TaskCenterState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.TestScope
@@ -33,6 +34,8 @@ class AppDeskTaskPortTest {
         val steered = mutableListOf<String>()
         val answered = mutableListOf<String>()
         var cancelled = false
+        var rid: String? = null
+        override val runId: String? get() = rid
         override fun steer(words: String): Boolean { steered += words; return true }
         override fun answer(words: String) { answered += words }
         override fun cancel() { cancelled = true }
@@ -46,6 +49,37 @@ class AppDeskTaskPortTest {
         val starts = mutableListOf<Start>()
         val port = AppDeskTaskPort(store, runs, { runs.value }, { w, c, b -> starts += Start(w, c, b) }, { limit },
             scope.backgroundScope, { "没开始" }, { "中断了" }, timeoutMs)
+    }
+
+    // 收尾后补写的交代:等写好了才从子会话里那次运行的一轮读出来;停下的取交代,没办成的取原因后面补的进度
+    @Test fun closingNoteWaitsForTheNoteOfThatRun() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        val runs = MutableStateFlow<List<DeskRun>>(emptyList())
+        val closing = MutableStateFlow<Set<String>>(emptySet())
+        val port = AppDeskTaskPort(store, runs, { runs.value }, { _, _, _ -> }, { 2 }, backgroundScope, { "没开始" }, { "中断了" }, closing = closing)
+        val stopped = (port.dispatch("比价", "", "p") as DispatchOutcome.Started).taskId
+        val failed = (port.dispatch("订票", "", "p") as DispatchOutcome.Started).taskId
+        val a = FakeRun(stopped, TaskState.Running(1, "")).also { it.rid = "r1" }
+        val b = FakeRun(failed, TaskState.Running(1, "")).also { it.rid = "r2" }
+        runs.value = listOf(a, b)
+        runCurrent()
+        store.append(stopped, Turn("更早一轮", "早先的交代", "cancelled", runId = "r0"))
+        store.append(stopped, Turn("比价", com.wangzan101.mika.core.agent.Conversation.CANCELLED_OUTCOME, "cancelled", runId = "r1"))
+        store.append(failed, Turn("订票", "没网\n已经登录", "failed", runId = "r2"))
+        closing.value = setOf(stopped)
+        a.flow.value = TaskState.Cancelled
+        b.flow.value = TaskState.Failed("没网", FailKind.Environment)
+        runCurrent()
+        val note = async { port.closingNote(stopped, TaskState.Cancelled) }
+        runCurrent()
+        assertFalse(note.isCompleted)
+        store.updateTurn(stopped, "r1") { it.copy(outcome = "搜到了 3 家,还没比价") }
+        closing.value = emptySet()
+        assertEquals("搜到了 3 家,还没比价", note.await())
+        assertEquals("已经登录", port.closingNote(failed, TaskState.Failed("没网", FailKind.Environment)))
+        // 这次运行没写成交代:不拿更早那一轮的
+        store.updateTurn(stopped, "r1") { it.copy(outcome = com.wangzan101.mika.core.agent.Conversation.CANCELLED_OUTCOME) }
+        assertNull(port.closingNote(stopped, TaskState.Cancelled))
     }
 
     @Test fun dispatchCreatesLinkedChildAndStartsWithBrief() = runTest {

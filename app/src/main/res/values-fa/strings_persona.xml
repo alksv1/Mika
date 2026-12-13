@@ -9,7 +9,7 @@
     <string name="persona_name">نام</string>
     <string name="persona_prompt">دستورها</string>
     <string name="persona_prompt_hint">لحن، طول پاسخ، واژه‌گزینی، قالب‌بندی…</string>
-    <string name="persona_counter">%1$d نویسه · حدود %2$d توکن</string>
+    <string name="persona_counter">%1$d نویسه</string>
     <string name="persona_preview">پیش‌نمایش متن کامل دستورها</string>
     <string name="persona_preview_note">قواعدی که به رنگ خاکستری نوشته شده‌اند ثابت‌اند. شخصیت می‌تواند لحن و واژه‌گزینی را تغییر دهد. قواعد ایمنی، مجوزها و آنچه میکا گزارش می‌کند تغییر نمی‌کنند.</string>
     <string name="persona_manage">مدیریت شخصیت‌ها</string>

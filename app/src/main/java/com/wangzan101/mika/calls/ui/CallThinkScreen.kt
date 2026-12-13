@@ -198,7 +198,7 @@ fun CallThinkScreen(
                             MikaIcons.Plus,
                             stringResource(R.string.call_think_add_backup),
                             first = ownBackups.isEmpty(),
-                            titleColor = c.accent,
+                            titleColor = c.ink,
                             tone = TileTone.Accent,
                             onClick = { pickerMode = PickerMode.OwnBackup },
                             modifier = Modifier.testTag("call-think-add-backup"),

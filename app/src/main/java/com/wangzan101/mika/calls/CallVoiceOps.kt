@@ -54,22 +54,18 @@ internal suspend fun CallRuntime.loadVoiceProfiles() {
     if (!migrated) return
     val config = settings.state.value
     val profile = voiceProfiles.get(config.activeVoiceProfileId)
-    val next = config.copy(
-        credentialsConfigured = profile?.credentialsConfigured == true,
-        audioVerified = profile != null && voiceProfiles.isAudioVerified(profile.id, config.audioMode),
-    )
+    val next = config.copy(credentialsConfigured = profile?.credentialsConfigured == true)
     if (next != config) runCatching { settings.save(next) }
 }
 
-/** Mirrors the catalog verification state into [CallSettings] so every gate reads one source. */
-internal fun CallRuntime.syncRealtimeState(mode: CallAudioMode = settings.state.value.audioMode) {
+/** Mirrors whether the call voice has credentials into [CallSettings] so every gate reads one source. */
+internal fun CallRuntime.syncRealtimeState() {
     val ref = callVoiceRef()
     runCatching {
         synchronized(settings) {
             settings.mirrorRealtimeState(
                 credentialsConfigured = if (standardCalls) cascade.blocker(CallUse.Phone) == null
                 else ref?.let { realtimeController.credentialsConfigured(it) } ?: false,
-                audioVerified = ref?.let { realtimeController.isAudioVerified(it, mode) } ?: false,
             )
         }
     }
@@ -85,12 +81,7 @@ suspend fun CallRuntime.selectVoiceProfile(id: String): CallActionResult = onMai
         val profile = voiceProfiles.get(id) ?: return@onMain fail(CallMsg.VOICE_PROFILE_MISSING())
         val ref = RealtimeSelectionController.legacyProfileRef(id, profile.model)
         realtimeController.select(ref)
-        val config = settings.state.value
-        settings.save(config.copy(
-            credentialsConfigured = realtimeController.credentialsConfigured(ref),
-            audioVerified = realtimeController.isAudioVerified(ref, config.audioMode),
-            autoAnswer = false,
-        ))
+        settings.save(settings.state.value.copy(credentialsConfigured = realtimeController.credentialsConfigured(ref)))
         publish()
         return@onMain ok(CallMsg.VOICE_PROFILE_SELECTED(profile.name))
     }
@@ -99,8 +90,6 @@ suspend fun CallRuntime.selectVoiceProfile(id: String): CallActionResult = onMai
         activeVoiceProfileId = profile.id,
         speaker = profile.speaker,
         credentialsConfigured = profile.credentialsConfigured,
-        audioVerified = voiceProfiles.isAudioVerified(profile.id, settings.state.value.audioMode),
-        autoAnswer = false,
     ))
     publish()
     ok(CallMsg.VOICE_PROFILE_SELECTED(profile.name))
@@ -108,7 +97,7 @@ suspend fun CallRuntime.selectVoiceProfile(id: String): CallActionResult = onMai
 
 /**
  * 迁移后选电话用的实时语音:[ref] 为 null 跟随「语音通话」,否则电话单独用 [ref](可带电话专用音色 [speaker])。
- * 实际用的模型变了就关掉自动接听,要用户在新模型上重新确认;凭据与验证镜像由目录同步。
+ * 凭据镜像由目录同步;换模型不影响自动接听。
  */
 suspend fun CallRuntime.selectCallVoice(ref: VoiceModelRef?, speaker: String = ""): CallActionResult = onMain {
     if (work != null || lockedDial != null) return@onMain fail(CallMsg.END_CALL_FIRST())
@@ -120,11 +109,8 @@ suspend fun CallRuntime.selectCallVoice(ref: VoiceModelRef?, speaker: String = "
         return@onMain fail(CallMsg.VOICE_MODEL_MISSING())
     }
     val now = realtimeController.callCurrent()
-    val config = settings.state.value
-    settings.save(config.copy(
+    settings.save(settings.state.value.copy(
         credentialsConfigured = now?.let { realtimeController.credentialsConfigured(it) } ?: false,
-        audioVerified = now?.let { realtimeController.isAudioVerified(it, config.audioMode) } ?: false,
-        autoAnswer = config.autoAnswer && now == before,
     ))
     publish()
     ok(if (now == before) CallMsg.PHONE_VOICE_SAVED() else CallMsg.PHONE_VOICE_CHANGED())
@@ -142,7 +128,6 @@ suspend fun CallRuntime.selectPhoneVoice(engine: CallEngine?, stt: VoiceModelRef
     if (engine == null && stt == null && tts == null) realtimeController.selectForCalls(null)
     syncRealtimeState()
     val changed = (standardCalls to callVoiceRef()) != before
-    if (changed) settings.save(settings.state.value.copy(autoAnswer = false))
     publish()
     ok(if (changed) CallMsg.PHONE_VOICE_CHANGED() else CallMsg.PHONE_VOICE_SAVED())
 }
@@ -160,17 +145,9 @@ suspend fun CallRuntime.saveVoiceProfile(profile: CallVoiceProfile, credentials:
         publish()
         return@onMain ok(CallMsg.VOICE_PROFILE_SAVED())
     }
-    val previous = voiceProfiles.get(profile.id)
     val saved = withContext(Dispatchers.IO) { voiceProfiles.save(profile, credentials) }
     if (settings.state.value.activeVoiceProfileId == saved.id) {
-        val serviceChanged = credentials != null || previous != null &&
-            (previous.protocol != saved.protocol || previous.endpoint != saved.endpoint || previous.model != saved.model)
-        settings.save(settings.state.value.copy(
-            speaker = saved.speaker,
-            credentialsConfigured = saved.credentialsConfigured,
-            audioVerified = voiceProfiles.isAudioVerified(saved.id, settings.state.value.audioMode),
-            autoAnswer = if (serviceChanged) false else settings.state.value.autoAnswer,
-        ))
+        settings.save(settings.state.value.copy(speaker = saved.speaker, credentialsConfigured = saved.credentialsConfigured))
     }
     publish()
     ok(CallMsg.VOICE_PROFILE_SAVED())
@@ -234,21 +211,4 @@ suspend fun CallRuntime.testVoiceProfile(id: String): CallActionResult = onMain 
         }
         fail(reason)
     }
-}
-
-suspend fun CallRuntime.setAudioVerified(verified: Boolean): CallActionResult = onMain {
-    if (work != null || lockedDial != null) return@onMain fail(CallMsg.END_CALL_FIRST())
-    val config = settings.state.value
-    if (realtimeController.migrated) {
-        val ref = callVoiceRef() ?: return@onMain fail(if (standardCalls) CallMsg.PICK_LISTEN_MODEL() else CallMsg.PICK_REALTIME_MODEL())
-        realtimeController.markAudioVerified(ref, config.audioMode, verified)
-        settings.save(config.copy(audioVerified = verified, autoAnswer = verified && config.autoAnswer))
-        publish()
-        return@onMain ok(if (verified) CallMsg.AUDIO_VERIFIED() else CallMsg.AUDIO_VERIFY_CANCELED())
-    }
-    val id = config.activeVoiceProfileId
-    withContext(Dispatchers.IO) { voiceProfiles.markAudioVerified(id, config.audioMode, verified) }
-    settings.save(config.copy(audioVerified = verified, autoAnswer = verified && config.autoAnswer))
-    publish()
-    ok(if (verified) CallMsg.AUDIO_VERIFIED() else CallMsg.AUDIO_VERIFY_CANCELED())
 }

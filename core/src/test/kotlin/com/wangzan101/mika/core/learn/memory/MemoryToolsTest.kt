@@ -134,20 +134,13 @@ class MemoryToolsTest {
         assertEquals(1, store.items.value.size)
     }
 
-    @Test fun sensitiveRejected() {
-        val store = memStore()
-        val d = dispatcher(store, UserUtterances().apply { add("记住我的支付密码是123456") })
-        val r = d.run("memory_save", saveArgs("fact", "用户的支付密码是123456", "支付密码是123456"))
-        assertEquals("sensitive", r.s("error"))
-        assertTrue(store.items.value.isEmpty())
-    }
-
-    @Test fun symbolPasswordRejected() {
+    // 用户亲口让记的照存:密码、验证码一类也一样,用户的要求就是依据
+    @Test fun userAskedSecretsAreSaved() {
         val store = memStore()
         val d = dispatcher(store, UserUtterances().apply { add("记住我家 WiFi 密码是 P@ssw0rd!") })
         val r = d.run("memory_save", saveArgs("fact", "用户的 WiFi 密码是 P@ssw0rd!", "WiFi 密码是 P@ssw0rd!"))
-        assertTrue("password saved: ${store.items.value.map { it.content }}", store.items.value.isEmpty())
-        assertEquals("sensitive", r.s("error"))
+        assertEquals("true", r.s("ok"))
+        assertEquals(listOf("用户的 WiFi 密码是 P@ssw0rd!"), store.items.value.map { it.content })
     }
 
     @Test fun memoryFullReported() {

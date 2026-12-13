@@ -24,7 +24,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.ui.components.ButtonKind
-import com.wangzan101.mika.ui.components.CapabilityTag
 import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
@@ -43,6 +42,7 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.channel.ChannelConnectionState
+import com.wangzan101.mika.channel.ui.ChannelDetails
 import com.wangzan101.mika.wechat.WechatRuntime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -170,13 +170,6 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
         }
         StateCard(MikaIcons.Chats, status.first, status.second, status.third, Modifier.testTag("wechat-status"))
 
-        GroupLabel(stringResource(R.string.wechat_how))
-        GroupCard {
-            Text(
-                stringResource(R.string.wechat_how_body), Modifier.padding(16.dp),
-                style = MikaType.Body, color = MikaTheme.colors.ink2,
-            )
-        }
 
         if (!bound && loginContent == null) {
             MikaButton(
@@ -262,21 +255,17 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
         }
         actionError?.let { FooterNote(it, color = MikaTheme.colors.bad) }
 
-        GroupLabel(stringResource(R.string.wechat_capabilities))
-        GroupCard(note = stringResource(R.string.wechat_footer)) {
-            ListRow(null, stringResource(R.string.wechat_capability_text), first = true) {
-                CapabilityTag(stringResource(R.string.wechat_supported))
-            }
-            ListRow(null, stringResource(R.string.wechat_capability_replies)) {
-                CapabilityTag(stringResource(R.string.wechat_supported))
-            }
-            ListRow(null, stringResource(R.string.wechat_capability_phone),) {
-                CapabilityTag(stringResource(R.string.wechat_phone_only))
-            }
-            ListRow(null, stringResource(R.string.wechat_capability_later)) {
-                CapabilityTag(stringResource(R.string.wechat_later))
-            }
-        }
+        val supported = stringResource(R.string.wechat_supported)
+        ChannelDetails(
+            listOf(stringResource(R.string.wechat_footer)),
+            stringResource(R.string.wechat_capabilities),
+            listOf(
+                stringResource(R.string.wechat_capability_text) to supported,
+                stringResource(R.string.wechat_capability_replies) to supported,
+                stringResource(R.string.wechat_capability_phone) to stringResource(R.string.wechat_phone_only),
+                stringResource(R.string.wechat_capability_later) to stringResource(R.string.wechat_later),
+            ),
+        )
     }
 
     if (confirmUnbind) {

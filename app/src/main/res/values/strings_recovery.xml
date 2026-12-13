@@ -3,13 +3,13 @@
     <string name="rec_a11y">Turn on accessibility for me</string>
     <string name="rec_default_on">On by default</string>
     <string name="rec_learn_what">What do these do?</string>
-    <string name="rec_a11y_body">Mika uses Accessibility to read the text and buttons on screen. With this on, Mika turns on its own accessibility service in system settings for you; other accessibility services you have on aren’t affected. Turn this off and Mika turns its own service off.</string>
+    <string name="rec_a11y_body">Keeps Mika’s own accessibility service on for you (used to read the screen); your other services aren’t touched.</string>
     <string name="rec_battery">Unrestricted battery</string>
-    <string name="rec_battery_body">With this on, Mika adds itself to the system’s battery optimization exceptions, so it isn’t stopped in the background to save power and phone control drops less often. It may use a bit more battery. Turn it off to go back to the system default.</string>
+    <string name="rec_battery_body">Keeps the system from stopping Mika in the background to save power; may use a bit more battery.</string>
     <string name="rec_boot">Restore after restart</string>
-    <string name="rec_boot_body">“Wireless debugging” turns itself off after a restart. With this on, Mika turns it back on at startup and reconnects. This needs the “Modify system settings” permission, used only to turn on Wireless debugging, and works only on Wi-Fi you’ve trusted. Turning this off or unpairing returns the permission.</string>
+    <string name="rec_boot_body">After startup, turns Wireless debugging on for you and reconnects. Uses the “Modify system settings” permission only for this, and only on Wi-Fi you’ve trusted.</string>
     <string name="rec_auto_wireless">Turn on Wireless debugging automatically</string>
-    <string name="rec_auto_wireless_body">After Wi-Fi drops or the phone restarts, the system turns “Wireless debugging” off. Phone control normally doesn’t need it — only when restarting (for example after a Mika update). With this on, in those moments and while on Wi-Fi, Mika turns it on and reconnects, but never turns it off for you. This uses the same “Modify system settings” permission as “Restore after restart” and works only on Wi-Fi you’ve allowed. Turn it off and Mika stops doing this.</string>
+    <string name="rec_auto_wireless_body">Turns Wireless debugging on and reconnects when needed, but never turns it off for you. Uses the same permission as the item above.</string>
     <string name="rec_need_setup">Finish phone control setup first</string>
     <string name="rec_failed">Couldn’t finish. Make sure phone control is ready and try again.</string>
     <string name="rec_working">Working…</string>
@@ -23,7 +23,6 @@
     <string name="rec_needs_pairing">Only works after pairing Wireless debugging. The helper was started with the USB command, so run the command again after a phone restart.</string>
     <string name="rec_shizuku_no_wireless">Wireless debugging isn’t used while Shizuku is selected. Mika reconnects through Shizuku once Shizuku is running.</string>
     <string name="rec_exclude_recents">Hide from Recents</string>
-    <string name="rec_exclude_recents_sub">Don’t show Mika in the system’s recent apps list.</string>
     <string name="rec_exclude_recents_failed">Couldn’t change Recents visibility. Your saved choice is unchanged; try again.</string>
     <string name="rec_failed_reason">Reason: %1$s</string>
     <string name="rec_restart_failed">Couldn’t restart the accessibility service automatically.</string>

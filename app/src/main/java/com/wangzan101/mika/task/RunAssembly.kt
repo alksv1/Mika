@@ -55,7 +55,6 @@ internal class RunAssembly(
     val tally = RunUsageTally(tokenBudget, if (showCost) RunCost() else null)
     // 手机一侧(内置助手、无障碍、虚拟屏)第一次 launch_app 时才接上:只用网页、沙箱的任务不需要它们
     var connection: com.wangzan101.mika.cap.phone.shell.ShellBinding? = null
-    var smsLogin: com.wangzan101.mika.cap.phone.sms.AndroidSmsLogin? = null
     var watcher: DeviceStateWatcher? = null
     var mute: AudioMute? = null
     // 模型标下的任务结束时各 App 的去留(在手机端口上);收尾时交给内置助手
@@ -73,10 +72,8 @@ internal class RunAssembly(
     var approval: RunApproval? = null
     // 应用访问边界:工具和预览画面共用一份(接手机端口时建),窗口没变时核对结果直接沿用,预览不必每一帧都问窗口
     var accessGuard: com.wangzan101.mika.core.screen.uistate.AppAccessScreenPort? = null
-    var smsPrivacy: com.wangzan101.mika.core.cap.phone.sms.SmsPrivateScreen? = null
 
     suspend fun previewAllowed(): Boolean {
-        if (smsPrivacy?.imagesPrivate == true) return false
         val guard = accessGuard ?: return false
         return try {
             guard.checkAppAccess()
@@ -110,7 +107,6 @@ internal class RunPhone(
     val states: DeviceStateWatcher,
     val phoneScreen: LazyPhoneScreen,
     val accessedPhone: com.wangzan101.mika.core.screen.uistate.AppAccessScreenPort,
-    val privatePhone: com.wangzan101.mika.core.cap.phone.sms.SmsPrivateScreen,
 )
 
 internal class RunRecord(val sink: RunSink, val trace: RunTrace?)

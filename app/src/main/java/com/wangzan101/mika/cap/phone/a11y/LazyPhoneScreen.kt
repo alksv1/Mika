@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.a11y
 
+import com.wangzan101.mika.core.screen.uistate.PressKeys
 import com.wangzan101.mika.core.screen.uistate.ActionResult
 import com.wangzan101.mika.core.device.access.AppAccessPolicy
 import com.wangzan101.mika.core.screen.uistate.AfterTaskMarks
@@ -36,6 +37,8 @@ class LazyPhoneScreen(
     override val canShareImage: Boolean = false,
     override val canShareVideo: Boolean = false,
     private val calendarBulkWriter: (suspend (List<SystemAction.AddCalendarEvent>) -> SystemActionResult)? = null,
+    /** 音量、媒体键(整机生效):不用接上手机就能按;null 时和别的键一样投给屏幕。 */
+    private val deviceKey: ((Int) -> ActionResult)? = null,
     private val acquire: suspend () -> ScreenPort,
 ) : ScreenPort {
     private val lock = Mutex()
@@ -111,7 +114,8 @@ class LazyPhoneScreen(
     override suspend fun idleScroll(fraction: Double): Boolean = port?.idleScroll(fraction) ?: false
     override suspend fun gesture(paths: List<List<Pair<Int, Int>>>, durationMs: Long) = port?.gesture(paths, durationMs) ?: NO_APP_OPEN
     override suspend fun back() = port?.back() ?: NO_APP_OPEN
-    override suspend fun pressKey(keyCode: Int) = port?.pressKey(keyCode) ?: NO_APP_OPEN
+    override suspend fun pressKey(keyCode: Int) =
+        deviceKey?.takeIf { PressKeys.isDeviceKey(keyCode) }?.invoke(keyCode) ?: port?.pressKey(keyCode) ?: NO_APP_OPEN
     override suspend fun waitStable(timeoutMs: Long) = port?.waitStable(timeoutMs) ?: true
     override suspend fun awaitChange(timeoutMs: Long): Boolean = port?.awaitChange(timeoutMs) ?: super.awaitChange(timeoutMs)
     override suspend fun waitFor(condition: String, value: String?, timeoutMs: Long) = port?.waitFor(condition, value, timeoutMs) ?: false

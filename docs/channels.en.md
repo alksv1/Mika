@@ -9,7 +9,7 @@ What all channels have in common:
 - Each channel connects directly with your own account or bot, with no shared relay server. Bot tokens and binding details are stored only on the phone.
 - By default private chats only, and only with the account you paired or linked; group chats, channels and other people are ignored. Telegram, Discord and Slack can be opened up to groups from their own page (see "Use Mika in groups" below); WeChat and Feishu stay private-chat only.
 - Each channel page has a "Receive … messages" switch. Turn it off to pause that channel, on to resume.
-- To let tasks run while the phone is locked, turn on the channel's remote wake/unlock switch (off by default). Before that, open Settings › Advanced › Connect a computer › Advanced settings, turn on "Allow remote wake and unlock", and save your lock-screen PIN or password.
+- To let tasks run while the phone is locked, turn on the channel's remote wake/unlock switch (off by default). Before that, open Settings › Connect a computer, turn on "Remote wake and unlock" under "Allow computers", and save your lock-screen PIN or password.
 - While Mika is paused, new tasks from messaging channels are not accepted.
 - Messages sent to Discord or Slack while Mika was offline (no network, or the app was stopped) are picked up after it reconnects; replies inside a Slack thread are not, nor are @mentions in groups or channels. WeChat and Telegram are polled, so offline messages arrive as usual.
 - Long replies are split into several messages to fit each channel's limit, preferably at paragraph and sentence breaks. Formatting in replies (bold, headings, links, lists, code) is converted per channel: Discord shows it as is, Slack gets its own format, WeChat and Telegram get plain text with the markup removed (links become "text (URL)").
@@ -77,7 +77,7 @@ Step 2 · Pair your Slack DM:
 1. Copy the pairing code shown on the page (`!pair` followed by a one-time code).
 2. Open your Mika app DM in Slack, paste and send it.
 
-- Supported: text messages and follow-up replies, images and file uploads, auto-split long replies, remote phone tasks.
+- Supported: text messages and follow-up replies, sending and receiving images, auto-split long replies, remote phone tasks.
 - If the page asks you to enable Socket Mode, turn it on under Settings → Socket Mode in your Slack app; Mika reconnects by itself.
 
 ## Use Mika in groups (Telegram, Discord, Slack)

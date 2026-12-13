@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.ui.components.GroupCard
+import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.PageScaffold
 import com.wangzan101.mika.ui.components.RowChevron
@@ -48,27 +49,24 @@ fun WebSitesScreen(state: WebSitesState, onBack: () -> Unit) {
 
 // ---------- 高级 ----------
 
-/** 设置 › 文件与计算环境:允许脚本联网、网络代理、已用空间(按对话清理工作区)、重置运行环境。 */
+/** 设置 › 高级 › 文件与计算环境:允许脚本联网、已用空间(按对话清理工作区)、重置运行环境。 */
 @Composable
 fun SandboxScreen(onBack: () -> Unit) {
     PageScaffold(stringResource(R.string.settings_sandbox), onBack) { AdvancedSettings() }
 }
 
-/** 设置 › 恢复与修复:手机操作的几个授权开关,下面是兼容性自检的入口;[scrollState] 由切页的一方给进来,从自检回来才停在原来的位置。 */
+/**
+ * 设置 › 手机操作 里的「保持在线」:让 Mika 一直能操作这台手机的几个开关(替我打开无障碍、不受省电限制、
+ * 重启后自动恢复、自动打开无线调试),加上从最近任务中隐藏(免得被顺手划掉)。
+ */
 @Composable
-fun RecoveryScreen(onBack: () -> Unit, onOpenSelfCheck: () -> Unit = {}, scrollState: ScrollState = rememberScrollState()) {
+fun KeepOnlineSection() {
     val activity = LocalContext.current.mainActivity()
-    PageScaffold(stringResource(R.string.settings_recovery), onBack, scrollState = scrollState) {
+    GroupLabel(stringResource(R.string.phone_ops_group_online))
+    RecoverySwitches {
         if (activity != null) {
             val flags = remember { FeatureFlags.get(activity) }
-            RecentsExclusionSection(flags.excludeFromRecents(), activity.recentsExclusion::set)
-        }
-        RecoverySwitches()
-        GroupCard {
-            ListRow(
-                MikaIcons.Bug, stringResource(R.string.selfcheck_title), first = true,
-                onClick = onOpenSelfCheck,
-            ) { RowChevron() }
+            RecentsExclusionRow(flags.excludeFromRecents(), activity.recentsExclusion::set)
         }
     }
 }

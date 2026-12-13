@@ -171,7 +171,7 @@ fun McpCatalogScreen(
                                 MikaIcons.Link,
                                 stringResource(R.string.mcp_catalog_custom),
                                 first = true,
-                                titleColor = c.accent,
+                                titleColor = c.ink,
                                 tone = TileTone.Accent,
                                 onClick = onCustomServer,
                                 modifier = Modifier.testTag("mcp-catalog-custom"),

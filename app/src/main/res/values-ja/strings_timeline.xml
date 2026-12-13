@@ -44,7 +44,6 @@
     <string name="err_double_click">ダブルタップには対応していません</string>
     <string name="err_app_blocked">アプリが無効です</string>
     <string name="err_app_unverified">アプリを特定できませんでした</string>
-    <string name="err_app_unavailable">アプリのアクセス設定を利用できません</string>
     <string name="err_app_protected">保護されたアプリは自動操作できません</string>
     <string name="verify_passed">確認に合格しました</string>
     <string name="verify_unverified">確認できませんでした</string>

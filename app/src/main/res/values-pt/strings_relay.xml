@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="relay_transport">Remoto</string>
     <string name="relay_pair_title">Parear um gateway remoto</string>
     <string name="relay_pair_sub">Crie um código de pareamento na página web do gateway e digite abaixo o endereço e o código.</string>
     <string name="relay_gateway">Gateway</string>
@@ -28,4 +27,5 @@
     <string name="relay_intro">O gateway encaminha para o seu celular, para acesso remoto, as solicitações da CLI e do MCP que normalmente passam por Wi-Fi / rede local. Instale-o no seu próprio servidor público antes de parear.</string>
     <string name="relay_device_access">Permitir ativação e desbloqueio pelo gateway</string>
     <string name="relay_device_access_sub">Desativado por padrão. Também exige “Permitir ativação e desbloqueio remotos” nesta página. Com as duas opções ativadas, qualquer pessoa com o token de acesso pode ativar e desbloquear este celular pela internet.</string>
+    <string name="relay_unpaired">Não pareado</string>
 </resources>

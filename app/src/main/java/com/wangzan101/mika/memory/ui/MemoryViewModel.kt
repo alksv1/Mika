@@ -43,9 +43,6 @@ import com.wangzan101.mika.core.tool.Verb
 import com.wangzan101.mika.settings.ui.models.edit
 import com.wangzan101.mika.voice.ui.nameOf
 
-/** 页面三段:已记下的、个人技能、等你确认的(待批准的做法 + 技能与 App 知识草稿)。 */
-enum class Segment { Memories, Skills, Pending }
-
 /** 列表里的一条记忆;[source] 是「你在 10 月 23 日说:『…』」或「你手写的」。 */
 data class Row(
     val id: String, val kind: MemoryKind, val content: String, val keywords: List<String>, val source: String,
@@ -54,7 +51,6 @@ data class Row(
 
 /** [clearStage]:0 没在清除,1 第一次确认,2 第二次确认。[message] 是一次性的提示(比如「这类信息我不会记」)。 */
 data class MemoryUi(
-    val segment: Segment = Segment.Memories,
     val query: String = "",
     val pending: List<Row> = emptyList(),
     val rows: List<Row> = emptyList(),
@@ -64,7 +60,7 @@ data class MemoryUi(
     val clearStage: Int = 0,
     val skills: SkillsUi = SkillsUi(),
 ) {
-    /** 「待确认」段的条数:待批准的记忆 + 技能草稿 + 还没收下的 App 知识草稿。 */
+    /** 技能页「待确认」的条数:待批准的做法 + 技能草稿 + 还没收下的 App 知识草稿。设置首页技能那一行也显示它。 */
     val pendingCount: Int get() = pending.size + skills.drafts.size + skills.appKnowledge.count { it.stage == AppKnowledgeStage.Draft }
 }
 
@@ -113,17 +109,16 @@ class MemoryViewModel(
         )
     }.stateIn(scope, SharingStarted.Eagerly, MemoryUi())
 
-    fun select(s: Segment) = local.update { it.copy(segment = s) }
     fun search(q: String) = local.update { it.copy(query = q) }
     fun dismissMessage() = local.update { it.copy(message = null) }
 
     /** 手写新增([id] 为 null)或改一条([id] 给出):过了返回 null,没过返回原因给输入框自己显示(框还开着,打的字不丢)。 */
     fun save(id: String?, kind: MemoryKind, content: String, keywords: List<String>): String? {
         val source = MemorySource("manual", atMs = clock())
-        val result = if (id == null) store.add(kind, content, keywords, source) else store.update(id, content, keywords, source)
+        // 用户自己手写的:他写什么存什么
+        val result = if (id == null) store.add(kind, content, keywords, source, userAsked = true) else store.update(id, content, keywords, source, userAsked = true)
         return when ((result.exceptionOrNull() as? MemoryRejected)?.code) {
             null -> null
-            "sensitive" -> tr(R.string.memory_sensitive)
             "too_long" -> tr(R.string.memory_too_long)
             "memory_full" -> tr(R.string.memory_full)
             "unavailable" -> tr(R.string.memory_unavailable)
@@ -177,7 +172,8 @@ class MemoryViewModel(
         // 别家标准格式的导入技能原样保存,不按 Mika 的五小节校验(敏感内容导入时只提示)
         val checked = if (p.drafts()[draftId]?.standardImport == true) null
             else edited ?: p.drafts()[draftId]?.takeIf { it.imported }?.markdown
-        val problem = checked?.let { SkillDrafter.validate(it, toolNames, scriptTool, runnableScripts) }
+        // 用户收下(改过)的就是他要的:不再按密码、号码拦
+        val problem = checked?.let { SkillDrafter.validate(it, toolNames, scriptTool, runnableScripts, userAsked = true) }
         if (problem != null) {
             local.update { it.copy(message = SKILL_PROBLEMS[problem] ?: tr(R.string.skill_bad_format)) }
             return
@@ -197,7 +193,7 @@ class MemoryViewModel(
     }
 
     /**
-     * 导入别人分享的技能全文:过了校验放进「待确认」并切过去,返回 null;不过就返回原因,由导入框自己显示(框还开着,粘的字不丢)。
+     * 导入别人分享的技能全文:过了校验放进技能页的「待确认」,返回 null;不过就返回原因,由导入框自己显示(框还开着,粘的字不丢)。
      */
     fun importSkill(text: String): String? {
         val p = skills ?: return tr(R.string.skill_bad_format)
@@ -205,7 +201,7 @@ class MemoryViewModel(
             is SkillImport.Result.Ready -> {
                 p.putPending(r.id, r.skill)
                 skillsChanged()
-                local.update { it.copy(segment = Segment.Pending, message = tr(R.string.skill_imported)) }
+                local.update { it.copy(message = tr(R.string.skill_imported)) }
                 null
             }
             is SkillImport.Result.Rejected -> SKILL_PROBLEMS[r.problem] ?: tr(R.string.skill_bad_format)
@@ -217,10 +213,10 @@ class MemoryViewModel(
         skills?.let { SkillImportFlow(it, builtinSkillNames, toolNames, scriptTool, runnableScripts, clock = clock) }
     }
 
-    /** 导入页加入了 [count] 份:刷新列表、切到「技能」段并说一声。 */
+    /** 导入页加入了 [count] 份:刷新列表并说一声。 */
     fun importedSkills(count: Int) {
         skillsChanged()
-        if (count > 0) local.update { it.copy(segment = Segment.Skills, message = tr(R.string.skill_import_added, count)) }
+        if (count > 0) local.update { it.copy(message = tr(R.string.skill_import_added, count)) }
     }
 
     fun skill(name: String): PersonalSkill? = skills?.get(name)
@@ -256,7 +252,7 @@ class MemoryViewModel(
             skillsChanged()
             return null
         }
-        SkillDrafter.validate(text, toolNames, scriptTool, runnableScripts)?.let { return SKILL_PROBLEMS[it] ?: tr(R.string.skill_bad_format) }
+        SkillDrafter.validate(text, toolNames, scriptTool, runnableScripts, userAsked = true)?.let { return SKILL_PROBLEMS[it] ?: tr(R.string.skill_bad_format) }
         p.update(name) { it.copy(markdown = PersonalSkills.withName(text, name)) } ?: return tr(R.string.skill_changed)
         skillsChanged()
         return null
@@ -277,7 +273,6 @@ class MemoryViewModel(
 
     companion object {
         private val SKILL_PROBLEMS get() = mapOf(
-            "sensitive" to tr(R.string.memory_sensitive),
             "invalid_name" to tr(R.string.skill_invalid_name),
             "missing_description" to tr(R.string.skill_missing_description),
             "missing_section" to tr(R.string.skill_missing_section),

@@ -279,7 +279,7 @@ internal fun CallTaskScreen(
     val showExtras = extrasOpen || anyExtra
     GroupCard {
         ListRow(if (showExtras) MikaIcons.ListChecks else MikaIcons.Plus,
-            stringResource(R.string.calls_task_more), first = true, titleColor = MikaTheme.colors.accent,
+            stringResource(R.string.calls_task_more), first = true, titleColor = MikaTheme.colors.ink,
             onClick = { if (!anyExtra) extrasOpen = !extrasOpen }.takeIf { !anyExtra },
             modifier = Modifier.testTag("call-task-more")) {
             if (filledExtras > 0) RowValue("$filledExtras/3")
@@ -581,7 +581,7 @@ private fun CallTaskSimDialog(
 ) {
     val remembered = options.firstOrNull { it.id == preferred }
     val platformDefault = options.singleOrNull { it.isDefault }
-    AlertDialog(
+    MikaDialog(
         onDismissRequest = onDismiss, title = { Text(stringResource(R.string.calls_sim)) },
         text = {
             Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
@@ -607,7 +607,7 @@ private fun CallTaskSimDialog(
 @Composable
 private fun CallTaskReviewDialog(submission: CallTaskSubmission, canDial: Boolean, onDismiss: () -> Unit, onDial: (Boolean) -> Unit) {
     var locked by remember { mutableStateOf(false) }
-    AlertDialog(
+    MikaDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.calls_task_review)) },
         modifier = Modifier.testTag("call-task-review-dialog"),

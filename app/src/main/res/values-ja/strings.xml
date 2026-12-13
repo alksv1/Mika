@@ -167,4 +167,7 @@
     <string name="desk_report_cancelled">キャンセルしました</string>
     <string name="desk_task_not_started">タスクを開始できませんでした。Mika を開いてもう一度お試しください</string>
     <string name="sheet_no_matches">一致する項目はありません</string>
+    <string name="drawer_project_new_short">新規</string>
+    <string name="drawer_project_new_desc">プロジェクト内の会話は同じファイルを共有します。前の会話でダウンロード・作成したファイルを、次の会話ですぐ使えます。何回かに分けて進める作業に向いています。</string>
+    <string name="drawer_project_name_example">プロジェクト名（例：「家計簿」）</string>
 </resources>

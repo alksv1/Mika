@@ -38,7 +38,7 @@ enum class WorkflowProblem {
 class WorkflowException(val problem: WorkflowProblem) : Exception(problem.name)
 data class WorkflowDispatch(val runId: String, val attemptId: String, val conversationId: String, val step: WorkflowStep, val input: String, val previous: String)
 
-/** One encrypted, atomic ledger for templates and executions. Call on IO; never dispatch before committing. */
+/** One atomic ledger for templates and executions, stored as plain JSON (see [com.wangzan101.mika.backup.PlainData]). Call on IO; never dispatch before committing. */
 class WorkflowStore(private val file: File, private val cipher: KeyCipher, private val clock: () -> Long = System::currentTimeMillis) {
     private val json = Json { ignoreUnknownKeys = true }
     private val _data = MutableStateFlow(WorkflowData())

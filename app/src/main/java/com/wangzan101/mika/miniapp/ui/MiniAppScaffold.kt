@@ -1,6 +1,7 @@
 package com.wangzan101.mika.miniapp.ui
 
 import androidx.compose.foundation.background
+import com.wangzan101.mika.ui.components.MikaSheet
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -17,8 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -141,11 +140,8 @@ private fun MoreMenu(items: List<MiniAppMenuItem>) {
 @Composable
 internal fun MiniAppSheet(title: String, tag: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val c = MikaTheme.colors
-    ModalBottomSheet(
+    MikaSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = c.surface,
-        shape = MikaShapes.SheetTop,
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp).testTag(tag)) {
             Text(title, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MikaType.Title, color = c.ink)

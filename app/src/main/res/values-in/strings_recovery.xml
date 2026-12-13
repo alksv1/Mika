@@ -3,13 +3,13 @@
     <string name="rec_a11y">Aktifkan aksesibilitas untuk saya</string>
     <string name="rec_default_on">Aktif secara default</string>
     <string name="rec_learn_what">Apa fungsi opsi ini?</string>
-    <string name="rec_a11y_body">Mika memakai Aksesibilitas untuk membaca teks dan tombol di layar. Dengan ini aktif, Mika mengaktifkan layanan aksesibilitasnya sendiri di setelan sistem untuk Anda; layanan aksesibilitas lain yang Anda aktifkan tidak terpengaruh. Jika dinonaktifkan, Mika mematikan layanannya sendiri.</string>
+    <string name="rec_a11y_body">Menjaga layanan aksesibilitas Mika sendiri tetap aktif (untuk membaca layar); layanan Anda yang lain tidak disentuh.</string>
     <string name="rec_battery">Baterai tanpa batasan</string>
-    <string name="rec_battery_body">Dengan ini aktif, Mika menambahkan dirinya ke pengecualian optimalisasi baterai sistem, sehingga tidak dihentikan di latar belakang untuk menghemat daya dan kontrol ponsel lebih jarang terputus. Baterai mungkin sedikit lebih boros. Nonaktifkan untuk kembali ke default sistem.</string>
+    <string name="rec_battery_body">Mencegah sistem menghentikan Mika di latar belakang untuk hemat daya; mungkin sedikit lebih boros baterai.</string>
     <string name="rec_boot">Pulihkan setelah dimulai ulang</string>
-    <string name="rec_boot_body">“Proses debug nirkabel” mati sendiri setelah dimulai ulang. Dengan ini aktif, Mika menyalakannya lagi saat mulai dan menyambung kembali. Ini memerlukan izin “Ubah setelan sistem”, yang hanya dipakai untuk mengaktifkan Proses debug nirkabel, dan hanya bekerja di Wi-Fi yang Anda percayai. Menonaktifkan ini atau melepas pemasangan akan mengembalikan izinnya.</string>
+    <string name="rec_boot_body">Setelah ponsel menyala, menyalakan Debugging nirkabel dan menyambung lagi. Izin “Ubah setelan sistem” dipakai hanya untuk ini, dan hanya di Wi-Fi tepercaya.</string>
     <string name="rec_auto_wireless">Aktifkan Proses debug nirkabel secara otomatis</string>
-    <string name="rec_auto_wireless_body">Setelah Wi-Fi terputus atau ponsel dimulai ulang, sistem mematikan “Proses debug nirkabel”. Kontrol ponsel biasanya tidak memerlukannya — hanya saat memulai ulang (misalnya setelah pembaruan Mika). Dengan ini aktif, pada saat itu dan selama terhubung ke Wi-Fi, Mika mengaktifkannya dan menyambung kembali, tetapi tidak pernah mematikannya untuk Anda. Ini memakai izin “Ubah setelan sistem” yang sama dengan “Pulihkan setelah dimulai ulang” dan hanya bekerja di Wi-Fi yang Anda izinkan. Nonaktifkan dan Mika berhenti melakukannya.</string>
+    <string name="rec_auto_wireless_body">Menyalakan Debugging nirkabel dan menyambung lagi saat diperlukan, tetapi tidak pernah mematikannya untuk Anda. Memakai izin yang sama dengan item sebelumnya.</string>
     <string name="rec_need_setup">Selesaikan dulu penyiapan kontrol ponsel</string>
     <string name="rec_failed">Gagal menyelesaikan. Pastikan kontrol ponsel siap dan coba lagi.</string>
     <string name="rec_working">Memproses…</string>
@@ -23,7 +23,6 @@
     <string name="rec_needs_pairing">Hanya bekerja setelah memasangkan Proses debug nirkabel. Pembantu dimulai dengan perintah USB, jadi jalankan lagi perintahnya setelah ponsel dimulai ulang.</string>
     <string name="rec_shizuku_no_wireless">Wireless debugging tidak digunakan saat Shizuku dipilih. Mika tersambung kembali melalui Shizuku begitu Shizuku berjalan.</string>
     <string name="rec_exclude_recents">Sembunyikan dari Terbaru</string>
-    <string name="rec_exclude_recents_sub">Jangan tampilkan Mika di daftar aplikasi terbaru sistem.</string>
     <string name="rec_exclude_recents_failed">Visibilitas di Terbaru tidak bisa diubah. Pilihan tersimpan tidak berubah; coba lagi.</string>
     <string name="rec_failed_reason">Alasan: %1$s</string>
     <string name="rec_restart_failed">Gagal memulai ulang layanan aksesibilitas secara otomatis.</string>

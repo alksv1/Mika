@@ -31,12 +31,11 @@ import com.wangzan101.mika.backup.BackupManifest
 import com.wangzan101.mika.backup.BackupReplaceRequiredException
 import com.wangzan101.mika.backup.BackupTooLargeException
 import com.wangzan101.mika.ui.components.GroupCard
-import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.MikaDialog
 import com.wangzan101.mika.ui.components.PageScaffold
+import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.StateCard
-import com.wangzan101.mika.ui.components.TileTone
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
@@ -66,6 +65,7 @@ fun BackupScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     var pendingImport by remember { mutableStateOf<Pair<Uri, BackupImportMode>?>(null) }
+    var showContents by remember { mutableStateOf(false) }
 
     fun runImport(uri: Uri, mode: BackupImportMode) {
         scope.launch {
@@ -138,18 +138,15 @@ fun BackupScreen(onBack: () -> Unit) {
             MikaIcons.Shield,
             stringResource(R.string.backup_warning_title),
             stringResource(R.string.backup_warning_body),
-            TileTone.Warn,
         )
 
-        GroupLabel(stringResource(R.string.backup_included_label))
-        Text(stringResource(R.string.backup_included_body), style = MikaType.Caption, color = MikaTheme.colors.ink2)
-        Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.backup_excluded_body), style = MikaType.Caption, color = MikaTheme.colors.ink2)
-        Spacer(Modifier.height(12.dp))
+        GroupCard {
+            ListRow(MikaIcons.Info, stringResource(R.string.backup_included_label), first = true, onClick = { showContents = true }) { RowChevron() }
+        }
 
         GroupCard {
             ListRow(
-                MikaIcons.Download, stringResource(R.string.backup_export),
+                MikaIcons.Share, stringResource(R.string.backup_export),
                 first = true, onClick = {
                     if (!busy) {
                         val name = "mika-backup-${BuildConfig.VERSION_NAME}-${LocalDate.now()}.zip"
@@ -158,7 +155,7 @@ fun BackupScreen(onBack: () -> Unit) {
                 },
             ) { }
             ListRow(
-                MikaIcons.Archive, stringResource(R.string.backup_import),
+                MikaIcons.Download, stringResource(R.string.backup_import),
                 onClick = { if (!busy) importLauncher.launch(arrayOf("application/zip")) },
             ) { }
         }
@@ -175,6 +172,17 @@ fun BackupScreen(onBack: () -> Unit) {
 
         Spacer(Modifier.height(12.dp))
         StorageSection()
+    }
+
+    if (showContents) {
+        MikaDialog(
+            onDismissRequest = { showContents = false },
+            title = { Text(stringResource(R.string.backup_included_label)) },
+            text = {
+                Text(stringResource(R.string.backup_included_body) + "\n\n" + stringResource(R.string.backup_excluded_body))
+            },
+            confirmButton = { TextButton({ showContents = false }) { Text(stringResource(R.string.ok_got_it)) } },
+        )
     }
 
     pendingImport?.let { (uri, mode) ->

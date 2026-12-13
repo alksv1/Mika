@@ -37,17 +37,11 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putString(SCHEDULED_QUIET_HOURS, "${hours.enabled},${hours.start},${hours.end}").apply()
     }
 
-    fun personalStart(): Boolean = prefs.getBoolean(PERSONAL_START, false)
-
     /** 用户自己打开 App 时自动点掉开屏广告(Mika 任务里打开的 App 一直会点)。默认开。 */
     fun splashSkip(): Boolean = prefs.getBoolean(SPLASH_SKIP, true)
 
     fun setSplashSkip(on: Boolean) {
         prefs.edit().putBoolean(SPLASH_SKIP, on).apply()
-    }
-
-    fun setPersonalStart(on: Boolean) {
-        prefs.edit().putBoolean(PERSONAL_START, on).apply()
     }
 
     /** 还没做过的默认值升级(见 [SPEED_UPGRADES])各做一次;升级之后用户手动关掉就保持关闭。 */
@@ -309,30 +303,10 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /**
-     * 允许 Mika 改自己的设置(见 core 的 SelfConfig):模型与 Key、删数据不在允许之列。
-     * 默认关;开着的时候任务里才有 settings_list、settings_set 这两件工具。
-     */
-    fun selfConfig(): Boolean = prefs.getBoolean(SELF_CONFIG, false)
-
-    fun setSelfConfig(on: Boolean) {
-        prefs.edit().putBoolean(SELF_CONFIG, on).commit()
-    }
-
-    /**
-     * 允许 Mika 操作自己的界面(见 core 的 SelfPort):打开 Mika 的页、把工作区文件用 App 内查看器打开、
-     * 发通知、写剪贴板。默认关;模型改不了这个开关。
-     */
-    fun selfOperate(): Boolean = prefs.getBoolean(SELF_OPERATE, false)
-
-    fun setSelfOperate(on: Boolean) {
-        prefs.edit().putBoolean(SELF_OPERATE, on).commit()
-    }
-
-    /**
      * 允许用户在对话里的虚拟屏小窗直接操作(点 / 滑 / 返回),不用把 App 整个挪到主屏。
-     * 默认关:开着时小窗展开后点画面会真实注入到虚拟屏,手滑一下可能点歪 AI 正在跑的任务。
+     * 默认开:小窗展开后点画面会真实注入到虚拟屏。
      */
-    fun pipOperate(): Boolean = prefs.getBoolean(PIP_OPERATE, false)
+    fun pipOperate(): Boolean = prefs.getBoolean(PIP_OPERATE, true)
 
     fun setPipOperate(on: Boolean) {
         prefs.edit().putBoolean(PIP_OPERATE, on).commit()
@@ -348,8 +322,8 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean(EXTERNAL_SCHEDULE, on).commit()
     }
 
-    /** 设备文件导入是实验功能,默认关闭,下次任务生效。 */
-    fun deviceFiles(): Boolean = prefs.getBoolean(DEVICE_FILES, false)
+    /** 设备文件导入,默认开,下次任务生效。 */
+    fun deviceFiles(): Boolean = prefs.getBoolean(DEVICE_FILES, true)
 
     fun setDeviceFiles(on: Boolean) {
         prefs.edit().putBoolean(DEVICE_FILES, on).commit()
@@ -582,15 +556,12 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         private const val OPERATING_PACE = "operating_pace"
         private const val APP_PACE_OVERRIDES = "app_pace_overrides"
         private const val AUTO_ARCHIVE_DAYS = "auto_archive_days"
-        private const val SELF_CONFIG = "self_config"
-        private const val SELF_OPERATE = "self_operate"
         private const val DEVICE_FILES = "device_files"
         private const val PIP_OPERATE = "pip_operate"
         private const val EXTERNAL_SCHEDULE = "external_schedule"
         private const val PROACTIVE = "proactive"
         private const val PERSONA = "persona"
         private const val THEME_MODE = "theme_mode"
-        private const val PERSONAL_START = "personal_start"
         private const val SPLASH_SKIP = "splash_skip"
         private const val THEME_ACCENT = "theme_accent"
         private const val SKIN_VERSION = "skin_version"

@@ -337,8 +337,12 @@ internal object ScheduleTask : AgentTool {
         } else now
         // 预授权的号码是用户为这件事、这个时机同意的:模型改了目标或条件就作废,要用户回编辑界面重新开
         val keepsCallAuthorization = goal == original.goal && reminder == null && draft.condition.trim().ifEmpty { null } == original.conditionGoal
-        val updated = editedTrigger(draft, original, original.id, original.threadId, floor).copy(goal = goal, reminderText = reminder,
-            preauthorizedCallNumber = original.preauthorizedCallNumber.takeIf { keepsCallAuthorization })
+        // 模型编辑根据是否提交了排期字段决定是否重算，显式的 at 可以把首次时段提前。
+        val updated = editedTrigger(draft, original, original.id, original.threadId, floor, preserveFutureCalendarStart = false)
+            .copy(
+                goal = goal, reminderText = reminder,
+                preauthorizedCallNumber = original.preauthorizedCallNumber.takeIf { keepsCallAuthorization },
+            )
         val timingChanged = listOf("at", "intervalMinutes", "repeatAt", "repeatTimes", "repeatZone", "weekdays")
             .any { a.o[it] != null && a.o[it] !is JsonNull }
         return if (timingChanged) updated else updated.copy(nextAtMs = original.nextAtMs)

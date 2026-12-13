@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="relay_transport">リモート</string>
     <string name="relay_pair_title">リモートゲートウェイをペア設定</string>
     <string name="relay_pair_sub">ゲートウェイのウェブページでペア設定コードを作成し、そのアドレスとコードを下に入力してください。</string>
     <string name="relay_gateway">ゲートウェイ</string>
@@ -28,4 +27,5 @@
     <string name="relay_intro">ゲートウェイは、通常 Wi-Fi / LAN で送られる CLI と MCP のリクエストを、リモートアクセス用にスマホへ転送します。ペア設定の前に、ご自身の公開サーバーに設置してください。</string>
     <string name="relay_device_access">ゲートウェイ経由のスリープ解除とロック解除を許可</string>
     <string name="relay_device_access_sub">デフォルトではオフです。このページの「リモートでのスリープ解除とロック解除を許可」もオンにする必要があります。両方オンにすると、アクセストークンを持つ人なら誰でも、インターネット経由でこのスマホのスリープ解除とロック解除ができます。</string>
+    <string name="relay_unpaired">未ペアリング</string>
 </resources>

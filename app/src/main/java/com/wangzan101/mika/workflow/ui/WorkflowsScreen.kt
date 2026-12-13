@@ -1,6 +1,7 @@
 package com.wangzan101.mika.workflow.ui
 
 import androidx.activity.compose.BackHandler
+import com.wangzan101.mika.ui.components.LoadingNote
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -194,7 +195,7 @@ internal fun WorkflowsScreen(runtime: WorkflowRuntime, onBack: () -> Unit, onOpe
     PageScaffold(run?.template?.title ?: template?.title ?: stringResource(R.string.workflows_title), back) {
         error?.let { NoticeBanner(workflowError(it), Modifier.padding(bottom = 12.dp)) }
         if (!loaded) {
-            if (error == null) EmptyNote(stringResource(R.string.loading), Modifier.testTag("workflow-loading"), loading = true)
+            if (error == null) LoadingNote(modifier = Modifier.testTag("workflow-loading"))
             else MikaButton(stringResource(R.string.retry), { perform { runtime.store.load() } },
                 Modifier.fillMaxWidth().testTag("workflow-load-retry"), size = ButtonSize.Medium, enabled = !busy)
         } else if (run != null) {

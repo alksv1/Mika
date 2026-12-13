@@ -17,7 +17,7 @@
     <string name="chat_example_replace_action">下書きを置き換える</string>
     <string name="recommendations_title">保存したタスク</string>
     <string name="recommendations_drag">ドラッグして順序を変更</string>
-    <string name="recommendations_drag_hint">ハンドルをドラッグして表示順を変更できます。</string>
+    <string name="recommendations_drag_hint">右のハンドルをドラッグして並べ替え、左のマイナスで削除します。</string>
     <string name="recommendations_move_up">上に移動</string>
     <string name="recommendations_move_down">下に移動</string>
     <string name="recommendations_add">タスクを追加</string>
@@ -57,7 +57,7 @@
     <string name="chat_missing">不足: %1$s</string>
     <string name="chat_go_settings">設定を開く</string>
     <string name="chat_menu">メニュー</string>
-    <string name="drawer_personal">パーソナルアシスタント</string>
+    <string name="personal_history_title">パーソナルアシスタント</string>
     <string name="chat_new">新しいチャット</string>
     <string name="chat_expand_steps">ステップを表示</string>
     <string name="chat_view_process">経過を見る</string>
@@ -82,8 +82,14 @@
     <string name="drawer_phone_not_ready">スマホの操作の準備ができていません</string>
     <string name="all_ready">準備完了</string>
     <string name="drawer_plans">スケジュールされたタスク</string>
-    <string name="memory_and_skills">メモリとスキル</string>
     <string name="drawer_browser">ブラウザ</string>
+    <string name="drawer_all_features">その他</string>
+    <string name="drawer_nav_pinned_hint">サイドバーに表示</string>
+    <string name="drawer_nav_more_hint">その他にしまう</string>
+    <string name="drawer_nav_move_up">上へ移動</string>
+    <string name="drawer_nav_move_down">下へ移動</string>
+    <string name="drawer_nav_pin">サイドバーに表示</string>
+    <string name="drawer_nav_unpin">サイドバーから外す</string>
     <string name="drawer_recent">最近</string>
     <string name="drawer_delete_title">このチャットを削除しますか？</string>
     <string name="drawer_delete_body">「%1$s」とその中のファイルが削除されます。</string>
@@ -327,4 +333,8 @@
     <string name="chat_edited_resend">再送信</string>
     <string name="chat_resend_edited_title">編集したメッセージを再送信</string>
     <string name="chat_hide_edits">編集を非表示</string>
+    <string name="recommendations_home_group">新しいチャットのホーム</string>
+    <string name="recommendations_edit_list">編集</string>
+    <string name="drawer_nav_drag_hint">長押しで並べ替え</string>
+    <string name="drawer_update">更新</string>
 </resources>

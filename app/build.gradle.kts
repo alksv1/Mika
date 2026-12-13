@@ -133,6 +133,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.xz)
     implementation(libs.commonmark)
+    implementation(libs.haze)
     implementation(libs.commonmark.ext.gfm.tables)
     implementation(libs.commonmark.ext.gfm.strikethrough)
     // 两种识别模型都随 APK 安装；首次使用不依赖 Play 服务下载。

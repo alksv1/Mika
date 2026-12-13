@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_title">پشتیبان‌گیری و داده‌ها</string>
-    <string name="backup_warning_title">این نسخه پشتیبان رمزگذاری نشده است</string>
-    <string name="backup_warning_body">فایل ZIP شامل تمام اطلاعات محرمانه شماست: کلیدهای API، توکن‌های OAuth و اطلاعات ورود به سرویس‌ها. آن را خصوصی نگه دارید، به اشتراک نگذارید و پس از وارد کردن حذف کنید.</string>
+    <string name="backup_warning_title">پشتیبان‌های خروجی رمزگذاری نمی‌شوند</string>
+    <string name="backup_warning_body">کلیدهای API و توکن‌های ورود شما در آن است. آن را به اشتراک نگذارید و پس از وارد کردن حذفش کنید.</string>
     <string name="backup_included_label">موارد شامل‌شده</string>
     <string name="backup_included_body">ارائه‌دهنده‌ها و کلیدها، گفتگوها، شخصیت‌ها، مهارت‌ها، حافظه، گردش‌کارها، اجراهای وظیفه، مینی‌اپ‌ها و داده‌هایشان و تنظیمات.</string>
     <string name="backup_excluded_body">شامل نمی‌شود: جفت‌سازی اشکال‌زدایی بی‌سیم (پس از وارد کردن دوباره جفت‌سازی کنید)، تنظیم سرویس دسترس‌پذیری (آن را در تنظیمات Android دوباره روشن کنید)، فضای کاری سندباکس و پیوست‌های کتابخانه فایل. بسته‌های صوتی آفلاین حجم زیادی دارند و پشتیبان‌گیری نمی‌شوند؛ پس از بازیابی دوباره آن‌ها را دانلود کنید. ضبط تماس‌های این تلفن شامل نمی‌شود. اسکرین‌شات‌های ذخیره‌شده هنگام اجرای کارها و فریم‌های بازپخش حالت شخصی هم شامل نمی‌شوند.</string>
@@ -23,9 +23,9 @@
     <string name="backup_overwrite">وارد کردن و بازنویسی</string>
     <string name="backup_imported_title">نسخه پشتیبان بازیابی شد</string>
     <string name="backup_imported_body">%1$d فایل بازیابی شد.</string>
-    <string name="backup_after_import_body">برای استفاده از داده‌های بازیابی‌شده، Mika را ببندید و دوباره باز کنید. سپس اشکال‌زدایی بی‌سیم را دوباره جفت‌سازی کنید، سرویس دسترس‌پذیری را در تنظیمات Android دوباره روشن کنید و فایل ZIP نسخه پشتیبان را حذف کنید.</string>
+    <string name="backup_after_import_body">Mika را دوباره باز کنید، اشکال‌زدایی بی‌سیم را دوباره جفت کنید، دسترس‌پذیری را روشن کنید و در آخر ZIP پشتیبان را حذف کنید.</string>
     <string name="backup_close_app">بستن Mika</string>
-    <string name="backup_restart_note">پیش از حذف هر چیزی، ابتدا صادر کنید: تنها این نصب می‌تواند داده‌های شما را رمزگشایی کند.</string>
+    <string name="backup_restart_note">پیش از حذف، ابتدا صادر کنید: کلیدهای API و حساب‌های کانال را فقط همین نصب می‌تواند باز کند.</string>
     <string name="storage_label">فضای ذخیره‌سازی</string>
     <string name="storage_measuring">در حال محاسبه…</string>
     <string name="storage_total">مجموع %1$s</string>

@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="phone_data_group">휴대폰 데이터</string>
-    <string name="phone_data_grant">한 번에 모두 허용</string>
-    <string name="phone_data_grant_sub">데이터 그룹 %2$d개 중 %1$d개 준비됨</string>
-    <string name="phone_data_grant_done">모두 허용됨</string>
-    <string name="phone_data_grant_missing">허용 안 됨: %1$s</string>
-    <string name="phone_data_footer">Mika가 문자, 통화 기록, 연락처, 캘린더, 건강, 파일, 위치, 사용 시간, 설정을 직접 읽고 바꿀 수 있습니다. 내장 도우미가 권한을 한 번에 부여하며, 권한이 없어도 Mika는 앱 화면을 통해 계속 작업합니다.</string>
+    <string name="phone_data_access_sms">문자</string>
+    <string name="phone_data_access_calllog">통화 기록</string>
+    <string name="phone_data_access_contacts">연락처</string>
+    <string name="phone_data_access_calendar">캘린더</string>
+    <string name="phone_data_access_media">사진 및 파일</string>
+    <string name="phone_data_access_location">위치</string>
+    <string name="phone_data_access_usage">사용 시간</string>
+    <string name="phone_data_access_apps">설치된 앱</string>
+    <string name="phone_data_access_phone">전화 상태</string>
+    <string name="phone_data_access_settings">시스템 설정</string>
+    <string name="phone_data_access_health">건강</string>
+    <string name="phone_data_list_separator">", "</string>
+    <string name="phone_ops_group_how">Mika가 휴대폰을 조작하는 방법</string>
+    <string name="phone_ops_group_online">연결 유지</string>
+    <string name="phone_data_summary">%1$s 등 %2$d가지</string>
+    <string name="phone_data_ready">바로 읽을 수 있음</string>
+    <string name="phone_data_needs_helper">바로 읽으려면 먼저 내장 도우미를 연결하세요</string>
 </resources>

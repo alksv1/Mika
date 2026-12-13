@@ -299,6 +299,9 @@ private fun RecoveryActions(runId: String?, recover: (Boolean) -> Unit) {
     }
 }
 
+/** 为 true 时 [NeedCard] 画在任务卡里面:不再自带白卡,改成一块浅橙底([deskTaskCards] 里那件事自己在问)。 */
+internal val LocalNeedInline = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 /**
  * 「需要你」卡片(要你处理、提问、确认、暂停、锁屏、被拦下):白卡,标题前一个橙色圆点,下面说明;
  * [options] 是一列可点的答案;按钮并排,次要的在左(浅色)、主要的在右(蓝色);[footer] 在最下面。
@@ -312,8 +315,13 @@ internal fun NeedCard(
     buttons: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val c = MikaTheme.colors
-    MikaCard(Modifier.padding(top = 8.dp, bottom = 12.dp)) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+    val inline = LocalNeedInline.current
+    val container: @Composable (@Composable () -> Unit) -> Unit = { body ->
+        if (inline) Box(Modifier.fillMaxWidth().background(c.warnSoft, MikaShapes.Tile)) { body() }
+        else MikaCard(Modifier.padding(top = 8.dp, bottom = 12.dp)) { body() }
+    }
+    container {
+        Column(Modifier.padding(horizontal = if (inline) 12.dp else 16.dp, vertical = if (inline) 12.dp else 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(8.dp).background(c.warnSolid, CircleShape))
                 Text(title, style = NeedTitle, color = c.ink)

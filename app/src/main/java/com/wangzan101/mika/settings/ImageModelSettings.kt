@@ -36,15 +36,15 @@ data class ImageChoice(val providerId: String, val model: String, val protocol: 
 
 /**
  * 图片相关的设置，存在 [FeatureFlags] 那份设置里，一个键、一段 JSON；读不出来一律当默认值。
- * [enabled] 是总开关，默认关；没有选模型时工具也不提供。保存到相册另有一个开关，默认关；
- * [askBeforeSave] 默认开，每次保存都走现有的审批卡；[askBeforeGenerate] 默认关，避免每张图都打断。
+ * [enabled] 是总开关，默认关；没有选模型时工具也不提供。保存到相册另有一个开关，默认开；
+ * [askBeforeSave] 默认关，打开后每次保存都走现有的审批卡；[askBeforeGenerate] 默认关，避免每张图都打断。
  */
 data class ImageSettingsState(
     val enabled: Boolean = false,
     val choice: ImageChoice? = null,
     val maxPerTask: Int = DEFAULT_MAX_PER_TASK,
-    val saveEnabled: Boolean = false,
-    val askBeforeSave: Boolean = true,
+    val saveEnabled: Boolean = true,
+    val askBeforeSave: Boolean = false,
     val askBeforeGenerate: Boolean = false,
     /** 服务商/模型不支持改图时用户在设置里关掉；关掉后 image_edit 不发给模型。 */
     val supportsEdit: Boolean = true,
@@ -128,8 +128,8 @@ class ImageModelSettings(private val prefs: SharedPreferences) {
             choice = choice,
             maxPerTask = ((obj["maxPerTask"] as? JsonPrimitive)?.intOrNull ?: ImageSettingsState.DEFAULT_MAX_PER_TASK)
                 .coerceIn(1, ImageSettingsState.MAX_PER_TASK_LIMIT),
-            saveEnabled = bool("saveEnabled", false),
-            askBeforeSave = bool("askBeforeSave", true),
+            saveEnabled = bool("saveEnabled", true),
+            askBeforeSave = bool("askBeforeSave", false),
             askBeforeGenerate = bool("askBeforeGenerate", false),
             supportsEdit = bool("supportsEdit", true),
         )

@@ -43,7 +43,6 @@
     <string name="task_error">Görev hatası: %1$s</string>
     <string name="task_app_blocked">\“%1$s\” devre dışı, bu yüzden Mika onu okuyamıyor veya çalıştıramıyor. Ayarlar › Uygulama erişimi\'nde izin verin ve tekrar deneyin.</string>
     <string name="task_app_this_app">Bu uygulama</string>
-    <string name="task_app_access_unavailable">Uygulama erişim ayarları okunamıyor. Ayarlar › Uygulama erişimi\'nde sıfırlayın ve tekrar deneyin.</string>
     <string name="task_app_protected">Bu ekranı kendiniz halletmeniz gerekiyor; Mika onu otomatikleştiremez.</string>
     <string name="task_app_unverified">Hangi uygulamanın önde olduğu doğrulanamadı, bu yüzden daha fazla işlem yapılmadı. Tekrar deneyin ya da önce hedef uygulamayı açın.</string>
     <string name="task_condition_interrupted">Koşul denetimi kesildi</string>
@@ -74,19 +73,10 @@
     <string name="task_stopped_body">Bu görevi siz durdurdunuz</string>
     <string name="gate_user_on_page">Sayfayı siz kullanıyorsunuz, bu yüzden Mika durakladı</string>
     <string name="task_no_phone_helper_usb">Telefon yardımcısı durdu (genellikle telefon yeniden başladığında). Mika\'yı açın ve USB başlatma komutunu tekrar çalıştırın; \“Telefon kontrolünü kur\”da kopyalayabilirsiniz. Web ve dosya görevleri etkilenmez.</string>
-    <string name="drawer_screens">Arka plan ekranları</string>
-    <string name="screens_title">Arka plan ekranları</string>
-    <string name="screens_empty">Şu an çalışan görev yok.</string>
-    <string name="screens_note">Çalışan her görev kendi arka plan ekranında çalışır, böylece sizinki serbest kalır. Sohbetine dönmek için bir göreve dokunun.</string>
-    <string name="screens_using_app">%1$s kullanılıyor</string>
-    <string name="screens_using_browser">Tarayıcı kullanılıyor</string>
-    <string name="screens_no_app">Henüz uygulama açmadı</string>
-    <string name="screens_app_unknown">Şu an hangi uygulamanın açık olduğu görülemiyor</string>
     <string name="screens_preview">Canlı ekranı göster</string>
     <string name="screens_hide_preview">Canlı ekranı gizle</string>
     <string name="screens_waiting">Bekleniyor</string>
     <string name="screens_needs_you">Size ihtiyaç duyuyor</string>
-    <string name="screens_zoom">Bu ekranı büyüt</string>
     <string name="task_trigger_time_limit">Zamanlanmış görev %1$d dakikadan uzun sürdü, bu yüzden durdu.</string>
     <string name="trigger_failed_streak">Zamanlanmış görev art arda %1$d kez başarısız oldu</string>
     <string name="trigger_failed_streak_hint">Bu planı Zamanlanmış görevler sayfasından duraklatabilir veya değiştirebilirsiniz.</string>

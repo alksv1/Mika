@@ -107,19 +107,17 @@
 
     <!-- 用 ChatGPT 登录 -->
     <string name="chatgpt_use_plan_title">Использовать ваш тариф ChatGPT</string>
-    <string name="chatgpt_use_plan_body">Подходящие запросы к ИИ в этом приложении будут выполняться за счёт лимитов вашего тарифа ChatGPT или баланса кредитов. Работает с ChatGPT Plus и Pro. Сама Mika бесплатна; она ничего не списывает.</string>
+    <string name="chatgpt_use_plan_body">Используется лимит вашего тарифа ChatGPT Plus / Pro. Mika ничего дополнительно не берёт.</string>
     <string name="chatgpt_continue">Продолжить через ChatGPT</string>
     <string name="chatgpt_waiting">Завершите вход в браузере и вернитесь в Mika.</string>
     <string name="chatgpt_welcome_title">Вы используете свой тариф ChatGPT</string>
-    <string name="chatgpt_welcome_body">Подходящие запросы в этом приложении расходуют ваш тариф ChatGPT. Расход можно контролировать в настройках ChatGPT.</string>
     <string name="chatgpt_got_it">Понятно</string>
     <string name="chatgpt_account">Аккаунт</string>
     <string name="chatgpt_signed_in">Вход выполнен</string>
     <string name="chatgpt_signed_out">Вы вышли</string>
     <string name="chatgpt_sign_out">Выйти</string>
     <string name="chatgpt_manage_usage">Управлять расходом</string>
-    <string name="chatgpt_plan_note">Используется тариф ChatGPT. На Plus 5-часовой лимит общий с другими приложениями, которые используют ваш тариф; на Pro 5-часового лимита нет.</string>
-    <string name="chatgpt_signed_out_note">Вы вышли на этом телефоне. Чтобы снова использовать тариф, продолжите через ChatGPT; выбранные модели сохранятся.</string>
+    <string name="chatgpt_plan_note">На Plus 5-часовой лимит общий с другими вашими приложениями, использующими тариф.</string>
     <string name="chatgpt_revoke_unconfirmed">Вы вышли на этом телефоне, но ChatGPT не подтвердил это. Mika также можно отключить в настройках ChatGPT.</string>
     <string name="chatgpt_fail_denied">Вход отменён. Если на странице было сказано, что нужное разрешение недоступно: для использования тарифа нужен ChatGPT Plus или Pro. С бесплатным аккаунтом лучше добавьте ключ API другого провайдера.</string>
     <string name="chatgpt_fail_mismatch">Ответ на вход не соответствует этой попытке. Попробуйте ещё раз.</string>
@@ -155,8 +153,8 @@
     <string name="account_fail_no_sub">У этого аккаунта нет подходящей подписки xAI.</string>
     <string name="account_fail_network">Не удалось связаться со службой входа. Проверьте сеть и повторите попытку.</string>
     <string name="account_fail_issuer">Адрес входа не разрешён, поэтому ничего не отправлено.</string>
-    <string name="account_signed_in_note_xai">Используется ваша подписка xAI / Grok. Расход общий с другими клиентами этого аккаунта. Этот вход использует открытый клиент входа официального инструмента командной строки xAI; прочитайте уведомление, которое показывается перед продолжением.</string>
-    <string name="account_signed_out_note">Вы вышли на этом телефоне. Чтобы отозвать доступ и на стороне xAI, отключите его в настройках аккаунта xAI. Выбранные модели сохранятся.</string>
+    <string name="account_signed_in_note_xai">Лимит общий с другими клиентами этого аккаунта.</string>
+    <string name="account_signed_out_note">Чтобы отозвать доступ и на стороне xAI, отключите его в настройках аккаунта xAI.</string>
     <string name="account_manage_xai">Открыть аккаунт xAI</string>
     <string name="signin_group">Вход через аккаунт · ключ не нужен</string>
     <string name="signin_key_group">Ввести ключ API</string>
@@ -168,8 +166,8 @@
     <string name="signin_use_key">Использовать ключ API</string>
     <string name="signin_stored_note">Данные входа хранятся в зашифрованном виде только на этом телефоне и никогда не попадают в журналы.</string>
     <string name="signin_xai_title">Вход через xAI</string>
-    <string name="signin_xai_body">Используйте Grok в Mika по подписке SuperGrok или X Premium+, без покупки отдельных кредитов API. Запросы идут напрямую в xAI.</string>
-    <string name="signin_xai_risk">Этот вход использует открытую точку входа официального инструмента командной строки xAI; xAI не создавала её для Mika. xAI может ограничить такое использование, а на некоторых тарифах подписки вызовы после входа всё равно недоступны (вы увидите 403). В таком случае используйте ключ API xAI.</string>
+    <string name="signin_xai_body">Отдельно покупать API-кредиты не нужно. Запросы идут напрямую в xAI.</string>
+    <string name="signin_xai_risk">Используется вход консольной утилиты xAI, и xAI может это ограничить. Если видите 403, используйте API-ключ.</string>
     <string name="signin_xai_starting">Открываем страницу подтверждения xAI…</string>
     <string name="signin_xai_code_title">Подтвердите в браузере</string>
     <string name="signin_xai_code_body">Страница подтверждения xAI открыта. Убедитесь, что код на ней совпадает с кодом ниже, и подтвердите вход.</string>
@@ -177,14 +175,15 @@
     <string name="signin_xai_code_copy_reopen">Скопировать код и открыть страницу снова</string>
     <string name="signin_xai_code_waiting">Ждём, пока вы подтвердите в браузере…</string>
     <string name="signin_xai_403_note">Если вызовы завершаются с ошибкой 403, ваш тариф подписки не позволяет использовать этот API. Используйте ключ API xAI.</string>
+    <string name="signin_xai_403_link">Видите 403?</string>
     <string name="signin_openrouter_title">Вход через OpenRouter</string>
-    <string name="signin_openrouter_body">Открывает страницу авторизации OpenRouter. Когда вы подтвердите доступ, OpenRouter выдаст Mika ваш собственный ключ; расход списывается с вашего баланса OpenRouter, и сразу становятся доступны сотни моделей.</string>
-    <string name="signin_openrouter_note">Это официальный способ входа OpenRouter для сторонних приложений. Ключ хранится на этом телефоне в зашифрованном виде; если он вам больше не нужен, удалите его на странице ключей OpenRouter.</string>
+    <string name="signin_openrouter_body">Подтвердите на OpenRouter; расход списывается с вашего баланса OpenRouter.</string>
+    <string name="signin_openrouter_note">Ключ хранится в зашифрованном виде только на этом телефоне.</string>
     <string name="signin_openrouter_authorize">Авторизоваться в OpenRouter</string>
     <string name="signin_openrouter_waiting">Подтвердите доступ в браузере и вернитесь в Mika.</string>
     <string name="signin_openrouter_manage">Открыть страницу ключей OpenRouter</string>
-    <string name="signin_openrouter_signed_in_note">Расход списывается с вашего баланса OpenRouter. Ключ хранится на этом телефоне в зашифрованном виде; чтобы перестать его использовать, удалите ключ с именем \"Mika\" на странице ключей OpenRouter.</string>
-    <string name="signin_openrouter_signed_out_note">Ключ удалён с этого телефона. В OpenRouter он всё ещё существует; удалите его на странице ключей. Выбранные модели сохранятся.</string>
+    <string name="signin_openrouter_signed_in_note">Расход списывается с вашего баланса OpenRouter.</string>
+    <string name="signin_openrouter_signed_out_note">Этот ключ всё ещё есть на OpenRouter; удалить его можно на странице Keys.</string>
     <string name="signin_set_main">Сделать основной моделью</string>
     <string name="signin_set_main_note">Mika использует её, чтобы выполнять задачи</string>
     <string name="signin_sign_out_note">Выход только на этом телефоне</string>
@@ -325,7 +324,6 @@
     <string name="tool_video_save">Сохранить видео</string>
     <string name="tool_share_video">Поделиться видео в приложении</string>
     <string name="role_video">Видеомодель</string>
-    <string name="role_video_what">Разрешает Mika создавать короткие видео</string>
     <string name="video_hint">Mika может создавать короткие видео по описанию с помощью вашей видеомодели. Описания отправляются в выбранный вами сервис, и каждый ролик тарифицируется этим сервисом.</string>
     <string name="video_enable">Разрешить Mika создавать видео</string>
     <string name="video_enable_note">По умолчанию выключено. Каждая генерация тарифицируется сервисом</string>
@@ -353,4 +351,8 @@
     <string name="provider_url_invalid">Введите корректный URL http:// или https://</string>
     <string name="provider_url_duplicate">Провайдер с этим адресом уже существует</string>
     <string name="provider_url_save_failed">Не удалось сохранить URL; попробуйте снова</string>
+    <string name="models_group_generate">Генерация</string>
+    <string name="models_group_more">Ещё</string>
+    <string name="models_decision">Модель решений</string>
+    <string name="models_fallbacks">Резервные модели</string>
 </resources>

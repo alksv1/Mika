@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.learn.memory
 
+import com.wangzan101.mika.core.general.MemoryRequests
 import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.model.ChatModel
 import com.wangzan101.mika.core.model.Message
@@ -65,18 +66,20 @@ class MemoryExtractor(private val model: ChatModel) {
         val keywords = (o["keywords"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content } ?: emptyList()
         val target = str("target")?.let { t -> labels[t] ?: labels["#$t"] }
         fun fromUser(content: String) = (listOf(content) + keywords).all { said.unsupportedSpecifics(it, quote).isEmpty() }
+        // 引的那句是用户让记的(「记住我家 wifi 密码是…」):用户的要求就是依据,不再过敏感信息那一关
+        val asked = said.quotedClauses(quote).any { clauses -> clauses.any(MemoryRequests::asksToRemember) }
         return when (str("op")) {
             "add" -> {
                 val kind = MemoryKind.entries.find { it.name == str("kind") } ?: return null
                 val content = str("content")?.takeIf(::fromUser) ?: return null
-                store.add(kind, content, keywords, source(quote)).getOrNull()
+                store.add(kind, content, keywords, source(quote), userAsked = asked).getOrNull()
             }
             "update" -> {
                 val t = target ?: return null
                 // 一次性参数不能把长期偏好改掉
                 if (ONE_OFF.containsMatchIn(quote)) return null
                 val content = str("content")?.takeIf(::fromUser) ?: return null
-                store.update(t.id, content, keywords.takeIf { it.isNotEmpty() }, source(quote)).getOrNull()
+                store.update(t.id, content, keywords.takeIf { it.isNotEmpty() }, source(quote), userAsked = asked).getOrNull()
             }
             "forget" -> {
                 val t = target ?: return null

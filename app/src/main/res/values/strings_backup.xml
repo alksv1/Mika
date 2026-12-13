@@ -2,8 +2,8 @@
 <resources>
     <!-- Backup & data (Settings > Backup & data). English-only initial strings with translatable="false" pending localization. -->
     <string name="backup_title">Backup &amp; data</string>
-    <string name="backup_warning_title">This backup is not encrypted</string>
-    <string name="backup_warning_body">The ZIP file contains all your secrets: API keys, OAuth tokens, and service credentials. Keep it private, do not share it, and delete it after you have imported it.</string>
+    <string name="backup_warning_title">Exported backups aren’t encrypted</string>
+    <string name="backup_warning_body">It contains your API keys and sign-in tokens. Don’t share it, and delete it after importing.</string>
     <string name="backup_included_label">What is included</string>
     <string name="backup_included_body">Providers and keys, chats, personas, skills, memory, workflows, task runs, mini apps and their data, and settings.</string>
     <string name="backup_excluded_body">Not included: wireless-debugging pairing (re-pair after import), the accessibility service setting (turn it back on in Android Settings), the sandbox workspace, and file library attachments. Offline voice packs are large and are not backed up; download them again after restoring. Call recordings on this phone are not included. Screenshots saved with task runs and personal-mode replay frames are not included either.</string>
@@ -24,9 +24,9 @@
     <string name="backup_overwrite">Import and overwrite</string>
     <string name="backup_imported_title">Backup restored</string>
     <string name="backup_imported_body">Restored %1$d files.</string>
-    <string name="backup_after_import_body">Close Mika and open it again to use the restored data. Then re-pair wireless debugging, turn the accessibility service back on in Android Settings, and delete the backup ZIP file.</string>
+    <string name="backup_after_import_body">Reopen Mika, then re-pair wireless debugging, turn accessibility back on, and finally delete the backup ZIP.</string>
     <string name="backup_close_app">Close Mika</string>
-    <string name="backup_restart_note">Export first, before you uninstall anything: only this install can decrypt your data.</string>
+    <string name="backup_restart_note">Export first, before you uninstall anything: your API keys and channel accounts can only be unlocked by this install.</string>
     <string name="storage_label">Storage</string>
     <string name="storage_measuring">Measuring…</string>
     <string name="storage_total">Total %1$s</string>

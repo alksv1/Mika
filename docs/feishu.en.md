@@ -15,7 +15,7 @@ pipx install ./companions/mika-feishu
 mika-feishu setup
 ```
 
-On the phone, open Settings › Advanced › Connect a computer, select "Wi-Fi / VPN" and tap "Enable network access", then use "Copy token" under "Advanced settings". Enter the phone's private address, e.g. `http://100.64.1.2:8765`, using the port shown on the phone. The USB token, model API key and Tailscale auth key are different credentials and cannot replace this token. This version connects directly over the private network; it does not bootstrap USB/ADB.
+On the phone, open Settings › Connect a computer, turn on "Connect through Wi-Fi" under "Allow computers", then tap "Copy" under "More › Access token". Enter the phone's private address, e.g. `http://100.64.1.2:8765`, using the port shown on the phone. The USB token, model API key and Tailscale auth key are different credentials and cannot replace this token. This version connects directly over the private network; it does not bootstrap USB/ADB.
 
 ## Choose how to add a bot
 

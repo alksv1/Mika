@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="relay_transport">Từ xa</string>
     <string name="relay_pair_title">Ghép nối cổng từ xa</string>
     <string name="relay_pair_sub">Tạo mã ghép nối trên trang web của cổng, rồi nhập địa chỉ và mã của nó bên dưới.</string>
     <string name="relay_gateway">Cổng</string>
@@ -28,4 +27,5 @@
     <string name="relay_intro">Cổng chuyển tiếp các yêu cầu CLI và MCP thường gửi qua Wi-Fi / LAN tới điện thoại của bạn để truy cập từ xa. Hãy triển khai nó trên máy chủ công cộng của riêng bạn trước khi ghép nối.</string>
     <string name="relay_device_access">Cho phép đánh thức và mở khóa qua cổng</string>
     <string name="relay_device_access_sub">Tắt theo mặc định. Cũng cần “Cho phép đánh thức và mở khóa từ xa” trên trang này. Khi cả hai đều bật, bất kỳ ai có token truy cập đều có thể đánh thức và mở khóa điện thoại này qua internet.</string>
+    <string name="relay_unpaired">Chưa ghép nối</string>
 </resources>

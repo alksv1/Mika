@@ -55,6 +55,8 @@ class MemoryStoreTest {
         assertEquals("sensitive", rejectCode(s.add(MemoryKind.fact, "支付密码是123456", emptyList(), said)))
         assertEquals("sensitive", rejectCode(s.add(MemoryKind.fact, "用户喜欢清淡", listOf("验证码 8842"), said)))
         assertTrue(s.items.value.isEmpty())
+        // 用户亲口让记的不拦
+        assertTrue(s.add(MemoryKind.fact, "用户家 wifi 密码是 abc12345", emptyList(), said, userAsked = true).isSuccess)
     }
 
     @Test fun updateKeepsBeforeAndUndoRestores() {

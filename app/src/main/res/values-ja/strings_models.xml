@@ -92,19 +92,17 @@
 
     <!-- 用 ChatGPT 登录 -->
     <string name="chatgpt_use_plan_title">ChatGPT のプランを使う</string>
-    <string name="chatgpt_use_plan_body">このアプリの対象となる AI リクエストを、ChatGPT のプランまたはクレジット残高に含まれる利用枠で処理します。ChatGPT Plus と Pro で使えます。Mika 自体は無料で、Mika から料金は一切かかりません。</string>
+    <string name="chatgpt_use_plan_body">ChatGPT Plus / Pro プランの利用枠を使います。Mika が別に料金を取ることはありません。</string>
     <string name="chatgpt_continue">ChatGPT で続ける</string>
     <string name="chatgpt_waiting">ブラウザでログインを済ませてから、Mika に戻ってください。</string>
     <string name="chatgpt_welcome_title">ChatGPT のプランを使っています</string>
-    <string name="chatgpt_welcome_body">このアプリの対象となる利用は、ChatGPT のプランが使われます。利用状況は ChatGPT の設定で管理できます。</string>
     <string name="chatgpt_got_it">OK</string>
     <string name="chatgpt_account">アカウント</string>
     <string name="chatgpt_signed_in">ログイン済み</string>
     <string name="chatgpt_signed_out">ログアウト済み</string>
     <string name="chatgpt_sign_out">ログアウト</string>
     <string name="chatgpt_manage_usage">利用状況を管理</string>
-    <string name="chatgpt_plan_note">ChatGPT のプランを使用中です。Plus では、5 時間の上限は、同じプランを使う他のアプリと共有されます。Pro には 5 時間の上限はありません。</string>
-    <string name="chatgpt_signed_out_note">このスマホではログアウトしています。プランをもう一度使うには、ChatGPT で続けてください。モデルの選択は残ります。</string>
+    <string name="chatgpt_plan_note">Plus では 5 時間ごとの枠を、プランを使うほかのアプリと共有します。</string>
     <string name="chatgpt_revoke_unconfirmed">このスマホではログアウトしましたが、ChatGPT 側では確認できませんでした。ChatGPT の設定で Mika の接続を解除することもできます。</string>
     <string name="chatgpt_fail_denied">ログインがキャンセルされました。必要な権限が使えないとページに表示された場合: プランを使うには ChatGPT Plus または Pro が必要です。無料アカウントの場合は、代わりに他のプロバイダーの API キーを追加してください。</string>
     <string name="chatgpt_fail_mismatch">ログインの応答が、今回の操作と一致しませんでした。もう一度お試しください。</string>
@@ -140,8 +138,8 @@
     <string name="account_fail_no_sub">このアカウントには、使える xAI のサブスクリプションがありません。</string>
     <string name="account_fail_network">ログインサービスに接続できませんでした。ネットワークを確認して、もう一度お試しください。</string>
     <string name="account_fail_issuer">ログインのアドレスが許可されていないため、何も送信していません。</string>
-    <string name="account_signed_in_note_xai">xAI / Grok のサブスクリプションを使用中です。利用枠は、このアカウントを使う他のクライアントと共有されます。このログインは、xAI 公式のコマンドラインツールの公開ログインクライアントを再利用しています。続ける前に表示される注意事項をご確認ください。</string>
-    <string name="account_signed_out_note">このスマホではログアウトしています。xAI 側の許可も取り消すには、xAI のアカウント設定で接続を解除してください。モデルの選択は残ります。</string>
+    <string name="account_signed_in_note_xai">利用枠はこのアカウントのほかのクライアントと共有です。</string>
+    <string name="account_signed_out_note">xAI 側の許可も取り消すには、xAI のアカウント設定で接続を解除します。</string>
     <string name="account_manage_xai">xAI アカウントを開く</string>
     <string name="signin_group">アカウントでログイン · キー不要</string>
     <string name="signin_key_group">API キーを入力</string>
@@ -153,8 +151,8 @@
     <string name="signin_use_key">代わりに API キーを使う</string>
     <string name="signin_stored_note">ログイン情報は、このスマホの中だけに暗号化して保存され、ログには書き込まれません。</string>
     <string name="signin_xai_title">xAI でログイン</string>
-    <string name="signin_xai_body">SuperGrok または X Premium+ のサブスクリプションで、Mika から Grok を使えます。API クレジットを別に購入する必要はありません。リクエストは xAI に直接送られます。</string>
-    <string name="signin_xai_risk">このログインは、xAI 公式のコマンドラインツールの公開ログイン入口を借りたもので、xAI が Mika のために用意したものではありません。xAI がこの使い方を制限する可能性があり、サブスクリプションのプランによっては、ログイン後も呼び出せない場合があります(403 が表示されます)。その場合は、代わりに xAI の API キーを使ってください。</string>
+    <string name="signin_xai_body">API クレジットを別に買う必要はありません。リクエストは xAI に直接送られます。</string>
+    <string name="signin_xai_risk">xAI のコマンドラインツールのログイン口を借りているため、xAI に制限されることがあります。403 が出たら API キーを使ってください。</string>
     <string name="signin_xai_starting">xAI の確認ページを開いています…</string>
     <string name="signin_xai_code_title">ブラウザで確認</string>
     <string name="signin_xai_code_body">xAI の確認ページが開いています。そこに表示されているコードが下のコードと一致するか確認してから、承認してください。</string>
@@ -162,14 +160,15 @@
     <string name="signin_xai_code_copy_reopen">コードをコピーしてページを開き直す</string>
     <string name="signin_xai_code_waiting">ブラウザでの確認を待っています…</string>
     <string name="signin_xai_403_note">呼び出しが 403 で失敗する場合、お使いのサブスクリプションのプランではこの API を使えません。代わりに xAI の API キーを使ってください。</string>
+    <string name="signin_xai_403_link">403 が出たら</string>
     <string name="signin_openrouter_title">OpenRouter でログイン</string>
-    <string name="signin_openrouter_body">OpenRouter の認可ページを開きます。承認すると、OpenRouter があなた専用のキーを Mika に渡します。利用料金は OpenRouter の残高から差し引かれ、数百のモデルをすぐに使えます。</string>
-    <string name="signin_openrouter_note">これは、サードパーティのアプリ向けの OpenRouter 公式のログインです。キーはこのスマホに暗号化して保存されます。不要になったら、OpenRouter の Keys ページで削除してください。</string>
+    <string name="signin_openrouter_body">OpenRouter で許可すると、利用分は OpenRouter の残高から引かれます。</string>
+    <string name="signin_openrouter_note">キーは暗号化してこのスマホにだけ保存されます。</string>
     <string name="signin_openrouter_authorize">OpenRouter で認可する</string>
     <string name="signin_openrouter_waiting">ブラウザで承認してから、Mika に戻ってください。</string>
     <string name="signin_openrouter_manage">OpenRouter の Keys ページを開く</string>
-    <string name="signin_openrouter_signed_in_note">利用料金は OpenRouter の残高から差し引かれます。キーはこのスマホに暗号化して保存されます。使うのをやめるには、OpenRouter の Keys ページで「Mika」という名前のキーを削除してください。</string>
-    <string name="signin_openrouter_signed_out_note">このスマホからキーを削除しました。OpenRouter 側にはまだ残っているので、Keys ページで削除してください。モデルの選択は残ります。</string>
+    <string name="signin_openrouter_signed_in_note">利用分は OpenRouter の残高から引かれます。</string>
+    <string name="signin_openrouter_signed_out_note">このキーは OpenRouter 側にまだ残っています。Keys ページで削除できます。</string>
     <string name="signin_set_main">メインモデルに設定</string>
     <string name="signin_set_main_note">Mika がタスクをこなすのに使います</string>
     <string name="signin_sign_out_note">このスマホのログイン情報だけを消去します</string>
@@ -310,7 +309,6 @@
     <string name="tool_video_save">動画を保存</string>
     <string name="tool_share_video">動画をアプリに共有</string>
     <string name="role_video">動画モデル</string>
-    <string name="role_video_what">Mika が短い動画を生成できるようにする</string>
     <string name="video_hint">Mika は、あなたが設定した動画モデルでプロンプトから短い動画を生成できます。プロンプトは選んだサービスに送信され、動画ごとにそのサービスで課金されます。</string>
     <string name="video_enable">Mika に動画生成を許可する</string>
     <string name="video_enable_note">既定ではオフです。生成のたびにサービスで課金されます</string>
@@ -338,4 +336,8 @@
     <string name="provider_url_invalid">有効な http:// または https:// URL を入力してください</string>
     <string name="provider_url_duplicate">このアドレスのプロバイダーはすでに存在します</string>
     <string name="provider_url_save_failed">URL を保存できませんでした。もう一度お試しください</string>
+    <string name="models_group_generate">生成</string>
+    <string name="models_group_more">その他</string>
+    <string name="models_decision">判断モデル</string>
+    <string name="models_fallbacks">予備モデル</string>
 </resources>

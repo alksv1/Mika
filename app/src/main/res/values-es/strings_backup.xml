@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_title">Copia de seguridad y datos</string>
-    <string name="backup_warning_title">Esta copia de seguridad no está cifrada</string>
-    <string name="backup_warning_body">El archivo ZIP contiene todos tus secretos: claves de API, tokens de OAuth y credenciales de servicios. Mantenlo privado, no lo compartas y elimínalo después de importarlo.</string>
+    <string name="backup_warning_title">Las copias exportadas no están cifradas</string>
+    <string name="backup_warning_body">Contiene tus claves de API y tokens de inicio de sesión. No lo compartas y bórralo después de importarlo.</string>
     <string name="backup_included_label">Qué se incluye</string>
     <string name="backup_included_body">Proveedores y claves, chats, personas, habilidades, memoria, flujos de trabajo, ejecuciones de tareas, miniaplicaciones con sus datos y ajustes.</string>
     <string name="backup_excluded_body">No se incluye: el emparejamiento de depuración inalámbrica (vuelve a emparejar tras importar), el ajuste del servicio de accesibilidad (actívalo de nuevo en los ajustes de Android), el espacio de trabajo aislado y los adjuntos de la biblioteca de archivos. Los paquetes de voz sin conexión ocupan mucho y no se incluyen en la copia; vuelve a descargarlos después de restaurar. Las grabaciones de llamadas de este teléfono no se incluyen. Tampoco se incluyen las capturas guardadas con las ejecuciones de tareas ni los fotogramas de repetición del modo personal.</string>
@@ -23,9 +23,9 @@
     <string name="backup_overwrite">Importar y sobrescribir</string>
     <string name="backup_imported_title">Copia de seguridad restaurada</string>
     <string name="backup_imported_body">Se restauraron %1$d archivos.</string>
-    <string name="backup_after_import_body">Cierra Mika y ábrelo de nuevo para usar los datos restaurados. Luego vuelve a emparejar la depuración inalámbrica, reactiva el servicio de accesibilidad en los ajustes de Android y elimina el archivo ZIP de copia de seguridad.</string>
+    <string name="backup_after_import_body">Vuelve a abrir Mika, empareja de nuevo la depuración inalámbrica, activa otra vez la accesibilidad y, por último, borra el ZIP de copia.</string>
     <string name="backup_close_app">Cerrar Mika</string>
-    <string name="backup_restart_note">Exporta primero, antes de desinstalar cualquier cosa: solo esta instalación puede descifrar tus datos.</string>
+    <string name="backup_restart_note">Exporta primero, antes de desinstalar: tus claves de API y cuentas de canal solo puede descifrarlas esta instalación.</string>
     <string name="storage_label">Almacenamiento</string>
     <string name="storage_measuring">Calculando…</string>
     <string name="storage_total">Total %1$s</string>

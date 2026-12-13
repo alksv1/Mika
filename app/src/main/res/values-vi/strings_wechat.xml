@@ -20,8 +20,6 @@
     <string name="wechat_state_rebind_detail">Đăng nhập này không còn hợp lệ. Quét mã QR mới để kết nối lại</string>
     <string name="wechat_state_waiting_detail">Xác nhận ủy quyền trong WeChat</string>
     <string name="wechat_state_preparing_detail">Đang yêu cầu mã QR…</string>
-    <string name="wechat_how">Cách hoạt động</string>
-    <string name="wechat_how_body">Gửi văn bản hoặc hình ảnh trong WeChat và Mika hoàn thành công việc trên điện thoại này, rồi gửi lại kết quả bằng văn bản và hình ảnh. Không cần máy tính hay máy chủ riêng.</string>
     <string name="wechat_bind">Quét mã QR để kết nối</string>
     <string name="wechat_bind_retry">Lấy mã QR mới</string>
     <string name="wechat_login_failed">Không bắt đầu được việc liên kết WeChat. Kiểm tra mạng của bạn và thử lại.</string>

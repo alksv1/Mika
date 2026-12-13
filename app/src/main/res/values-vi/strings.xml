@@ -184,4 +184,7 @@
     <string name="desk_report_cancelled">Đã hủy</string>
     <string name="desk_task_not_started">Tác vụ chưa từng bắt đầu. Hãy mở Mika và thử lại.</string>
     <string name="sheet_no_matches">Không có kết quả phù hợp</string>
+    <string name="drawer_project_new_short">Tạo mới</string>
+    <string name="drawer_project_new_desc">Các cuộc trò chuyện trong dự án dùng chung tệp: tệp mà cuộc trước tải về hoặc tạo ra, cuộc sau dùng được ngay. Hợp với việc cần làm qua nhiều lần.</string>
+    <string name="drawer_project_name_example">Tên dự án, ví dụ \"Sổ chi tiêu gia đình\"</string>
 </resources>

@@ -120,7 +120,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         com.wangzan101.mika.workflow.WorkflowRuntime(
             com.wangzan101.mika.workflow.WorkflowStore(
                 java.io.File(filesDir, com.wangzan101.mika.workflow.WorkflowStore.FILE),
-                com.wangzan101.mika.settings.KeystoreKeyCipher("mika-workflows"),
+                com.wangzan101.mika.backup.PlainData.codec("mika-workflows"),
             ),
             com.wangzan101.mika.settings.MikaPause.get(this),
         ) { dispatch -> TaskService.startWorkflow(this, dispatch.attemptId) }
@@ -467,7 +467,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     val savedChecklists by lazy {
         com.wangzan101.mika.chat.SavedChecklistStore(
             java.io.File(filesDir, com.wangzan101.mika.chat.SavedChecklistStore.FILE),
-            com.wangzan101.mika.settings.KeystoreKeyCipher("mika-saved-checklists"),
+            com.wangzan101.mika.backup.PlainData.codec("mika-saved-checklists"),
         )
     }
 
@@ -480,7 +480,6 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     }
 
     /** 长期个人主会话与其独立任务，由进程持有。 */
-    val personal by lazy { com.wangzan101.mika.personal.PersonalRuntime(this) }
 
     /** Mika 自己的界面此刻看不看得见。 */
     val foreground = AppForeground()
@@ -654,6 +653,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             runGoal = { taskState.run(it)?.shownGoal },
             runState = { taskState.run(it)?.state },
             runStage = { taskState.run(it)?.takeoverStage },
+            runActivities = { taskState.run(it)?.activities },
             runNotes = memory.notes,
             learning = AppLearningActions(app, memory),
             memoryItems = memory.items(),
@@ -787,9 +787,18 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         }
         // One-time legacy voice migration before any migrated consumer is initialized; a failure retains legacy behavior.
         t.step("legacy voice migration") { runCatching { migrateLegacyVoice() } }
+        // 以前加密存的非秘密数据(工作流、记忆、人设……)一次改写成明文,换手机时随系统备份带走;要在这些存储读写之前
+        t.step("plain data migration") { runCatching { com.wangzan101.mika.backup.PlainData.migrate(this) } }
         scope.launch(Dispatchers.IO) {
             // 上次进程在复制或绑定分享草稿途中退出时留下的临时文件;目录至多保留一份有效草稿。正在导入的附件它会留着。
             runCatching { sharedDrafts.cleanup() }
+            // 以前起坏的对话标题(模型的回复被截到正好上限存下,成了半句回答):清掉一次,界面退回第一句话
+            runCatching {
+                conversations.dropOldCutTitles { com.wangzan101.mika.core.model.ModelName.looksCut(it, com.wangzan101.mika.core.model.ModelName.Title) }
+            }
+            // 个人助手已退役:它的长期主对话搬成侧栏里一条普通对话
+            runCatching { com.wangzan101.mika.chat.PersonalHistoryImport.run(filesDir, conversations, getString(R.string.personal_history_title)) }
+                .onFailure { MikaLog.w("MikaImport", "Could not import personal assistant history", it) }
             runCatching { updateMirrors.ensureLoaded() }
             runCatching { com.wangzan101.mika.task.AndroidDeviceFiles.cleanupStaging(SandboxDirs(this@MikaApp)) }
                 .onFailure { MikaLog.w("MikaImport", "Could not clean device import staging", it) }
@@ -833,6 +842,13 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         t.step("shell manager") { phone.shellManager.start() }
         // 连接一可用就补上默认打开的几项能力
         t.step("phone recovery") { phone.recovery.start() }
+        // 内置助手每次连上,就把手机数据的权限一次补齐;暂停或完全退出时不动
+        scope.launch(Dispatchers.IO) {
+            com.wangzan101.mika.cap.phonedata.PhoneDataAutoGrant.watch(
+                phone.shellControl.status,
+                active = { !flags.quitRequested() && !com.wangzan101.mika.settings.MikaPause.get(this@MikaApp).paused() },
+            ) { phoneData.grantAll() }
+        }
         // 告诉内置助手:Mika 被杀后要不要把它拉起来(胶囊一直显示或有任务在跑时才要;退出期间都不要)
         t.step("restore wish") {
             com.wangzan101.mika.cap.phone.setup.RestoreWishSync(

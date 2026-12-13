@@ -182,13 +182,10 @@ class CallRuntime(internal val app: MikaApp) {
             }
         }
         scope.launch {
-            // After migration the catalog is the single source of realtime verification state;
-            // keep the settings mirrors in step so auto-answer gates read catalog truth.
-            combine(
-                realtimeController.catalog.state,
-                settings.state.map { it.audioMode }.distinctUntilChanged(),
-            ) { snapshot, mode -> snapshot.legacyMigrationComplete to mode }.collect { (migrated, mode) ->
-                if (migrated) syncRealtimeState(mode)
+            // After migration the catalog is the single source of whether the call voice has credentials;
+            // keep the settings mirror in step so auto-answer gates read catalog truth.
+            realtimeController.catalog.state.collect { snapshot ->
+                if (snapshot.legacyMigrationComplete) syncRealtimeState()
             }
         }
         scope.launch {

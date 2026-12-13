@@ -22,12 +22,12 @@ Not sure? If your agent supports Skills, use the Skill; otherwise use MCP.
 
 ## Step 2: pick a connection (USB or Wi-Fi / VPN)
 
-Both entry points work over either connection. In Settings › Advanced › Connect a computer on the phone, "CLI / Skill" and "MCP" share the same connection selector.
+Both entry points work over either connection. In Settings › Connect a computer on the phone, "Set up manually" asks what you use on the computer, then how to connect; or tap "Copy for your computer's AI" and let the AI on the computer choose and connect.
 
 | | USB (recommended) | Wi-Fi / private VPN |
 | --- | --- | --- |
 | When | The phone is on a cable to the computer | No cable, or you're away from the phone (remote use) |
-| How to turn it on | One command on the computer, without touching the phone; the CLI's `connect` does it for you | Turn on "network access" in Settings › Advanced › Connect a computer on the phone; off by default |
+| How to turn it on | One command on the computer, without touching the phone; the CLI's `connect` does it for you | Turn on "Connect through Wi-Fi" under "Allow computers" in Settings › Connect a computer on the phone; off by default |
 | The computer needs | adb (Android platform-tools), with the phone listed as `device` in `adb devices` | To be on the same Wi-Fi as the phone, or in the same private VPN network |
 | Where it listens | On the phone itself only; not reachable over Wi-Fi | Accepts only LAN and private VPN addresses; public addresses and mobile data are refused |
 
@@ -50,7 +50,7 @@ Notifications are off by default. With notifications on, keep at least one desk 
 
 The sidebar groups the latest 50 remote tasks by conversation. Read each turn in the center and use the composer to continue after a turn ends. Select **View process** to expand the phone’s report and the updates observed in this tab above that turn’s reply. Select **Hide process** to collapse it. The composer keeps your current draft. Select **New chat** to start a separate conversation.
 
-On the phone, open **Settings → Advanced → Connect a computer → Advanced settings** and enable **Allow computers to view history** to include saved phone conversations in the sidebar. **Load more conversations** and **Load earlier turns** page through the archive. Tasks started on the phone can be viewed here and continued or answered on the phone. This permission is off by default and covers all conversations, run records and recorded Trace bodies over both USB and private-network connections.
+On the phone, open **Settings → Connect a computer** and turn on **View history** under **Allow computers** to include saved phone conversations in the sidebar. **Load more conversations** and **Load earlier turns** page through the archive. Tasks started on the phone can be viewed here and continued or answered on the phone. This permission is off by default and covers all conversations, run records and recorded Trace bodies over both USB and private-network connections.
 
 Each turn’s **View process** can show saved run events and detailed Trace entries, including model attempts, tool calls, timing, input and cached tokens, and the first changed request block. **Read request and reply** loads redacted text one page at a time. Recordings update while the page is visible, and switching the inspected turn keeps the composer’s draft. Detailed recording must have been enabled beforehand in Developer options in a debug or perf build. Missing, rotated and incomplete records are identified in the view.
 

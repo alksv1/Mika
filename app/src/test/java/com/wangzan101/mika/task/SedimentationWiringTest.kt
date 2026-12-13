@@ -91,7 +91,7 @@ class SedimentationWiringTest {
         val on = MapSkills()
         val notes = runBlocking { learning(on, learn = true).learn(after(events())) }
         assertEquals(listOf("draft-1"), on.drafts.keys.toList())
-        assertEquals("Mika 学会了一项技能:给指定联系人发一条微信消息", notes.skillNotes.single().text)
+        assertEquals("Mika 学会了一项技能：给指定联系人发一条微信消息", notes.skillNotes.single().text)
         assertEquals("draft-1", notes.skillNotes.single().draftId)
     }
 
@@ -252,7 +252,7 @@ class SedimentationWiringTest {
         val stated = listOf(RunEvent.State(60, ROUTE_DISABLED_STATE, "r1"))
         val notes = runBlocking { learning(MapSkills(), learn = false, routes = SavedRoutes(route)).learn(after(events(extra = stated))) }
         val note = notes.skillNotes.single()
-        assertEquals("这条操作路线多次对不上,已自动停用:写备忘录", note.text)
+        assertEquals("这条操作路线多次对不上，已自动停用：写备忘录", note.text)
         assertEquals("r1", note.route)
         // 路线已经不在了(用户删掉过):不再提示
         val gone = runBlocking { learning(MapSkills(), learn = false, routes = SavedRoutes()).learn(after(events(extra = stated))) }

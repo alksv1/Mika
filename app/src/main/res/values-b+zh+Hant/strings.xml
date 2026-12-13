@@ -167,4 +167,7 @@
     <string name="desk_report_cancelled">已取消</string>
     <string name="desk_task_not_started">任務沒能開始，打開 Mika 再試一次</string>
     <string name="sheet_no_matches">沒有符合的項目</string>
+    <string name="drawer_project_new_short">新增</string>
+    <string name="drawer_project_new_desc">專案裡的對話共用一份檔案：前一個對話下載、產生的檔案，後一個對話接著就能用。適合要分幾次做完的事。</string>
+    <string name="drawer_project_name_example">專案名稱，例如「家裡的帳本」</string>
 </resources>

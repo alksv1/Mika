@@ -13,7 +13,7 @@ No. Pairing wireless debugging is only needed to operate phone apps. Chat, the b
 Mika operates apps on a separate background screen. Phone control is available from Android 12, but background work can affect main-screen focus on Android 12–13. From Android 14 the background screen has its own focus and does not interfere with your typing on the main screen, so it is recommended. Web, sandbox and chat also work on Android 10 and 11.
 
 **Not sure whether your phone works?**
-Run Settings › Advanced › Recovery & repair › Compatibility self-check. It takes about a minute, and you can send the result to us with one tap as a [device report](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml).
+Run Settings › Advanced › Compatibility self-check. It takes about a minute, and you can send the result to us with one tap as a [device report](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml).
 
 **Google Play Protect or Samsung blocks the install ("harmful app", "suspected malicious app") with only an OK button?**
 This is the system blocking apps installed from browsers, messaging apps or file managers; it does not mean Mika contains malicious code. Mika uses sensitive permissions such as accessibility and notification access to operate the phone, and Google's enhanced fraud protection (in some countries and regions) and Samsung's Auto Blocker block sideloaded apps that request them, without an "Install anyway" option. To install:
@@ -27,7 +27,7 @@ Only from this repository's [GitHub Releases](https://github.com/wangzan101/Mika
 ## Phone control
 
 **Wireless debugging turned itself off?**
-Stock Android turns off wireless debugging when Wi-Fi disconnects or the phone reboots. "Turn on Wireless debugging automatically" (自动打开无线调试) under Settings › Advanced › Recovery & repair (设置 › 高级 › 恢复与修复) is on by default: when needed, Mika turns it on and reconnects (this requires allowing Mika to modify system settings). The first time on a given Wi-Fi network, the system asks for permission; turn it on manually once and check "Always allow on this network". If it still cannot connect, go back to the "Set up phone control" (设置手机操作) wizard in Settings and pair again.
+Stock Android turns off wireless debugging when Wi-Fi disconnects or the phone reboots. "Turn on Wireless debugging automatically" (自动打开无线调试) under Settings › Phone control › Stay connected (设置 › 手机操作 › 保持在线) is on by default: when needed, Mika turns it on and reconnects (this requires allowing Mika to modify system settings). The first time on a given Wi-Fi network, the system asks for permission; turn it on manually once and check "Always allow on this network". If it still cannot connect, go back to the "Set up phone control" (设置手机操作) wizard in Settings and pair again.
 
 **Can't find wireless debugging on my phone?**
 Some phone systems leave it out. You can start the phone helper from a computer with adb over a USB cable instead; see [Start it from a computer](setup-guide.en.md#another-way-start-it-from-a-computer-usb-cable) in the setup guide.

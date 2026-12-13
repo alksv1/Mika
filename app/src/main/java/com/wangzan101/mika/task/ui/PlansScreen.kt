@@ -139,7 +139,8 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
                 tone = TileTone.Warn,
             ) { MikaButton(tr(R.string.turn_on_go), { act { context.startActivity(TriggerRuntime.exactAlarmSettings(context)) } }, kind = ButtonKind.Primary, size = ButtonSize.Small) }
         }
-        SegmentedControl(
+        // 一个定时任务都没有时,三个「0」的分段没有意义,只留下面的空状态
+        if (snapshot.triggers.isNotEmpty()) SegmentedControl(
             listOf(
                 tr(R.string.plans_running_n, running.size),
                 tr(R.string.plans_stopped_n, stopped.size),

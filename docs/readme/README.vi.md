@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 301889b90216 -->
+<!-- translated-from: README.md @ eb7eb50f49c5 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -78,7 +78,7 @@ Bạn cũng có thể nói:
 - **Tệp**: "Chép lại bản ghi âm này và biến nó thành biên bản cuộc họp", "Gộp các bảng trong những ảnh chụp màn hình này thành một bảng Excel" <sub>(mỗi cuộc trò chuyện có một sandbox Linux chạy Python, Node và shell)</sub>
 - **Sáng tạo**: gửi một tấm ảnh, "đổi phông nền thành bãi biển"; "làm một video 5 giây từ tấm ảnh này" <sub>(ảnh với OpenAI hoặc Gemini, video với Volcengine Ark Seedance hoặc OpenAI, tất cả bằng khóa của riêng bạn)</sub>
 - **Cuộc gọi**: "Gọi cho thợ sửa và hỏi mai mấy giờ anh ấy qua sửa máy lạnh được"; sau cuộc gọi, soạn sẵn một tin nhắn tiếp nối <sub>(chế độ Tiêu chuẩn: nhận dạng giọng nói → mô hình chat của bạn → tổng hợp giọng nói, mô hình nào cũng được; hoặc Thời gian thực với OpenAI Realtime hoặc Volcengine Ark Doubao)</sub>
-- **Dữ liệu điện thoại**: "Dời cuộc họp ngày mai sang 4 giờ và nhắn tin cho mọi người được mời", "Mã xác minh vừa nãy là gì?", "Bật Không làm phiền và tắt nó lúc 7 giờ sáng mai" <sub>(hỏi bạn trước khi xóa hoặc nhắn tin)</sub>
+- **Dữ liệu điện thoại**: "Dời cuộc họp ngày mai sang 4 giờ và nhắn tin cho mọi người được mời", "Mã xác minh vừa nãy là gì?", "Bật Không làm phiền và tắt nó lúc 7 giờ sáng mai"
 - **Tự động hóa**: "Điểm danh hằng ngày giúp tôi trong mấy ứng dụng mua sắm này, và từ giờ làm vào 8 giờ mỗi ngày", "Báo tôi khi món này giảm hơn 50 đô la"
 - **Ứng dụng mini**: "Làm cho tôi một app ghi lại lượng nước uống", "Tuần này tôi uống bao nhiêu nước rồi?" <sub>(công cụ nhỏ Mika làm ngay trong chat, mỗi cái có dữ liệu và giao diện riêng; tác vụ hẹn giờ và lời nhắc cũng ghi vào được)</sub>
 
@@ -145,7 +145,7 @@ Bạn cũng có thể bỏ qua khóa và đăng nhập bằng tài khoản ChatG
 
 ## Dùng được trên những điện thoại nào
 
-Trò chuyện, web và tệp chạy được từ Android 10; điều khiển ứng dụng cần Android 12, và **khuyến nghị Android 14+**. Không chắc điện thoại của bạn có đáp ứng được không? Chạy Settings › Advanced › Recovery & repair › **Compatibility self-check** (Cài đặt › Khôi phục & sửa chữa › **Tự kiểm tra tương thích**): mất khoảng một phút, và bạn có thể [gửi kết quả cho chúng tôi](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) chỉ với một chạm.
+Trò chuyện, web và tệp chạy được từ Android 10; điều khiển ứng dụng cần Android 12, và **khuyến nghị Android 14+**. Không chắc điện thoại của bạn có đáp ứng được không? Chạy Settings › Advanced › **Compatibility self-check** (Cài đặt › Nâng cao › **Tự kiểm tra tương thích**): mất khoảng một phút, và bạn có thể [gửi kết quả cho chúng tôi](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) chỉ với một chạm.
 
 <details>
 <summary>Yêu cầu chi tiết</summary>
@@ -161,8 +161,8 @@ Trò chuyện, web và tệp chạy được từ Android 10; điều khiển �
 
 ## Quyền riêng tư & an toàn
 
-- **Không có máy chủ Mika**: những gì bạn nói và những gì trên màn hình của bạn chỉ được gửi đến nhà cung cấp mô hình bạn đã thiết lập; khóa API và ký ức được lưu mã hóa trên điện thoại, các cuộc trò chuyện và bản ghi chạy tác vụ ở lại trên thiết bị, và việc kiểm tra cập nhật chỉ liên hệ GitHub (và các máy chủ phản chiếu cập nhật liệt kê trong Giới thiệu; bật sẵn theo mặc định, bạn có thể sửa hoặc tắt).
-- Ký ức chỉ giữ những sở thích và cách làm việc mà bạn đã nói rõ, và bạn có thể xem, sửa hoặc xóa chúng; mật khẩu, mã xác minh và số thẻ không bao giờ được lưu.
+- **Không có máy chủ Mika**: những gì bạn nói và những gì trên màn hình của bạn chỉ được gửi đến nhà cung cấp mô hình bạn đã thiết lập; khóa API được lưu mã hóa trên điện thoại; ký ức, các cuộc trò chuyện và bản ghi chạy tác vụ ở lại trên thiết bị (sao lưu và chuyển dữ liệu của Android mang chúng sang điện thoại mới, trừ khóa), và việc kiểm tra cập nhật chỉ liên hệ GitHub (và các máy chủ phản chiếu cập nhật liệt kê trong Giới thiệu; bật sẵn theo mặc định, bạn có thể sửa hoặc tắt).
+- Ký ức chỉ giữ những sở thích và cách làm việc mà bạn đã nói rõ, và bạn có thể xem, sửa hoặc xóa chúng; mật khẩu, mã và số thẻ chỉ được lưu khi bạn bảo nó ghi nhớ.
 - Tự động điều khiển ứng dụng và trang web của bên thứ ba có thể vi phạm điều khoản dịch vụ của họ, vì vậy hãy tự cân nhắc. Với việc quan trọng, hãy dùng chế độ Ask và kiểm tra kết quả ([tuyên bố miễn trừ](../disclaimer.en.md)). Các ứng dụng như WeChat có cơ chế kiểm soát rủi ro riêng và có thể hiện cảnh báo bảo mật hoặc hạn chế đăng nhập khi bị điều khiển tự động: hãy giữ tần suất vừa phải và cẩn thận với tài khoản quan trọng.
 
 <details>

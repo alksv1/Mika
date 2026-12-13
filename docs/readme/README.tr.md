@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 301889b90216 -->
+<!-- translated-from: README.md @ eb7eb50f49c5 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -76,7 +76,7 @@ Söylemen yeterli. Aşağıdakilerin hepsi bir test telefonundan gerçek ekran k
 - **Dosyalar**: "Bu kaydı yazıya dök ve toplantı notuna çevir", "Bu ekran görüntülerindeki tabloları tek bir Excel tablosunda birleştir" <sub>(her sohbetin Python, Node ve shell çalıştıran bir Linux sandbox'ı var)</sub>
 - **Üret**: bir fotoğraf gönder, "arka planı bir plajla değiştir"; "bu fotoğraftan 5 saniyelik bir video yap" <sub>(görseller OpenAI veya Gemini ile, videolar Volcengine Ark Seedance veya OpenAI ile, hepsi kendi anahtarınla)</sub>
 - **Aramalar**: "Tamirciyi ara ve yarın klimayı tamire saat kaçta gelebileceğini sor"; bir aramadan sonra takip mesajı taslağı hazırla <sub>(Standart modda konuşma tanıma → sohbet modeliniz → konuşma sentezi, istediğiniz modellerle; ya da OpenAI Realtime veya Volcengine Ark Doubao ile Gerçek zamanlı mod)</sub>
-- **Telefon verileri**: "Yarınki toplantıyı 4'e al ve davet edilen herkese mesaj at", "Az önceki doğrulama kodu neydi?", "Rahatsız Etmeyin'i aç ve yarın 7'de kapat" <sub>(silmeden ya da mesaj atmadan önce sana sorar)</sub>
+- **Telefon verileri**: "Yarınki toplantıyı 4'e al ve davet edilen herkese mesaj at", "Az önceki doğrulama kodu neydi?", "Rahatsız Etmeyin'i aç ve yarın 7'de kapat"
 - **Otomasyon**: "Bu alışveriş uygulamalarında günlük girişlerimi yap, bundan sonra da her gün 8'de", "Bunun fiyatı 50 dolardan fazla düşünce bana haber ver"
 - **Mini uygulamalar**: "Bana su içme takipçisi yap", "Bu hafta ne kadar su içtim?" <sub>(Mika'nın sohbette yaptığı küçük araçlar; her birinin kendi verisi ve ekranı var, zamanlanmış görevler ve hatırlatıcılar da bunlara kayıt ekleyebilir)</sub>
 
@@ -143,7 +143,7 @@ Anahtar kullanmadan bir ChatGPT (Plus / Pro), xAI / Grok veya OpenRouter hesabı
 
 ## Hangi telefonlar
 
-Sohbet, web ve dosyalar Android 10'dan itibaren çalışır; uygulamaları kullanmak için Android 12 gerekir ve **Android 14+ önerilir**. Telefonunun yeterli olup olmadığından emin değil misin? Settings › Advanced › Recovery & repair › **Compatibility self-check** (Ayarlar › Kurtarma ve onarım › Uyumluluk öz kontrolü) çalıştır: yaklaşık bir dakika sürer ve sonuçları tek dokunuşla [bize gönderebilirsin](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml).
+Sohbet, web ve dosyalar Android 10'dan itibaren çalışır; uygulamaları kullanmak için Android 12 gerekir ve **Android 14+ önerilir**. Telefonunun yeterli olup olmadığından emin değil misin? Settings › Advanced › **Compatibility self-check** (Ayarlar › Gelişmiş › Uyumluluk öz kontrolü) çalıştır: yaklaşık bir dakika sürer ve sonuçları tek dokunuşla [bize gönderebilirsin](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml).
 
 <details>
 <summary>Ayrıntılı gereksinimler</summary>
@@ -159,8 +159,8 @@ Sohbet, web ve dosyalar Android 10'dan itibaren çalışır; uygulamaları kulla
 
 ## Gizlilik ve güvenlik
 
-- **Mika sunucusu yok**: söylediklerin ve ekranındakiler yalnızca kurduğun model sağlayıcısına gider; API anahtarları ve anılar telefonda şifreli saklanır, sohbetler ve çalışma kayıtları cihazda kalır, güncelleme kontrolleri yalnızca GitHub'a ve Hakkında'da listelenen güncelleme aynalarına bağlanır (varsayılan olarak açık; düzenleyebilir ya da kapatabilirsin).
-- Hafıza yalnızca açıkça söylediğin tercihleri ve iş yapma biçimlerini tutar; bunları görebilir, düzenleyebilir ya da silebilirsin. Şifreler, doğrulama kodları ve kart numaraları asla saklanmaz.
+- **Mika sunucusu yok**: söylediklerin ve ekranındakiler yalnızca kurduğun model sağlayıcısına gider; API anahtarları telefonda şifreli saklanır; anılar, sohbetler ve çalışma kayıtları cihazda kalır (telefon değiştirirken Android yedeği ve cihaz aktarımı bunları anahtarlar hariç taşır), güncelleme kontrolleri yalnızca GitHub'a ve Hakkında'da listelenen güncelleme aynalarına bağlanır (varsayılan olarak açık; düzenleyebilir ya da kapatabilirsin).
+- Hafıza yalnızca açıkça söylediğin tercihleri ve iş yapma biçimlerini tutar; bunları görebilir, düzenleyebilir ya da silebilirsin. Şifreler, kodlar ve kart numaraları yalnızca hatırlamasını istediğinde saklanır.
 - Üçüncü taraf uygulamaları ve web sitelerini otomatik olarak kullanmak onların kullanım koşullarına aykırı olabilir, bu yüzden kendi muhakemeni kullan. Önemli işler için Sorma modunu kullan ve sonuçları kontrol et ([sorumluluk reddi](../disclaimer.en.md)). WeChat gibi uygulamaların kendi risk denetimleri vardır; otomatik kullanıldıklarında güvenlik uyarısı gösterebilir veya girişi kısıtlayabilirler: hızı makul tut ve önemli hesaplarda dikkatli ol.
 
 <details>

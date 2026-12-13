@@ -17,7 +17,7 @@
     <string name="chat_example_replace_action">Reemplazar borrador</string>
     <string name="recommendations_title">Tareas guardadas</string>
     <string name="recommendations_drag">Arrastra para cambiar el orden</string>
-    <string name="recommendations_drag_hint">Arrastra el control para cambiar el orden.</string>
+    <string name="recommendations_drag_hint">Arrastra el asa de la derecha para reordenar; toca el menos de la izquierda para eliminar.</string>
     <string name="recommendations_move_up">Subir</string>
     <string name="recommendations_move_down">Bajar</string>
     <string name="recommendations_add">Añadir tarea</string>
@@ -59,7 +59,7 @@
     <string name="chat_missing">Falta: %1$s</string>
     <string name="chat_go_settings">Abrir Ajustes</string>
     <string name="chat_menu">Menú</string>
-    <string name="drawer_personal">Asistente personal</string>
+    <string name="personal_history_title">Asistente personal</string>
     <string name="chat_new">Chat nuevo</string>
     <string name="chat_expand_steps">Mostrar pasos</string>
     <string name="chat_view_process">Ver cómo fue</string>
@@ -84,8 +84,14 @@
     <string name="drawer_phone_not_ready">El control del teléfono no está listo</string>
     <string name="all_ready">Todo listo</string>
     <string name="drawer_plans">Tareas programadas</string>
-    <string name="memory_and_skills">Memoria y habilidades</string>
     <string name="drawer_browser">Navegador</string>
+    <string name="drawer_all_features">Más</string>
+    <string name="drawer_nav_pinned_hint">Mostrar en la barra lateral</string>
+    <string name="drawer_nav_more_hint">Guardado en Más</string>
+    <string name="drawer_nav_move_up">Subir</string>
+    <string name="drawer_nav_move_down">Bajar</string>
+    <string name="drawer_nav_pin">Mostrar en la barra lateral</string>
+    <string name="drawer_nav_unpin">Quitar de la barra lateral</string>
     <string name="drawer_recent">Recientes</string>
     <string name="drawer_delete_title">¿Eliminar este chat?</string>
     <string name="drawer_delete_body">Se eliminarán “%1$s” y los archivos que contiene.</string>
@@ -357,4 +363,8 @@
     <string name="chat_edited_resend">Reenviar</string>
     <string name="chat_resend_edited_title">Reenviar mensaje editado</string>
     <string name="chat_hide_edits">Ocultar ediciones</string>
+    <string name="recommendations_home_group">Inicio de chat nuevo</string>
+    <string name="recommendations_edit_list">Editar</string>
+    <string name="drawer_nav_drag_hint">Mantén pulsado para ordenar</string>
+    <string name="drawer_update">Actualizar</string>
 </resources>

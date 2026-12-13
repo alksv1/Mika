@@ -44,7 +44,6 @@
     <string name="err_double_click">Double-tap not supported</string>
     <string name="err_app_blocked">App is disabled</string>
     <string name="err_app_unverified">Couldn’t identify the app</string>
-    <string name="err_app_unavailable">App access settings unavailable</string>
     <string name="err_app_protected">Protected app can’t be automated</string>
     <string name="verify_passed">Check passed</string>
     <string name="verify_unverified">Couldn’t verify</string>

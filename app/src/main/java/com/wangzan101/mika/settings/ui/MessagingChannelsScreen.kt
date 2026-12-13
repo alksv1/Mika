@@ -17,6 +17,7 @@ import com.wangzan101.mika.telegram.ui.TelegramEntryStatus
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
+import com.wangzan101.mika.ui.components.StatusPill
 import com.wangzan101.mika.ui.components.PageIntro
 import com.wangzan101.mika.ui.components.PageScaffold
 import com.wangzan101.mika.ui.components.RowChevron
@@ -52,7 +53,7 @@ internal fun MessagingChannelsScreen(
         PageIntro(stringResource(R.string.messaging_channels_intro))
 
         GroupLabel(stringResource(R.string.messaging_channels_section))
-        GroupCard(note = stringResource(R.string.messaging_channels_footer)) {
+        GroupCard {
             ListRow(
                 MikaIcons.Chats,
                 stringResource(R.string.wechat_title),
@@ -79,11 +80,7 @@ internal fun MessagingChannelsScreen(
                     subtitle = stringResource(R.string.discord_entry_subtitle),
                     onClick = onOpenDiscord,
                 ) {
-                    Text(
-                        DiscordEntryStatus(discord),
-                        style = MikaType.Caption,
-                        color = MikaTheme.colors.ink3,
-                    )
+                    StatusPill(DiscordEntryStatus(discord))
                     RowChevron()
                 }
             }
@@ -94,11 +91,7 @@ internal fun MessagingChannelsScreen(
                     subtitle = stringResource(R.string.slack_entry_subtitle),
                     onClick = onOpenSlack,
                 ) {
-                    Text(
-                        SlackEntryStatus(slack),
-                        style = MikaType.Caption,
-                        color = MikaTheme.colors.ink3,
-                    )
+                    StatusPill(SlackEntryStatus(slack))
                     RowChevron()
                 }
             }
@@ -126,7 +119,7 @@ internal fun MessagingChannelsSummary(
         Text(
             stringResource(R.string.messaging_channels_connected_count, connectedCount),
             style = MikaType.Caption,
-            color = MikaTheme.colors.accent,
+            color = MikaTheme.colors.ink,
         )
     } else {
         Text(

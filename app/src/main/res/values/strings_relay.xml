@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="relay_transport">Remote</string>
     <string name="relay_pair_title">Pair a remote gateway</string>
     <string name="relay_pair_sub">Create a pairing code on the gateway web page, then enter its address and code below.</string>
     <string name="relay_gateway">Gateway</string>
@@ -28,4 +27,5 @@
     <string name="relay_intro">The gateway forwards the CLI and MCP requests normally sent over Wi-Fi / LAN to your phone for remote access. Deploy it on your own public server before pairing.</string>
     <string name="relay_device_access">Allow wake and unlock through the gateway</string>
     <string name="relay_device_access_sub">Off by default. Also needs “Allow remote wake and unlock” on this page. When both are on, anyone with the access token can wake and unlock this phone over the internet.</string>
+    <string name="relay_unpaired">Not paired</string>
 </resources>

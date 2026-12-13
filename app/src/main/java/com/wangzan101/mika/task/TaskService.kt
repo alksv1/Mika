@@ -114,9 +114,11 @@ class TaskService : Service() {
     internal suspend fun awaitPackage(pkg: String, runKey: String, timeoutMs: Long, free: suspend () -> Boolean) =
         center.awaitApp(pkg, runKey, timeoutMs, free)
 
+    /** [source] 是机主的渠道对话时提问发到那里(确认类提问写明回「1」同意);没有时在手机上问。 */
     internal fun interaction(threadId: String, source: ChannelPeer? = null, runKey: String? = null): ChannelInteraction {
         val peer = source ?: ChannelPeer(LocalChannel.ID, "phone-owner", threadId)
-        return ChannelInteraction(outbox, channelFor(peer), peer, runKey)
+        return ChannelInteraction(outbox, channelFor(peer), peer, runKey, remote = source != null,
+            confirmText = { tr(R.string.channel_confirm_ask, it) })
     }
 
     /** 任务结束后留在后台的那一页(见 [com.wangzan101.mika.cap.web.PageKeeper]):留着时服务不退,前台通知换成它的。 */

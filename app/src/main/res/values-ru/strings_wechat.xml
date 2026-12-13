@@ -20,8 +20,6 @@
     <string name="wechat_state_rebind_detail">Этот вход больше не действителен. Отсканируйте новый QR-код для повторного подключения</string>
     <string name="wechat_state_waiting_detail">Подтвердите авторизацию в WeChat</string>
     <string name="wechat_state_preparing_detail">Запрос QR-кода…</string>
-    <string name="wechat_how">Как это работает</string>
-    <string name="wechat_how_body">Отправьте текст или изображения в WeChat, и Mika выполнит работу на этом телефоне и вернёт текстовые и графические результаты. Компьютер и отдельный сервер не нужны.</string>
     <string name="wechat_bind">Отсканировать QR-код для привязки</string>
     <string name="wechat_bind_retry">Получить новый QR-код</string>
     <string name="wechat_login_failed">Не удалось начать привязку WeChat. Проверьте сеть и повторите попытку.</string>

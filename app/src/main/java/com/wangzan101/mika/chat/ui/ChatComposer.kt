@@ -77,7 +77,7 @@ import kotlinx.coroutines.flow.collectLatest
 
 /**
  * 玻璃胶囊输入栏:左边「＋」,右边发送(没内容时灰);任务在跑时多一个停止,补充消息先排在输入栏上方。
- * 聊天走前台:前台在办的事在输入栏上方一条([DeskTray]),输入栏不因为后台任务变忙。
+ * 聊天走前台:前台在办的事画在对话里那一轮下面([deskTaskCards]);卡片滚出屏幕时输入栏上方一行提示([DeskPill]),输入栏不因为后台任务变忙。
  * 「＋」打开功能面板([onPlus],对话页里是从底部升起的列表)。待发的附件在输入栏上方一排([PendingTray])。
  */
 @Composable
@@ -141,14 +141,10 @@ internal fun Composer(
     onVoiceHolding: (Boolean) -> Unit = {},
     sendFromIme: Boolean = false,
     draftKey: String? = null,
-    /** 这条会话前台派过的任务:有在办的就在输入栏上方一条进度条。 */
-    deskTasks: List<com.wangzan101.mika.core.frontdesk.DeskTaskView> = emptyList(),
-    /** 进度条里一件的「停止」。 */
-    onStopTask: (String) -> Unit = {},
-    /** 进度条里一件的「查看详细过程」。 */
-    onTaskDetail: (String) -> Unit = {},
-    /** 进度条里等手机座位的那一行:跳到占着手机的对话。 */
-    onTaskJump: (String) -> Unit = {},
+    /** 前台在办、此刻卡片不在屏幕上的几件:有就在输入栏上方一行提示。 */
+    deskHidden: List<com.wangzan101.mika.core.frontdesk.DeskTaskView> = emptyList(),
+    /** 点那行提示:滚回那件事的卡片。 */
+    onTaskOpen: (String) -> Unit = {},
 ) {
     val c = MikaTheme.colors
     var fieldFocused by remember { mutableStateOf(false) }
@@ -201,7 +197,7 @@ internal fun Composer(
             .padding(start = ComposerInset, end = ComposerInset, top = 10.dp, bottom = 6.dp),
     ) {
         Column(Modifier.fillMaxWidth()) {
-            DeskTray(deskTasks, reduceMotion, backdrop, onStopTask, onTaskDetail, onTaskJump)
+            DeskPill(deskHidden, reduceMotion, backdrop, onTaskOpen)
             FollowUpTray(
                 queued, active = mode != ComposerMode.Idle,
                 onEdit = onEditQueued, onCancel = onCancelQueued, onStartNow = onStartQueued, onActions = onQueueActions,
@@ -246,10 +242,12 @@ internal fun Composer(
             GlassBar(Modifier.fillMaxWidth().keepsKeyboard()) {
                 val canSend = if (editing != null) EditableMessageParts.canSave(editing.originalGoal, text)
                 else AttachTray.canSend(text, attachments, importing)
-                // 两行:第一行纯输入,第二行按钮;字再多按钮排布也不动
-                Column(Modifier.weight(1f)) {
-                    // start 14dp:文字左缘对齐＋图标可视左缘(40dp 按钮内 20dp 图标居中,字形自身再内缩约 4dp)
-                    Box(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 4.dp)) {
+                // 空着(没点进去、没字、也没附件引用这些)时一行:＋ / 提示 / 话筒 / 发送;点进去或有字变两行:
+                // 第一行纯输入,第二行按钮,字再多按钮排布也不动。同一个输入框只挪位置,切换时不丢焦点
+                val chipShown = mainModel.available && mainModel.label != null && (mainModel.override != null || mainModel.fallback)
+                val oneLine = !fieldFocused && text.isEmpty() && attachments.isEmpty() && quote == null && editing == null && !chipShown
+                ComposerLayout(oneLine, reduceMotion, Modifier.weight(1f)) {
+                    Box(Modifier.fillMaxWidth()) {
                         val converting = vState is HoldToTalk.State.Converting
                         if (text.isEmpty() && !converting) {
                             if (vh != null) VoicePlaceholder(mode)
@@ -277,7 +275,7 @@ internal fun Composer(
                             Box(Modifier.matchParentSize().holdToTalk(vh) { field.requestFocus(); keyboard?.show() })
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         if (showAttach) {
                             val label = AttachCopy.ADD
                             val blockedHint = stringResource(R.string.attach_blocked_running)
@@ -294,7 +292,8 @@ internal fun Composer(
                             }
                         }
                         MainModelChip(mainModel, onClick = onMainModel, onReset = onResetMainModel, Modifier.padding(start = 2.dp))
-                        Spacer(Modifier.weight(1f))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         // 话筒常驻:按住才听,点一下提示按住(引擎不可用则直接弹说明页);键盘出来以后长按输入框留给系统选字
                         if (vh != null) {
                             val hint = stringResource(R.string.voice_hold_to_talk)
@@ -333,6 +332,45 @@ internal fun Composer(
             if (vh != null) VoiceBarCover(vh, vState, reduceMotion, Modifier.matchParentSize())
             }
             if (vh != null) VoiceSheetHost(vh, onPickSpeech, onOpenVoicePacks)
+        }
+    }
+}
+
+/**
+ * 输入栏里三块的摆法:[content] 依次是输入框、左边的按钮(＋、模型标签)、右边的按钮(话筒、发送 / 停止)。
+ * [oneLine] 时排成一行,输入框夹在两组按钮中间、竖着居中;否则输入框单占第一行,按钮在第二行左右两头。
+ * 两种之间按比例插值,高度和位置一起滑过去;三块始终是同一批节点,输入框不会因为换行重建而丢焦点。
+ */
+@Composable
+private fun ComposerLayout(oneLine: Boolean, reduceMotion: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val t by androidx.compose.animation.core.animateFloatAsState(
+        if (oneLine) 0f else 1f,
+        if (reduceMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(220),
+        label = "composer-lines",
+    )
+    androidx.compose.ui.layout.Layout(content, modifier) { ms, cs ->
+        val w = cs.maxWidth
+        val lead = ms[1].measure(cs.copy(minWidth = 0, minHeight = 0))
+        val trail = ms[2].measure(cs.copy(minWidth = 0, minHeight = 0))
+        val row = maxOf(lead.height, trail.height, MikaSize.IconButton.roundToPx())
+        // 两行时文字左缘对齐＋图标可视左缘(40dp 按钮内 20dp 图标居中,字形自身再内缩约 4dp),上面留 4
+        val twoStart = 14.dp.roundToPx()
+        val twoEnd = 8.dp.roundToPx()
+        val twoTop = 4.dp.roundToPx()
+        val oneStart = lead.width + 4.dp.roundToPx()
+        val oneEnd = trail.width + 4.dp.roundToPx()
+        fun mix(a: Int, b: Int) = (a + (b - a) * t).toInt()
+        val start = mix(oneStart, twoStart)
+        val fieldW = (w - start - mix(oneEnd, twoEnd)).coerceAtLeast(0)
+        val field = ms[0].measure(androidx.compose.ui.unit.Constraints(minWidth = fieldW, maxWidth = fieldW))
+        val oneH = maxOf(row, field.height)
+        val twoH = twoTop + field.height + row
+        val h = mix(oneH, twoH)
+        layout(w, h) {
+            field.placeRelative(start, mix((oneH - field.height) / 2, twoTop))
+            val rowTop = mix((oneH - row) / 2, twoTop + field.height)
+            lead.placeRelative(0, rowTop + (row - lead.height) / 2)
+            trail.placeRelative(w - trail.width, rowTop + (row - trail.height) / 2)
         }
     }
 }

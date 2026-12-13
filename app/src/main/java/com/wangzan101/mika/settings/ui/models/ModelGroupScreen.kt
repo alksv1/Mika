@@ -115,7 +115,7 @@ fun ModelGroupsScreen(
                 Hairline(start = 16.dp)
                 ListRow(
                     MikaIcons.Plus, ModelsCopy.NEW_GROUP, first = true,
-                    titleColor = c.accent, tone = TileTone.Accent,
+                    titleColor = c.ink, tone = TileTone.Accent,
                     modifier = Modifier.testTag("groups-new"), onClick = onNew,
                 )
             }
@@ -140,7 +140,7 @@ fun ModelGroupsScreen(
             GroupCard(note = ModelsCopy.groupFooter) {
                 ListRow(
                     MikaIcons.Plus, ModelsCopy.NEW_GROUP, first = true,
-                    titleColor = c.accent, tone = TileTone.Accent,
+                    titleColor = c.ink, tone = TileTone.Accent,
                     modifier = Modifier.testTag("groups-new"), onClick = onNew,
                 )
             }
@@ -241,7 +241,7 @@ fun ModelGroupEditorScreen(
             Hairline(start = 16.dp)
             ListRow(
                 MikaIcons.Plus, ModelsCopy.GROUP_ADD_MEMBER, first = true,
-                titleColor = c.accent, tone = TileTone.Accent,
+                titleColor = c.ink, tone = TileTone.Accent,
                 modifier = Modifier.testTag("group-add-member"), onClick = { adding = true },
             )
         }

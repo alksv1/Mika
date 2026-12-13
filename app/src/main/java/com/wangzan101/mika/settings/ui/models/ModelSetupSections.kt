@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +28,7 @@ import com.wangzan101.mika.settings.VoiceChoice
 import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.Hairline
+import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.RowValue
@@ -50,7 +53,7 @@ internal fun ProvidersSection(ui: ModelSetupUi, actions: ModelSetupActions) {
             }
             if (!ui.showForm) {
                 ListRow(
-                    MikaIcons.Plus, ModelsCopy.ADD_PROVIDER, titleColor = c.accent, tone = TileTone.Accent,
+                    MikaIcons.Plus, ModelsCopy.ADD_PROVIDER, titleColor = c.ink, tone = TileTone.Accent,
                     onClick = actions.openForm,
                 )
             }
@@ -75,7 +78,7 @@ internal fun ProbeNote(ui: ModelSetupUi, actions: ModelSetupActions) {
         Text(
             ModelSetupCopy.PICK_MAIN,
             Modifier.padding(start = 16.dp, bottom = 12.dp).clickable { actions.pickRole(ModelRole.Main) }.testTag("setup-pick-main").padding(vertical = 4.dp),
-            style = MikaType.Label, color = c.accent,
+            style = MikaType.Label, color = c.ink,
         )
     }
 }
@@ -97,7 +100,8 @@ internal fun RolesSection(ui: ModelSetupUi, onPick: (ModelRole) -> Unit, onReaso
                 val reasoning = hasReasoningAction(ui, role)
                 val context = onContext != null && hasModelContextControl(ui, role)
                 if (reasoning || context) {
-                    Column(Modifier.padding(start = 70.dp, end = 16.dp)) {
+                    // 从文字处起排,和行的分隔线对齐
+                    Column(Modifier.padding(start = 60.dp, end = 16.dp)) {
                         Hairline(start = 0.dp)
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             if (reasoning) ReasoningControl(ui, role, Modifier.weight(1f)) { onReasoning(role, it) }
@@ -129,26 +133,26 @@ internal fun SpeechSection(ui: ModelSetupUi, onSpeech: (() -> Unit)?) {
     }
 }
 
-/** 图片模型:生成/改图用的模型,和语音一样单独一行。 */
+/** 「生成」一组:图片模型、视频模型各一行,右边写用的哪个模型;没选是「未设置」,选了但关着是「已关闭」。 */
 @Composable
-internal fun ImageModelSection(ui: ModelSetupUi, onImage: (() -> Unit)?) {
-    if (onImage == null) return
+internal fun GenerateSection(onImage: (() -> Unit)?, onVideo: (() -> Unit)?) {
+    if (onImage == null && onVideo == null) return
+    val context = androidx.compose.ui.platform.LocalContext.current
+    GroupLabel(stringResource(R.string.models_group_generate))
     GroupCard {
-        ListRow(ModelsCopy.IMAGE_ICON, stringResource(R.string.role_image), first = true, onClick = onImage) {
-            RowValue(ModelsCopy.imageLine(ui).title)
-            RowChevron()
+        if (onImage != null) {
+            val state by remember { com.wangzan101.mika.settings.ImageModelSettings.get(context) }.state.collectAsState()
+            ListRow(ModelsCopy.IMAGE_ICON, stringResource(R.string.role_image), first = true, onClick = onImage) {
+                RowValue(ModelsCopy.mediaModelValue(state.choice?.model, state.enabled))
+                RowChevron()
+            }
         }
-    }
-}
-
-/** 视频模型:生成短视频用的模型,和图片一样单独一行。 */
-@Composable
-internal fun VideoModelSection(onVideo: (() -> Unit)?) {
-    if (onVideo == null) return
-    GroupCard {
-        ListRow(ModelsCopy.VIDEO_ICON, stringResource(R.string.role_video), first = true, onClick = onVideo) {
-            RowValue(ModelsCopy.videoLine().title)
-            RowChevron()
+        if (onVideo != null) {
+            val state by remember { com.wangzan101.mika.settings.VideoSettings.get(context) }.state.collectAsState()
+            ListRow(ModelsCopy.VIDEO_ICON, stringResource(R.string.role_video), first = onImage == null, onClick = onVideo) {
+                RowValue(ModelsCopy.mediaModelValue(state.choice?.model, state.enabled))
+                RowChevron()
+            }
         }
     }
 }

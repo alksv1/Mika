@@ -268,18 +268,6 @@ object PhoneSetupCopy {
     val ROW_TITLE: String get() = tr(R.string.settings_phone_ops)
     val ROW_SUBTITLE: String get() = tr(R.string.phone_row_sub)
 
-    /** 设置 › 手机操作页底部的完整说明:只用 USB 启动命令起过助手时,说重启后要再运行命令,不说打开无线调试。 */
-    fun usageNote(restart: HelperRestart): String = when (restart) {
-        HelperRestart.UsbCommand -> tr(R.string.phone_usage_note_usb)
-        HelperRestart.LocalPort -> tr(R.string.phone_usage_note_local)
-        HelperRestart.Shizuku -> tr(R.string.phone_usage_note_shizuku)
-        HelperRestart.Wireless, HelperRestart.None -> tr(R.string.phone_usage_note)
-    }
-
-    /** 上面那条说明的摘要,常驻一行;全文收进「详情」。 */
-    fun usageSummary(restart: HelperRestart): String =
-        if (restart == HelperRestart.UsbCommand || restart == HelperRestart.LocalPort) tr(R.string.phone_usage_summary_usb) else tr(R.string.phone_usage_summary)
-
     fun statusValue(s: BuiltinShellStatus): Pair<String, ValueTone> = when (s) {
         BuiltinShellStatus.Running -> tr(R.string.sandbox_ready) to ValueTone.Ok
         BuiltinShellStatus.NotPaired -> tr(R.string.settings_not_set) to ValueTone.Bad

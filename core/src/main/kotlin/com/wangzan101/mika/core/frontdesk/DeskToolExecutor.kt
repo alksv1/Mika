@@ -1,5 +1,7 @@
 package com.wangzan101.mika.core.frontdesk
 
+import com.wangzan101.mika.core.model.ModelName
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.net.scalar
 import com.wangzan101.mika.core.agent.QuoteMessage
 import com.wangzan101.mika.core.agent.TaskState
@@ -13,12 +15,13 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
-/** 同一句原话在这么久内再派一次,当成重复,回第一次的任务。 */
+/** 同一句原话(核对后的整句)在这么久内再派一次,当成重复,回第一次的任务。 */
 const val DISPATCH_DEDUPE_MS = 30_000L
 
 /**
  * 执行前台的工具调用。四个工具都带用户原话(words),先过 [words](代码核对这段确实是用户说过的),对不上就拒绝;
- * 交给后台、记进账本的是这段所在的整句,不是前台摘的片段。取消只认用户这一轮的原话。
+ * 交给后台、记进账本的是这段所在的整句,不是前台摘的片段。所以一句话只派一件:后台拿到整句,会把里面的事都办了,
+ * 同一句再派一件(哪怕前台摘的是另一段、标题不同)也只会把整句重做一遍,回第一件。取消只认用户这一轮的原话。
  * 任务编号只认 [ledger] 里这次对话派过的。派出的任务挂在 [conversationId] 下,开始或排上队后交给 [onDispatched]。[DeskTools.ASK_OWNER] 由电话适配层自己处理,这里不接;
  * 其他不认识的工具名(包括已去掉的查询类工具)一律回 unsupported。
  *
@@ -92,13 +95,13 @@ class DeskToolExecutor(
         val fragment = args.scalar("words").orEmpty()
         val words = verifiedWords(args) ?: return wordsRejected()
         val note = args.scalar("note").orEmpty()
-        val title = args.scalar("title")?.ifBlank { null } ?: fragment.take(DESK_LINE_MAX_CHARS)
-        // 查重看前台要的是哪件(摘的那段、备注、标题):一句话可以派几件,各件带的整句相同
-        val asked = listOf(fragment.trim(), note.trim(), title.trim()).joinToString("\n")
+        // 名字按 [ModelName] 收:不像名字(超长,在回答或解释)就不收,退回用户的原话,不截一段模型的话凑数
+        val title = ModelName.accept(args.scalar("title"), ModelName.Task) ?: fragment.trim().takeWhole(DESK_LINE_MAX_CHARS)
         return dispatching.withLock {
             val now = clock()
-            // 上一件同样的任务已经结束(或端口已不认识它)时不算重复,当新任务派。
-            ledger.find(asked, since = now - DISPATCH_DEDUPE_MS)?.takeIf { isUnfinished(it.taskId) }?.let {
+            // 查重看交给后台的整句:同一句已有一件在办,它已经在办整句里的每件事。
+            // 上一件已经结束(或端口已不认识它)时不算重复,当新任务派。
+            ledger.find(words, since = now - DISPATCH_DEDUPE_MS)?.takeIf { isUnfinished(it.taskId) }?.let {
                 return@withLock buildJsonObject { put("status", "already_dispatched"); put("task_id", it.taskId) }
             }
             val passed = withResult(words, args)
@@ -111,11 +114,11 @@ class DeskToolExecutor(
             }
             when (outcome) {
                 is DispatchOutcome.Started -> {
-                    record(DeskTaskEntry(outcome.taskId, title, words, now), asked)
+                    record(DeskTaskEntry(outcome.taskId, title, words, now))
                     withResultStatus(buildJsonObject { put("status", "started"); put("task_id", outcome.taskId) }, passed.second)
                 }
                 is DispatchOutcome.Queued -> {
-                    record(DeskTaskEntry(outcome.taskId, title, words, now), asked)
+                    record(DeskTaskEntry(outcome.taskId, title, words, now))
                     withResultStatus(buildJsonObject { put("status", "queued"); put("task_id", outcome.taskId); put("position", outcome.position) }, passed.second)
                 }
                 is DispatchOutcome.Failed -> buildJsonObject { put("status", "failed"); put("reason", outcome.reason) }
@@ -151,8 +154,10 @@ class DeskToolExecutor(
         }
     }
 
-    private fun record(entry: DeskTaskEntry, asked: String = entry.words) {
-        ledger.add(entry, asked)
+    private fun record(entry: DeskTaskEntry) {
+        ledger.add(entry)
+        // 派单时的名字存下来:重开对话、重启之后这件事还叫这个名字,不再另起一个
+        tasks.named(entry.taskId, entry.title)
         onDispatched(entry)
     }
 

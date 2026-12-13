@@ -17,7 +17,7 @@
     <string name="chat_example_replace_action">Replace draft</string>
     <string name="recommendations_title">Saved tasks</string>
     <string name="recommendations_drag">Drag to reorder</string>
-    <string name="recommendations_drag_hint">Drag the handle to change the order.</string>
+    <string name="recommendations_drag_hint">Drag the handle on the right to reorder; tap the minus on the left to delete.</string>
     <string name="recommendations_move_up">Move up</string>
     <string name="recommendations_move_down">Move down</string>
     <string name="recommendations_add">Add task</string>
@@ -58,7 +58,7 @@
     <string name="chat_missing">Missing: %1$s</string>
     <string name="chat_go_settings">Open Settings</string>
     <string name="chat_menu">Menu</string>
-    <string name="drawer_personal">Personal Assistant</string>
+    <string name="personal_history_title">Personal Assistant</string>
     <string name="chat_new">New chat</string>
     <string name="chat_expand_steps">Show steps</string>
     <string name="chat_view_process">See how it went</string>
@@ -83,8 +83,14 @@
     <string name="drawer_phone_not_ready">Phone control isn’t ready</string>
     <string name="all_ready">All set</string>
     <string name="drawer_plans">Scheduled tasks</string>
-    <string name="memory_and_skills">Memory &amp; skills</string>
     <string name="drawer_browser">Browser</string>
+    <string name="drawer_all_features">More</string>
+    <string name="drawer_nav_pinned_hint">Show in sidebar</string>
+    <string name="drawer_nav_more_hint">Kept in More</string>
+    <string name="drawer_nav_move_up">Move up</string>
+    <string name="drawer_nav_move_down">Move down</string>
+    <string name="drawer_nav_pin">Show in sidebar</string>
+    <string name="drawer_nav_unpin">Remove from sidebar</string>
     <string name="drawer_recent">Recent</string>
     <string name="drawer_delete_title">Delete this chat?</string>
     <string name="drawer_delete_body">“%1$s” and the files in it will be deleted.</string>
@@ -342,4 +348,8 @@
     <string name="chat_edited_resend">Resend</string>
     <string name="chat_resend_edited_title">Resend edited message</string>
     <string name="chat_hide_edits">Hide edits</string>
+    <string name="recommendations_home_group">New chat home</string>
+    <string name="recommendations_edit_list">Edit</string>
+    <string name="drawer_nav_drag_hint">Long-press to reorder</string>
+    <string name="drawer_update">Update</string>
 </resources>

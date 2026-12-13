@@ -55,7 +55,7 @@ class PairingNoticeTest {
         assertTrue(closed.error!!.endsWith("拿新的码，再填一次"))
         // 配对之后的失败请用户回 Mika
         assertEquals(
-            PairingNotice.Problem("连上了,但没能准备好"),
+            PairingNotice.Problem("连上了，但没能准备好"),
             PairingNotice.of(BuiltinShellStatus.Failed(BuiltinShellFailure.HelperStartFailed), PairingDiscovery.Found(5)),
         )
     }

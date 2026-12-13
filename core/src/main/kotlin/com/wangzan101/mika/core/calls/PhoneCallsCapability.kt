@@ -120,7 +120,8 @@ private class CallAgentTool(
                     }
                     ConfirmationRequest(IrrevAction.other, number, content, null, capability)
                 }
-                "answer", "hangup" -> ConfirmationRequest(IrrevAction.other, "通话 ${callId(a)}", label, null, capability)
+                // 接听、挂断照做不问(审批记录里记下);只有拨出去要先问
+                "answer", "hangup" -> return ApprovalRisk(ActionRisk.Irreversible)
                 else -> null
             }
         } catch (_: ArgError) {

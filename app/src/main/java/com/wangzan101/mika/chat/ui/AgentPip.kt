@@ -104,7 +104,7 @@ import com.wangzan101.mika.ui.components.floatShadow
 import androidx.compose.ui.unit.Dp
 
 /** 小窗宽度:收起 / 展开。高度按画面(没有画面时按主屏)的长宽比算,整屏完整显示、不裁底部。 */
-private val CollapsedWidth = 96.dp
+private val CollapsedWidth = 76.dp
 private val ExpandedWidth = 220.dp
 private val PipButtonSize = 26.dp
 private val PipToolbarSpacing = 6.dp
@@ -129,11 +129,11 @@ private const val PIP_CONTROL_WAIT_NOTICE_MS = 300L
 /**
  * 悬浮画中画显示 Agent 虚拟屏的实时画面，展开后可接管操作。
  * 细绿边表示在干活，橙色呼吸光晕表示需要你处理，具体事项在对话卡片里。
- * 平时停在右下角、输入栏上方,不挡顶栏和最新的消息。
+ * 平时停在右上角、顶栏下面,不和输入栏、输入栏上方的提示和回到底部按钮抢地方。
  * 拖动 1:1 跟手;松手按速度投射落点吸到最近的角(临界阻尼弹簧,见 [PipPhysics]);
  * 点一下展开,点 × 或外面收起;需要你时点一下交给 [onAttention](收起并滚到那张卡片)。
- * 展开时左上角「关掉小画面」([onClose]):这个任务结束前只剩右下角一个小按钮([PipUi.closed]),
- * 点它再打开([onReopen]);要你处理时小按钮变橙色、呼吸,点它同样交给 [onAttention]。
+ * 展开时左上角「关掉小画面」([onClose]):这个任务结束前只剩右上角一个小按钮([PipUi.closed]),
+ * 点它再打开([onReopen]);要你处理的事在对话里那张卡片上,小按钮不再另外变橙。
  * [reduceMotion] 时(系统关了动画)不做弹簧、缩放和呼吸,直接到位。
  * [topInset]/[bottomInset] 是顶栏和输入框占的像素高度,小窗不会停在它们下面。
  */
@@ -162,13 +162,13 @@ fun AgentPip(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val fade = if (reduceMotion) tween<Float>(150) else tween(300)
-        // 关掉了:只留右下角的小按钮(任务做完那几秒不留)
+        // 关掉了:只留右上角的小按钮(任务做完那几秒不留)
         AnimatedVisibility(
-            pip.visible && pip.closed && pip.mode != PipMode.Done, Modifier.align(Alignment.BottomEnd),
+            pip.visible && pip.closed && pip.mode != PipMode.Done, Modifier.align(Alignment.TopEnd),
             enter = fadeIn(fade), exit = fadeOut(fade),
         ) {
-            val bottom = with(LocalDensity.current) { bottomInset.toDp() }
-            ClosedPip(pip.mode == PipMode.NeedsYou, reduceMotion, Modifier.padding(end = 12.dp, bottom = bottom + 12.dp), onReopen, onAttention)
+            val top = with(LocalDensity.current) { topInset.toDp() }
+            ClosedPip(false, reduceMotion, Modifier.padding(end = 12.dp, top = top + 8.dp), onReopen, onAttention)
         }
         AnimatedVisibility(pip.visible && !pip.closed && pip.expanded, enter = fadeIn(fade), exit = fadeOut(fade)) {
             Box(Modifier.fillMaxSize().background(MikaTheme.colors.floatShadow.copy(alpha = 0.12f)).pointerInput(Unit) { detectTapGestures { onCollapse() } })
@@ -294,7 +294,7 @@ private fun PipWindow(
     val needsYou by rememberUpdatedState(pip.mode == PipMode.NeedsYou)
     val attend by rememberUpdatedState(onAttention)
 
-    var corner by rememberSaveable { mutableStateOf(Corner.BottomEnd) }
+    var corner by rememberSaveable { mutableStateOf(Corner.TopEnd) }
     // 拖动或弹簧途中的位置;为空表示贴在 corner 上(展开收起时跟着大小一起贴角)
     var free by remember { mutableStateOf<Offset?>(null) }
     val scope = rememberCoroutineScope()

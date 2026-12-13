@@ -102,19 +102,17 @@
 
     <!-- 用 ChatGPT 登录 -->
     <string name="chatgpt_use_plan_title">Usa tu plan de ChatGPT</string>
-    <string name="chatgpt_use_plan_body">Completa las solicitudes de IA admisibles de esta app con el uso incluido en tu plan de ChatGPT o en tu saldo de créditos. Funciona con ChatGPT Plus y Pro. Mika es gratis; Mika no cobra nada.</string>
+    <string name="chatgpt_use_plan_body">Usa el uso incluido en tu plan ChatGPT Plus / Pro. Mika no cobra nada aparte.</string>
     <string name="chatgpt_continue">Continuar con ChatGPT</string>
     <string name="chatgpt_waiting">Termina de iniciar sesión en tu navegador y vuelve a Mika.</string>
     <string name="chatgpt_welcome_title">Estás usando tu plan de ChatGPT</string>
-    <string name="chatgpt_welcome_body">El uso admisible en esta app consume tu plan de ChatGPT. Gestiona el uso en los ajustes de ChatGPT.</string>
     <string name="chatgpt_got_it">Entendido</string>
     <string name="chatgpt_account">Cuenta</string>
     <string name="chatgpt_signed_in">Sesión iniciada</string>
     <string name="chatgpt_signed_out">Sesión cerrada</string>
     <string name="chatgpt_sign_out">Cerrar sesión</string>
     <string name="chatgpt_manage_usage">Gestionar el uso</string>
-    <string name="chatgpt_plan_note">Usando el plan de ChatGPT. Con Plus, el límite de 5 horas se comparte con otras apps que usan tu plan; Pro no tiene límite de 5 horas.</string>
-    <string name="chatgpt_signed_out_note">Sesión cerrada en este teléfono. Continúa con ChatGPT para volver a usar tu plan; se conservan los modelos que elegiste.</string>
+    <string name="chatgpt_plan_note">En Plus, el límite de 5 horas se comparte con tus otras apps que usan el plan.</string>
     <string name="chatgpt_revoke_unconfirmed">Sesión cerrada en este teléfono, pero ChatGPT no lo confirmó. También puedes desconectar Mika en los ajustes de ChatGPT.</string>
     <string name="chatgpt_fail_denied">Se canceló el inicio de sesión. Si la página decía que el permiso necesario no está disponible: usar tu plan requiere ChatGPT Plus o Pro. Con una cuenta gratuita, añade en su lugar la clave de API de otro proveedor.</string>
     <string name="chatgpt_fail_mismatch">La respuesta del inicio de sesión no coincidía con este intento. Inténtalo de nuevo.</string>
@@ -150,8 +148,8 @@
     <string name="account_fail_no_sub">Esta cuenta no tiene una suscripción de xAI utilizable.</string>
     <string name="account_fail_network">No se pudo acceder al servicio de inicio de sesión. Comprueba la red e inténtalo de nuevo.</string>
     <string name="account_fail_issuer">No se permitió la dirección de inicio de sesión, así que no se envió nada.</string>
-    <string name="account_signed_in_note_xai">Usando tu suscripción de xAI / Grok. El uso se comparte con otros clientes de esta cuenta. Este inicio de sesión reutiliza el cliente de inicio de sesión público de la herramienta de línea de comandos oficial de xAI; consulta el aviso que se muestra antes de continuar.</string>
-    <string name="account_signed_out_note">Sesión cerrada en este teléfono. Para revocar también la autorización en xAI, desconéctala en los ajustes de tu cuenta de xAI. Se conservan los modelos que elegiste.</string>
+    <string name="account_signed_in_note_xai">El uso se comparte con otros clientes de esta cuenta.</string>
+    <string name="account_signed_out_note">Para revocar también el permiso en xAI, desconéctalo en los ajustes de tu cuenta de xAI.</string>
     <string name="account_manage_xai">Abrir la cuenta de xAI</string>
     <string name="signin_group">Inicia sesión con una cuenta · sin necesidad de clave</string>
     <string name="signin_key_group">Introducir una clave de API</string>
@@ -163,8 +161,8 @@
     <string name="signin_use_key">Usar una clave de API</string>
     <string name="signin_stored_note">Los datos de inicio de sesión se guardan cifrados solo en este teléfono y nunca se escriben en los registros.</string>
     <string name="signin_xai_title">Iniciar sesión con xAI</string>
-    <string name="signin_xai_body">Usa Grok en Mika con tu suscripción a SuperGrok o X Premium+, sin comprar crédito de API aparte. Las solicitudes van directamente a xAI.</string>
-    <string name="signin_xai_risk">Este inicio de sesión toma prestada la entrada pública de inicio de sesión de la herramienta de línea de comandos oficial de xAI; xAI no la preparó para Mika. xAI puede restringir este uso, y algunos niveles de suscripción siguen sin poder hacer llamadas tras iniciar sesión (verás un 403). Si pasa, usa mejor una clave de API de xAI.</string>
+    <string name="signin_xai_body">Sin comprar crédito de API aparte. Las solicitudes van directo a xAI.</string>
+    <string name="signin_xai_risk">Usa la entrada de inicio de sesión de la herramienta de línea de comandos de xAI, y xAI puede limitarlo. Si ves 403, usa una clave de API.</string>
     <string name="signin_xai_starting">Abriendo la página de confirmación de xAI…</string>
     <string name="signin_xai_code_title">Confirma en tu navegador</string>
     <string name="signin_xai_code_body">La página de confirmación de xAI está abierta. Comprueba que el código que aparece allí coincide con el de abajo y aprueba.</string>
@@ -172,14 +170,15 @@
     <string name="signin_xai_code_copy_reopen">Copiar el código y volver a abrir la página</string>
     <string name="signin_xai_code_waiting">Esperando a que confirmes en el navegador…</string>
     <string name="signin_xai_403_note">Si las llamadas fallan con un 403, tu nivel de suscripción no puede usar esta API. Usa mejor una clave de API de xAI.</string>
+    <string name="signin_xai_403_link">¿Ves 403?</string>
     <string name="signin_openrouter_title">Iniciar sesión con OpenRouter</string>
-    <string name="signin_openrouter_body">Abre la página de autorización de OpenRouter. Cuando apruebes, OpenRouter le da a Mika una clave propia tuya; el uso sale de tu saldo de OpenRouter y cientos de modelos quedan listos a la vez.</string>
-    <string name="signin_openrouter_note">Este es el inicio de sesión oficial de OpenRouter para apps de terceros. La clave se guarda cifrada en este teléfono; si ya no la quieres, elimínala en la página de claves de OpenRouter.</string>
+    <string name="signin_openrouter_body">Aprueba en OpenRouter; el uso se descuenta de tu saldo de OpenRouter.</string>
+    <string name="signin_openrouter_note">La clave se guarda cifrada solo en este teléfono.</string>
     <string name="signin_openrouter_authorize">Autorizar en OpenRouter</string>
     <string name="signin_openrouter_waiting">Aprueba en el navegador y vuelve a Mika.</string>
     <string name="signin_openrouter_manage">Abrir la página de claves de OpenRouter</string>
-    <string name="signin_openrouter_signed_in_note">El uso sale de tu saldo de OpenRouter. La clave se guarda cifrada en este teléfono; para dejar de usarla, elimina la clave llamada \"Mika\" en la página de claves de OpenRouter.</string>
-    <string name="signin_openrouter_signed_out_note">La clave se eliminó de este teléfono. Sigue existiendo en OpenRouter; elimínala en la página de claves. Se conservan los modelos que elegiste.</string>
+    <string name="signin_openrouter_signed_in_note">El uso se descuenta de tu saldo de OpenRouter.</string>
+    <string name="signin_openrouter_signed_out_note">Esta clave sigue existiendo en OpenRouter; puedes borrarla en la página Keys.</string>
     <string name="signin_set_main">Establecer como modelo principal</string>
     <string name="signin_set_main_note">Mika lo usa para hacer las cosas</string>
     <string name="signin_sign_out_note">Solo borra el inicio de sesión en este teléfono</string>
@@ -320,7 +319,6 @@
     <string name="tool_video_save">Guardar vídeo</string>
     <string name="tool_share_video">Compartir vídeo con una app</string>
     <string name="role_video">Modelo de vídeo</string>
-    <string name="role_video_what">Permite que Mika genere vídeos cortos</string>
     <string name="video_hint">Mika puede generar vídeos cortos a partir de una descripción con tu propio modelo de vídeo. Las descripciones se envían al servicio que elijas y cada vídeo se factura en ese servicio.</string>
     <string name="video_enable">Permitir que Mika genere vídeos</string>
     <string name="video_enable_note">Desactivado de forma predeterminada. El servicio factura cada generación</string>
@@ -348,4 +346,8 @@
     <string name="provider_url_invalid">Introduce una URL http:// o https:// válida</string>
     <string name="provider_url_duplicate">Ya existe un proveedor con esta dirección</string>
     <string name="provider_url_save_failed">No se pudo guardar la URL; inténtalo de nuevo</string>
+    <string name="models_group_generate">Generación</string>
+    <string name="models_group_more">Más</string>
+    <string name="models_decision">Modelo de decisión</string>
+    <string name="models_fallbacks">Modelos de respaldo</string>
 </resources>

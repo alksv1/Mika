@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="appaccess_title">Akses aplikasi</string>
-    <string name="appaccess_intro">Pilih aplikasi mana yang boleh dibaca dan dioperasikan Mika dengan alat ponsel standar. Perintah shell, sandbox, dan akses komputer (MCP) tidak dibatasi oleh pengaturan ini.</string>
-    <string name="appaccess_privacy">Pengategorian mengirim nama aplikasi dan nama paket ke model AI; “Segarkan daftar aplikasi” akan menanyakan Anda dulu.</string>
-    <string name="appaccess_unavailable">Pengaturan akses aplikasi tidak bisa dibaca, jadi akses ponsel standar dijeda. Reset akan menghapus izin dan kategori yang tersimpan.</string>
+    <string name="appaccess_intro">Pilih aplikasi yang boleh dibuka dan dioperasikan Mika.</string>
+    <string name="appaccess_unavailable">Pengaturan akses aplikasi tidak bisa dibaca, jadi semua aplikasi diizinkan untuk sementara. Reset untuk mengaturnya lagi.</string>
     <string name="appaccess_reset">Reset akses aplikasi</string>
-    <string name="appaccess_search">Cari nama atau paket</string>
+    <string name="appaccess_search">Cari aplikasi</string>
     <string name="appaccess_refreshing">Mengategorikan…</string>
     <string name="appaccess_refresh">Segarkan daftar aplikasi</string>
     <string name="appaccess_recommend">Disarankan diblokir</string>
@@ -55,4 +54,5 @@
     <string name="appaccess_empty_search">Tidak ada aplikasi yang cocok</string>
     <string name="appaccess_clear_search">Hapus pencarian</string>
     <string name="appaccess_empty_apps">Tidak ada aplikasi yang dapat dijalankan</string>
+    <string name="appaccess_all_apps">Semua aplikasi</string>
 </resources>

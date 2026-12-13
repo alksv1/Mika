@@ -26,7 +26,6 @@ import com.wangzan101.mika.settings.McpServerStore
 import com.wangzan101.mika.ui.NavSlide
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.ButtonSize
-import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
@@ -161,26 +160,7 @@ private fun McpServerList(
                 stringResource(R.string.mcp_servers_empty),
                 stringResource(R.string.mcp_servers_empty_sub),
             )
-            Column(
-                Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                MikaButton(
-                    stringResource(R.string.mcp_catalog_browse),
-                    onBrowseCatalog,
-                    Modifier.fillMaxWidth(),
-                    size = ButtonSize.Medium,
-                    maxLines = 2,
-                )
-                MikaButton(
-                    stringResource(R.string.mcp_catalog_custom_server),
-                    onCustomServer,
-                    Modifier.fillMaxWidth(),
-                    kind = ButtonKind.Secondary,
-                    size = ButtonSize.Medium,
-                    maxLines = 2,
-                )
-            }
+            AddRows(onBrowseCatalog, onCustomServer)
         } else {
             GroupLabel(stringResource(R.string.mcp_servers_count, servers.size))
             GroupCard {
@@ -212,19 +192,10 @@ private fun McpServerList(
                 }
             }
             val anyEnabled = servers.any { it.enabled }
-            Row(
-                Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                MikaButton(
-                    stringResource(R.string.mcp_servers_add),
-                    onBrowseCatalog,
-                    Modifier.weight(1f),
-                    size = ButtonSize.Medium,
-                )
-                MikaButton(
-                    stringResource(if (refreshing) R.string.mcp_servers_testing else R.string.mcp_servers_refresh_all),
-                    {
+            AddRows(onBrowseCatalog, onCustomServer) {
+                ListRow(
+                    null, stringResource(if (refreshing) R.string.mcp_servers_testing else R.string.mcp_servers_refresh_all),
+                    onClick = if (!refreshing && anyEnabled) ({
                         refreshing = true
                         scope.launch {
                             try {
@@ -233,14 +204,20 @@ private fun McpServerList(
                                 refreshing = false
                             }
                         }
-                    },
-                    Modifier.weight(1f),
-                    kind = ButtonKind.Secondary,
-                    size = ButtonSize.Medium,
-                    enabled = !refreshing && anyEnabled,
+                    }) else null,
+                    titleColor = if (!refreshing && anyEnabled) Color.Unspecified else c.ink3,
                 )
             }
         }
-        FooterNote(stringResource(R.string.mcp_servers_help_text))
+    }
+}
+
+/** 添加入口:浏览服务目录、自定义服务器,两行普通的入口;有服务器时 [extra] 接在后面(全部重新测试)。 */
+@Composable
+private fun AddRows(onBrowseCatalog: () -> Unit, onCustomServer: () -> Unit, extra: @Composable () -> Unit = {}) {
+    GroupCard(Modifier.padding(top = 12.dp)) {
+        ListRow(null, stringResource(R.string.mcp_catalog_browse), first = true, onClick = onBrowseCatalog) { RowChevron() }
+        ListRow(null, stringResource(R.string.mcp_catalog_custom_server), onClick = onCustomServer) { RowChevron() }
+        extra()
     }
 }

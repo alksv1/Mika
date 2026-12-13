@@ -36,7 +36,6 @@ class ToolLabels(tools: () -> ToolIndex = ::knownTools, legacy: () -> LegacyName
 
         /** 动作 → 界面文字;中文资源与工具声明的 label 一字不差(ToolLabelsTest 核对每个声明了 label 的工具)。 */
         val BY_VERB: Map<Verb, Int> = mapOf(
-            Verb.SmsLogin to R.string.sms_login_tool,
             Verb.ListApps to R.string.tool_list_apps,
             Verb.LaunchApp to R.string.tool_open_app,
             Verb.TakeUserApp to R.string.tool_take_user_app,

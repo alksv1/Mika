@@ -121,7 +121,7 @@ internal fun KeyPoolSection(
         if (keys.isNotEmpty()) {
             Text(
                 stringResource(if (showKeys) R.string.model_keys_hide else R.string.model_keys_show),
-                color = c.accent,
+                color = c.ink,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier
@@ -133,7 +133,7 @@ internal fun KeyPoolSection(
         if (rejected.isNotEmpty()) {
             Text(
                 stringResource(R.string.model_key_reactivate),
-                color = c.accent,
+                color = c.ink,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier
@@ -285,7 +285,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
                 ModelListRow(o, ui.rolesOf(p.id, o.id), first = i == 0) { using = o.id }
             }
             if (list.size > MODEL_PREVIEW) {
-                ListRow(null, ModelsCopy.viewAll(list.size), titleColor = c.accent, onClick = actions.showAll) { RowChevron() }
+                ListRow(null, ModelsCopy.viewAll(list.size), titleColor = c.ink, onClick = actions.showAll) { RowChevron() }
             }
             ManualModel(p, state = null, first = list.isEmpty()) { using = it }
         }
@@ -429,7 +429,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
                     if (newKeyText.isNotEmpty()) {
                         Text(
                             stringResource(if (showAddKey) R.string.hide else R.string.show),
-                            color = c.accent,
+                            color = c.ink,
                             fontSize = 13.sp,
                             modifier = Modifier
                                 .clickable { showAddKey = !showAddKey }

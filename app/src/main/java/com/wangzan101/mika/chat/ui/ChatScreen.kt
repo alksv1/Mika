@@ -302,9 +302,21 @@ fun ChatScreen(
     // 目标行直接由当前 UI 状态计算:layoutInfo 还是上一帧的测量结果,发送后立即读它会滚到旧的末尾。
     val last = ui.exchanges.lastOrNull()
     val setupRow = phoneSetupRow(phoneSetupNeed, ui.conversationId, ui.exchanges)
-    // 前台派出去、此刻在等你的几件:对话末尾各一张问题卡
-    val needs = ui.deskTasks.filter { it.need != null }.map { it.taskId }
-    val rowCount = chatItemCount(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs)
+    // 前台派出去的每件事挂在发起它那一轮下面一张卡片;找不到那一轮、此刻又在等你的几件:对话末尾各一张问题卡
+    val desk = remember(ui.exchanges, ui.deskTasks) { DeskCards.of(ui.exchanges, ui.deskTasks) }
+    val needs = ui.deskTasks.filter { it.need != null && it.taskId !in desk.carded }.map { it.taskId }
+    val rowCount = chatItemCount(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs, desk)
+    // 此刻露在顶栏和输入栏之间的行;在办的事卡片不在里面时,输入栏上方出一行提示
+    val visibleMarginPx = with(density) { 32.dp.roundToPx() }
+    val visibleKeys by remember(listState, visibleMarginPx) {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            val top = info.viewportStartOffset + info.beforeContentPadding + visibleMarginPx
+            val bottom = info.viewportEndOffset - info.afterContentPadding - visibleMarginPx
+            info.visibleItemsInfo.filter { it.offset + it.size > top && it.offset < bottom }.mapNotNullTo(HashSet()) { it.key as? String }
+        }
+    }
+    val deskHidden = ui.deskTasks.filter { it.inProgress && deskCardKey(it.taskId) !in visibleKeys && needCardKey(it.taskId) !in visibleKeys }
     val canScrollForward by remember { derivedStateOf { listState.canScrollForward } }
     val showScrollToBottom = ui.exchanges.isNotEmpty() && !followingTail && canScrollForward
     val scrollMarker = "${ui.conversationId}:${ui.exchanges.size}:${last?.steps?.size}:${last?.steers?.size}:${last?.status?.hashCode()}:${ui.blocked?.hashCode()}" +
@@ -318,15 +330,17 @@ fun ChatScreen(
         val view = ui.deskTasks.firstOrNull { it.taskId == id }
         openDeskRun(id, view?.state ?: DeskTaskPhase.Done)
     }
-    // 滚到前台派出的一件任务的问题卡并短暂高亮;它此刻不在等你(没有问题卡)时返回 false
-    val jumpToNeed: (String) -> Boolean = { taskId ->
-        val key = needCardKey(taskId)
-        val index = chatItemKeys(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs).indexOf(key)
+    // 滚到前台派出的一件任务的卡片(找不到发起那一轮时是末尾的问题卡)并短暂高亮;两样都没有时返回 false
+    val jumpToTask: (String) -> Boolean = { taskId ->
+        val key = if (taskId in desk.carded) deskCardKey(taskId) else needCardKey(taskId)
+        val index = chatItemKeys(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs, desk).indexOf(key)
         if (index < 0) false
         else {
             scrollToBottomJob?.cancel()
             followingTail = false
-            scope.launch { if (reduceMotion) listState.scrollToItem(index) else listState.animateScrollToItem(index) }
+            // 卡片停在屏幕约三分之一处,不贴着顶栏(右上角的小画面会挡住卡头的用时和「查看过程」)
+            val lower = -(listState.layoutInfo.viewportSize.height / 3)
+            scope.launch { if (reduceMotion) listState.scrollToItem(index, lower) else listState.animateScrollToItem(index, lower) }
             cardFlash = CardFlash(ui.conversationId, key, System.nanoTime())
             true
         }
@@ -334,7 +348,7 @@ fun ChatScreen(
     LaunchedEffect(scrollMarker, jump) {
         // 从搜索或文件库过来:先滚到目标消息,期间不要跟末尾;目标不在了就退回原来的逻辑。
         if (jump != null) {
-            val keys = chatItemKeys(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs)
+            val keys = chatItemKeys(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs, desk)
             val index = chatTargetKey(ui.exchanges, jump.target)?.let(keys::indexOf) ?: -1
             if (index >= 0) {
                 previousScrollMarker = scrollMarker
@@ -459,8 +473,9 @@ fun ChatScreen(
                     exchange(
                         i, ex, ui.conversationId, ui.takeoverStage, vm, reduceMotion, backgroundNote, openRun, kept,
                         highlightKey = highlightKey,
-                        joinedAbove = replyJoinsAbove(ui.exchanges, i, calls),
-                        joinedBelow = replyJoinsAbove(ui.exchanges, i + 1, calls),
+                        gapAbove = turnGapAbove(ui.exchanges, i),
+                        deskCards = desk.at(i),
+                        onTaskDetail = openDeskTask,
                         recover = { resume ->
                             val label = if (resume) R.string.chat_resume_request else R.string.chat_restart_request
                             vm.send(context.getString(label, ex.goal), check)
@@ -470,7 +485,7 @@ fun ChatScreen(
                     if (setupRow == i) item("ps$i") { PhoneSetupLine(openPhoneSetup) }
                 }
                 callMarkRows(calls.tail, highlightKey, reduceMotion)
-                deskNeedRows(ui.deskTasks, highlightKey, reduceMotion, vm::answerDeskTask, vm::cancelDeskTask, vm)
+                deskNeedRows(ui.deskTasks.filter { it.taskId !in desk.carded }, highlightKey, reduceMotion, vm::answerDeskTask, vm::cancelDeskTask, vm)
                 if (setupRow == -1) item("phone-setup") { PhoneSetupLine(openPhoneSetup) }
                 ui.blocked?.let { problems ->
                     item("blocked") {
@@ -516,11 +531,10 @@ fun ChatScreen(
                         Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                             // 语音通话是整段对话的事,入口放顶栏,不挤在输入框里
                             if (onVoiceCall != null) {
-                                TopBarIcon(MikaIcons.Handset, stringResource(R.string.voicecall_menu), "chat-call", onClick = onVoiceCall)
+                                TopBarIcon(MikaIcons.Wave, stringResource(R.string.voicecall_menu), "chat-call", onClick = onVoiceCall)
                             }
                             ChatMoreMenu(
                                 backdrop,
-                                onNew = { vm.newConversation() },
                                 onRecords = { showRecords = true },
                                 onTasks = { showTasks = true },
                                 onCallSettings = openCallSettings,
@@ -599,13 +613,10 @@ fun ChatScreen(
             steerTarget = null,
             onVoiceHolding = { voiceHolding = it },
             editRequest = editRequest,
-            deskTasks = ui.deskTasks,
-            onStopTask = vm::cancelDeskTask,
-            onTaskDetail = openDeskTask,
-            onTaskJump = vm::openConversation,
+            deskHidden = deskHidden,
+            onTaskOpen = { if (!jumpToTask(it)) openDeskTask(it) },
         )
 
-        val pipOccupiesCorner = !screenDocked && pip.visible && pip.mode != PipMode.Done
         val composerBottomDp = with(density) { composerHeight.toDp() }
         ScrollToBottomButton(
             visible = showScrollToBottom,
@@ -624,13 +635,10 @@ fun ChatScreen(
                 }
             },
             modifier = Modifier
-                .align(if (pipOccupiesCorner) Alignment.BottomCenter else Alignment.BottomEnd)
+                .align(Alignment.BottomCenter)
                 .behindMenu(menuOpen) { lift.value }
                 .voiceDim(voiceHolding, reduceMotion)
-                .padding(
-                    end = if (pipOccupiesCorner) 0.dp else 16.dp,
-                    bottom = composerBottomDp + 8.dp,
-                ),
+                .padding(bottom = composerBottomDp + 8.dp),
             backdrop = backdrop,
             reduceMotion = reduceMotion,
         )
@@ -739,7 +747,7 @@ fun ChatScreen(
             onAttention = {
                 if (deskPip != null) {
                     deskPipExpanded = null
-                    if (!jumpToNeed(deskPip.taskId)) openDeskTask(deskPip.taskId)
+                    if (!jumpToTask(deskPip.taskId)) openDeskTask(deskPip.taskId)
                 } else {
                     vm.attendPip()
                     val count = listState.layoutInfo.totalItemsCount

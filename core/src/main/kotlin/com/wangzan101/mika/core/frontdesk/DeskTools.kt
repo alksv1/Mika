@@ -48,12 +48,13 @@ object DeskTools {
         DISPATCH,
         "Start doing something for the user. Use it for every request that needs anything done, never only talked about. " +
             "$WORK_CAN Not having a tool for it here never means it cannot be done: start it. " +
-            "Never claim it is done until it reports finished.",
+            "One message is one call, even when it asks for several things: the work gets the user's whole message " +
+            "and does all of it. Never claim it is done until it reports finished.",
         required = listOf("words", "title"),
     ) {
         string("words", WORDS_DESCRIPTION)
         string("note", "Your own context for the task (what you understood, details agreed earlier). Kept apart from the user's words.")
-        string("title", "A short label for the task, a few words, in the user's language.")
+        string("title", "A short label for the task, a few words, in the user's language: at most 24 characters if it has Chinese, Japanese or Korean, otherwise 60. Just the label, never a sentence or a reply.")
         string(RESULT_OF, RESULT_OF_DESCRIPTION)
     }
 

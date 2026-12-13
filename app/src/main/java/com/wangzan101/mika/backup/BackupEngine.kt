@@ -115,11 +115,11 @@ class BackupEngine(
 
     /**
      * Directories under [filesDir] that are deliberately not backed up (large or not transferable; voice packs are
-     * re-downloaded after restore; run screenshots and personal replays are bulky media that only serve the local device).
+     * re-downloaded after restore; run screenshots are bulky media that only serve the local device).
      * Paths are relative to [filesDir]; `*` matches one directory name. Replace-on-import also leaves these alone.
      */
     private val excludedDirs = listOf(
-        "sandbox", "library-attachments", "voice-models", "call-recordings", "runs/*/screens", "personal/replays",
+        "sandbox", "library-attachments", "voice-models", "call-recordings", "runs/*/screens",
     )
 
     private fun excluded(dir: File): Boolean {
@@ -137,7 +137,10 @@ class BackupEngine(
         private const val PROVIDER_KEYS_PATH = "settings/provider-keys.json"
         internal const val PROVIDER_KEYS_ALIAS = "mika-provider-keys"
 
-        /** Files under [filesDir] whose whole content is one [KeyCipher] ciphertext (IV + data). */
+        /**
+         * Files under [filesDir] read through a per-alias [KeyCipher]: real secrets are one Keystore ciphertext (IV + data);
+         * the [PlainData] ones are plain now, their alias maps to [PlainData.codec] (reads a not-yet-migrated ciphertext too).
+         */
         internal val ENCRYPTED_FILES: Map<String, String> = mapOf(
             "settings/net-proxy.bin" to "mika-net-proxy",
             "settings/container-proxy.bin" to "mika-container-proxy",
@@ -160,7 +163,6 @@ class BackupEngine(
             "slack/account.enc" to "mika-slack-account",
             "workflows-v1.bin" to "mika-workflows",
             "saved-checklists-v1.bin" to "mika-saved-checklists",
-            "sms-login-consent.txt" to "mika-sms-login-profiles",
         )
 
         /**
@@ -176,7 +178,8 @@ class BackupEngine(
             return BackupEngine(
                 filesDir = app.filesDir,
                 sharedPrefsDir = prefsDir,
-                cipherFor = { alias -> com.wangzan101.mika.settings.KeystoreKeyCipher(alias) },
+                // 明文存的那些(见 PlainData)导出、导入都是明文,别的照旧用密钥库的密钥
+                cipherFor = PlainData::cipher,
                 appVersionName = com.wangzan101.mika.BuildConfig.VERSION_NAME,
                 appVersionCode = com.wangzan101.mika.BuildConfig.VERSION_CODE.toLong(),
                 readAppLanguage = { com.wangzan101.mika.i18n.AppLanguage.current(app).tag },

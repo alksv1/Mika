@@ -13,7 +13,7 @@ import com.wangzan101.mika.core.learn.memory.MemoryStore
 import com.wangzan101.mika.core.learn.memory.ProfileStore
 import com.wangzan101.mika.core.learn.memory.TaskMemoryStore
 import com.wangzan101.mika.core.learn.skills.SkillNote
-import com.wangzan101.mika.settings.KeystoreKeyCipher
+import com.wangzan101.mika.backup.PlainData
 import com.wangzan101.mika.settings.MemorySettings
 import com.wangzan101.mika.skills.PersonalSkillFiles
 import com.wangzan101.mika.knowledge.AppKnowledgeFiles
@@ -28,7 +28,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.File
-import java.security.KeyStore
 import java.util.UUID
 
 /** 一次运行结束后结果卡片下的提示;按运行编号挂到那一问一答上。 */
@@ -88,7 +87,7 @@ class MemoryRuntime(context: Context) {
     }
 
     @Synchronized fun file(): EncryptedMemoryFile =
-        file ?: EncryptedMemoryFile(app.filesDir, KeystoreKeyCipher(KEY_ALIAS), System::currentTimeMillis).also { file = it }
+        file ?: EncryptedMemoryFile(app.filesDir, PlainData.codec(KEY_ALIAS), System::currentTimeMillis).also { file = it }
 
     @Synchronized fun store(): MemoryStore =
         store ?: MemoryStore(
@@ -101,7 +100,7 @@ class MemoryRuntime(context: Context) {
         skills ?: PersonalSkillFiles(app.filesDir).also { skills = it }
 
     @Synchronized fun profile(): ProfileStore =
-        profile ?: ProfileStore(FileProfileBackend(File(app.filesDir, "memory/profile.bin"), KeystoreKeyCipher(KEY_ALIAS)), ids = { UUID.randomUUID().toString() }).also { profile = it }
+        profile ?: ProfileStore(FileProfileBackend(File(app.filesDir, "memory/profile.bin"), PlainData.codec(KEY_ALIAS)), ids = { UUID.randomUUID().toString() }).also { profile = it }
 
     @Synchronized fun appKnowledge(): AppKnowledgeFiles =
         appKnowledge ?: AppKnowledgeFiles(app.filesDir).also { appKnowledge = it }
@@ -113,7 +112,7 @@ class MemoryRuntime(context: Context) {
         settings ?: MemorySettings(File(app.filesDir, "memory_settings.json")).also { settings = it }
 
     @Synchronized fun taskMemoryFile(): TaskMemoryFile =
-        taskMemoryFile ?: TaskMemoryFile(app.filesDir, KeystoreKeyCipher(KEY_ALIAS), System::currentTimeMillis).also { taskMemoryFile = it }
+        taskMemoryFile ?: TaskMemoryFile(app.filesDir, PlainData.codec(KEY_ALIAS), System::currentTimeMillis).also { taskMemoryFile = it }
 
     @Synchronized fun taskMemory(): TaskMemoryStore =
         taskMemory ?: TaskMemoryStore(taskMemoryFile(), System::currentTimeMillis, { UUID.randomUUID().toString() }).also { taskMemory = it }
@@ -129,12 +128,20 @@ class MemoryRuntime(context: Context) {
             .onFailure { Log.w(TAG, "skill sync after clearing everything failed", it) }
     }
 
+    /** 记忆页的「清除记忆」:关于你、偏好、做法、办过的任务;技能、App 知识不动。 */
+    @Synchronized fun wipeMemory() {
+        store().clearAll()
+        file().wipe()
+        taskMemory().clearAll()
+        taskMemoryFile().wipe()
+        stripMemory(null)
+    }
+
     @Synchronized private fun wipeFiles() {
         store().clearAll()
         file().wipe()
         taskMemory().clearAll()
         taskMemoryFile().wipe()
-        runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(KEY_ALIAS) }
         skills().clearAll()
         File(app.filesDir, "knowledge/app-drafts").deleteRecursively()
         File(app.filesDir, "knowledge/apps").deleteRecursively()

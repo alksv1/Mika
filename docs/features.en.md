@@ -41,7 +41,6 @@ Tell Mika what you want in one sentence, and it gets it done on your phone. This
 Any app installed on your phone works, with no per-app integration: Mika looks at the screen, finds buttons, taps and types like a person would. If it can see it, it can operate it.
 
 - Opens apps on a separate background screen and reads, taps, types and scrolls there while you keep using your phone. A small live view in the chat shows what it is doing; you can close it for the current task, leaving a small button at the bottom right that turns orange when Mika needs you.
-- When several tasks run at once, “Background screens” next to “Running” in the side menu lists which app each task is using and how far it got; open one to watch its live screen, tap to enlarge it and pinch to zoom.
 - When two tasks need the same app, the later one can wait until the other is done with it (up to a few minutes; it shows “Waiting for another task to finish with …”). Two tasks waiting on each other are caught at once instead of hanging.
 - Reads long lists and chat histories screen by screen, e.g. "summarize what my group chat talked about today".
 - Works even with apps whose UI cannot be read directly (custom-drawn UI, unlabeled controls): Mika reads on-screen text with the text recognition bundled in the APK, and with a vision-capable model it can also find buttons and input fields from screenshots.
@@ -49,14 +48,14 @@ Any app installed on your phone works, with no per-app integration: Mika looks a
 - Recognizes the system asking "open with which app", a dual-installed app asking "which one", and one app opening another (e.g. jumping to a payment page). It carries on when it can, and stops to let you act on screen when you need to choose or handle it yourself.
 - Things only you should do (logging in, verification codes, payment) trigger a notification asking you to take over: the app moves to your main screen, you finish and hand it back, and Mika re-checks before continuing.
 - "Do this on this page …": Mika moves the app open on your screen onto the background screen and carries on from the page you were looking at, freeing your screen. When it is done it asks whether to put the app back on your screen. If the app cannot be moved, Mika opens the same app on the background screen as usual.
-- When you open an app yourself and it shows a splash ad, Mika taps "Skip". Turn this on or off in Settings › Preferences › Skip splash ads; it is on by default and uses Mika's accessibility service.
+- When you open an app yourself and it shows a splash ad, Mika taps "Skip". Turn this on or off in Settings › Capabilities › Phone control › Skip splash ads; it is on by default and uses Mika's accessibility service.
 - When a task is done, the apps Mika opened stay in the background on the page where it finished: you find them in recent apps, and the next time Mika opens one it continues from there. They never jump in front of what you are doing. An app that is playing sound or video at that moment is closed; say "keep the music playing" or "close it when you're done" and Mika does that instead.
 
 ## Read and write phone data directly
 
 Without opening an app, Mika reads and writes SMS (verification codes included), call logs, contacts, calendar, health data, photos and files, notifications, the clipboard, location, screen time and system settings. It can turn Wi-Fi, Bluetooth, mobile data and Do Not Disturb on or off, manage apps (force stop, clear data, disable, uninstall), send SMS, and record the audio the phone is playing.
 
-- Settings › Phone control › Phone data › "Grant all at once" has the built-in helper grant these permissions in one go. Deleting, uninstalling, clearing data and sending SMS always ask you first.
+- Settings › Phone control › Phone data › "Grant all at once" has the built-in helper grant these permissions in one go. Sending SMS and deleting are done directly; uninstalling and clearing data ask you first.
 - A permission that can't be granted doesn't break anything: Mika opens the matching app and works there as before. See [phone data](dev/phone-data.md).
 
 ## Built-in browser
@@ -68,7 +67,7 @@ Without opening an app, Mika reads and writes SMS (verification codes included),
 
 ## Mika's own pages
 
-- With Settings › Preferences › Task running › "Let Mika operate its own screens" turned on (off by default), Mika can open its Settings, Browser, Memory, Scheduled tasks and other pages for you. It can also open a report, image or PDF from the workspace in Mika's built-in viewer, post a notification, or put a piece of text on the clipboard.
+- Mika can open its Settings, Browser, Memory, Scheduled tasks and other pages for you. It can also open a report, image or PDF from the workspace in Mika's built-in viewer, post a notification, or put a piece of text on the clipboard.
 - After you approve it, it can also put a link or search results in your visible browser; for a site that needs a sign-in, it can open the "sign in for Mika" page so you can sign in yourself and then carry on.
 - Mika never taps its own UI and cannot change its permissions, model or budget; it only opens the page, and you still do the operating.
 
@@ -97,7 +96,8 @@ Without opening an app, Mika reads and writes SMS (verification codes included),
   - **Realtime (advanced)**: one realtime voice model listens and speaks. Faster and can be interrupted any time; only a few services have one. For example, once an OpenAI API key with Realtime access is added under Models, you can pick `gpt-realtime-2.1` directly as the "Realtime model"; the default voice is `marin`. Call audio goes to the service and may incur API usage charges.
 - Under "When it answers" on the "Answer" tab there is "Call persona": turn on "Speak with a persona" and Mika speaks as the persona card in use; "What to call you" and "Your details" stay encrypted on this phone, only the details you switch on are given to the model, and only on calls you place yourself. Chinese-language calls only. With a persona on, two more switches: "Prepare lines ahead" (needs the decision service set up) makes a standard outgoing call with a task write the purpose and likely replies while dialing, so the decision service can pick a line to play as soon as the other side finishes; "Stay on topic" makes a standard call respond only to what is clearly said to Mika about this call. Asked seriously whether it is a robot, Mika says truthfully that it is an AI.
 - For calls you make often, "Call templates" each save what the call is for, with an optional kind of call (restaurant, hair salon, hotel, …) and a saved number; they stay encrypted on this phone and there are no built-in templates. The "Template" row under the goal on the "Dial" tab creates, picks and manages them: pick one and its task fills in the goal, then adjust it for this call; you can also just ask Mika to call with a template. "Choose from contacts" next to the number opens the system contact picker and needs no contacts permission.
-- Before turning on auto-answer, answer or place a test call by hand and confirm under "Phone call audio" that both sides can hear each other.
+- Once "Answer incoming calls automatically" is on, Mika answers unknown numbers by default (numbers not saved in contacts; Mika needs permission to read contacts). Under "Who AI answers" you can switch to listed numbers only, all calls, or certain kinds of calls.
+- No test call is needed first: after the first AI call ends, Mika asks once in a notification whether both sides could hear each other. Answer "No" and auto-answer turns off; try another route under "Phone call audio" and turn it back on.
 
 ## Follow up after an AI call
 
@@ -143,7 +143,7 @@ Open the call record to review, edit, save and copy the draft. It stays encrypte
 
 ## Ask / Autonomous
 
-- The default is **Ask**: only spending money (placing orders, paying) is confirmed with you first; sending messages, submitting and deleting are done directly. You can switch to **Autonomous**, which does not ask even before paying. See [Ask and Autonomous](modes.en.md).
+- The default is **Ask**: only spending money (orders and payments that actually charge you), placing calls, and uninstalling or clearing app data are confirmed with you first; sending messages and SMS, submitting and deleting are done directly. You can switch to **Autonomous**, which does not ask even before paying. See [Ask and Autonomous](modes.en.md).
 
 ## Memory
 
@@ -155,14 +155,7 @@ Open the call record to review, edit, save and copy the draft. It stays encrypte
 
 ## Pause Mika
 
-- When you want Mika fully stopped for a while, tap "Pause Mika" on the Settings home page. Pausing stops every running and queued task, skips plans that come due, and turns away new tasks from chat, computers and message channels. It also turns off Mika's accessibility service and wireless debugging and stops the phone helper. Nothing is uninstalled or deleted and the wireless-debugging pairing stays saved; "Resume Mika" reconnects with it.
-
-## Personal Assistant
-
-- One long-running main conversation for ideas, everyday life and the things you ask Mika to do; it picks up where you left off after a restart. Turn on "Open Personal Assistant on launch" under Settings › Preferences: Mika then opens straight into it, and Settings › Capabilities gets a "Personal Assistant" row. Off by default.
-- It uses your main model and starts a background task only when you clearly ask it to do something. You can keep chatting while tasks run, and results come back to this conversation. When you add to or correct a request, or call it off, it passes that on to the matching task.
-- Tap the avatar to see tasks, memory and skills. While a phone task runs you can enlarge its screen; finished tasks can be replayed.
-- It only saves to memory when you explicitly ask it to remember. It never messages you first; reading notifications and flagging them is the separate Proactive feature.
+- When you want Mika fully stopped for a while, tap "Pause Mika" on the Settings home page, then "Pause". Pausing stops every running and queued task, skips plans that come due, and turns away new tasks from chat, computers and message channels. It also turns off Mika's accessibility service and wireless debugging and stops the phone helper. Nothing is uninstalled or deleted and the wireless-debugging pairing stays saved; tapping "Resume" on the same page reconnects with it.
 
 ## Use it from WeChat, Telegram, Discord or Slack
 
@@ -170,12 +163,12 @@ Open the call record to review, edit, save and copy the draft. It stays encrypte
 - Each channel connects directly with your own account or bot, with no shared relay server. By default only private chats from your paired account are accepted; Telegram, Discord and Slack can be opened up to groups step by step from the channel page (other people can chat, but can't use your phone unless you allow it).
 - WeChat links by QR code; Telegram, Discord and Slack use a bot you create yourself, paired in a private chat after you enter its token. See [Messaging channels](channels.en.md) for each channel's setup.
 
-## Proactive: flag the notifications worth a look
+## Read notifications: flag the ones worth a look
 
-- Turn it on under Settings › Capabilities › Proactive. Mika reads notifications from the apps you pick, sends them to the model you confirmed (the light model if you have one), and shows the few worth a look on the floating capsule. Tap them and they become one message from Mika in a conversation; just reply with the one you want handled. Off by default; it needs notification access (Mika's phone helper can grant it for you).
-- Each app can be not read, Low (sorted and flagged only), Medium (also gathered from), or High (what is gathered may go into tasks). "How far Mika goes" has three levels, Cautious, Balanced and Bold, which set how many days before a topic counts, how many chats a day can be flagged, and which digests go into tasks you start later. The default is the most cautious.
-- With "Daily digest" on, Mika keeps the day's notifications to build daily, weekly and monthly digests. Sensitive inferences (health, finances, religion, politics, sexuality, whether a contact is your partner) are not kept by default. Review and delete topics, contacts and digests under "What Mika has gathered".
-- There is a daily token limit. At no level does Mika speak up unasked or reply for you. Turning it off stops reading and sending and deletes unhandled notifications and stored notification text; notification access itself stays until you revoke it in system settings.
+- Turn it on under Settings › Capabilities › Read notifications. Mika reads notifications from the apps you pick, sends them to the model you confirmed (the light model if you have one), and shows the few worth a look on the floating capsule. Tap them and they become one message from Mika in a conversation; just reply with the one you want handled. Off by default; it needs notification access (Mika's phone helper can grant it for you).
+- Each app has one check: read or not. Checked apps are read and gathered from. The first time you turn it on, your default SMS app is picked for you, and apps that then post message notifications (recognised by Android's notification category and messaging style) are checked too, until you change the list yourself.
+- "Tasks can ask about notifications" is on by default: Mika keeps the notification text from the chosen apps encrypted on the phone for up to 2 days and builds daily, weekly and monthly digests, so a task can ask "who messaged me today?". "Add today's messages to tasks automatically" is off by default; when on, each task you start gets today's and yesterday's digest and what Mika has noticed about you. Sensitive inferences (health, finances, religion, politics, sexuality, whether a contact is your partner) are not kept by default. Review and delete topics, contacts and digests under "What Mika has gathered".
+- There is a daily token limit. Mika never speaks up unasked or replies for you. Turning it off stops reading and sending and deletes unhandled notifications and stored notification text; notification access itself stays until you revoke it in system settings.
 
 ## Model groups
 
@@ -196,15 +189,15 @@ The apps and websites that already have usage knowledge are listed in the collap
 
 ## Skills
 
-- A skill is Mika's write-up of how to do a kind of job. Under Settings › Data › Memory & skills › Skills you can view, enable or pause, edit the full text, share (as text or zip), restore the previous version and delete; skills that came from a source can check for updates.
+- A skill is Mika's write-up of how to do a kind of job. Under Settings › Capabilities › Skills you can view, enable or pause, edit the full text, share (as text or zip), restore the previous version and delete; skills that came from a source can check for updates.
 - With "Learn from past tasks (skills and app notes)" on, Mika turns jobs it finished into new skill drafts under "To review"; once you accept one it goes on trial. A way of working you ask Mika to write down is saved as a skill too.
 - Get skills › Import a skill: paste a GitHub link (owner/repo works too), a link to a SKILL.md or zip file, or the full text of a skill, or pick a local file or folder; it goes straight to trial. Skill market lets you pick skills from the "Skill source" you set.
 
 ## Plugins and environment variables
 
-- Under Settings › Advanced › Extensions & connections › Plugins, tap "Install plugin" and pick a plugin zip to add skills Mika can read. Each plugin can be enabled or disabled on its own, and you can see its skills and permissions; uninstalling a plugin leaves conversations and memory alone.
+- Under Settings › Advanced › Extensions › Plugins, tap "Install plugin" and pick a plugin zip to add skills Mika can read. Each plugin can be enabled or disabled on its own, and you can see its skills and permissions; uninstalling a plugin leaves conversations and memory alone.
 - A plugin that only brings skills is just text and cannot read your data. Some plugins also bring script tools or rewrite the system prompt: those scripts run on the phone as Mika (not inside the Linux sandbox), so they can read your conversations, memory and model keys, and change Mika's data and settings. For those, a dialog after installing says what the plugin can do and points this out, so only install ones you trust.
-- Settings › Advanced › Environment variables stores name = value pairs, such as an API key a plugin needs; plugin scripts and prompt hooks receive them when they run. Values are hidden on screen by default.
+- Settings › Advanced › Plugins › Environment variables stores name = value pairs, such as an API key a plugin needs; plugin scripts and prompt hooks receive them when they run. Values are hidden on screen by default.
 
 ## Batch jobs
 
@@ -220,7 +213,7 @@ The apps and websites that already have usage knowledge are listed in the collap
 - Each conversation gets a workspace that can run Python, Node and shell commands, process files you send, and save results to your phone's Download/Mika folder.
 - To share PDFs, documents, audio clips, images or other files, select Mika in the Android share sheet. The files appear in a chat draft where you can add a message before sending. You can share up to 9 files at a time, up to 200 MiB each.
 - Settings › Capabilities › Files collects attachments and exported files from all conversations. Filter by name, conversation, source and file type, then open, share or add a file to a conversation's draft. File types are determined by extension: images, PDFs, audio, video and other files. Select several files to add them to one conversation's draft at once, or share them to another app together. It opens filtered to the current conversation. The file library does not back up files; when the original is deleted or access is lost, it shows as unavailable.
-- Long-press a conversation and choose "Terminal", or open Settings › Advanced › "Files & computing environment" and tap "Open terminal" on a workspace row, to run commands yourself in that conversation's workspace. It uses the same workspace and network setting as Mika's scripts; Mika cannot see what is in the terminal, and terminal commands do not go into the conversation or run records.
+- Long-press a conversation and choose "Terminal", or open Settings › Advanced › "Files & computing environment" tap a workspace row and choose "Open terminal", to run commands yourself in that conversation's workspace. It uses the same workspace and network setting as Mika's scripts; Mika cannot see what is in the terminal, and terminal commands do not go into the conversation or run records.
 - Online by default; turn off "Allow scripts to go online" (允许脚本联网) under Settings › Advanced › "Files & computing environment" (文件与计算环境) if you don't need it. arm64 devices only; on other devices the app installs normally and the sandbox shows "not supported on this device".
 - When it is online these commands also use **Settings › Advanced › Network proxy** (the same proxy Mika uses for model calls, updates and the in-app browser; see [Models and sign-in](models.en.md#network-proxy)).
 - The same page shows how much space the sandbox uses and lets you clear a conversation's workspace files; conversations with a running task are skipped.

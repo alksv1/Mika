@@ -96,8 +96,6 @@
     <string name="phone_open_wireless">Aktifkan Proses debug nirkabel</string>
     <string name="phone_reconnect">Sambungkan ulang</string>
     <string name="phone_row_sub">Memakai proses debug nirkabel untuk mengendalikan aplikasi di layar virtual</string>
-    <string name="phone_usage_note">Setelah dipasangkan sekali, pembantu bawaan Mika tetap berjalan di latar belakang dan terus bekerja walau tanpa Wi-Fi. Biarkan “Proses debug USB” (di Opsi developer) tetap aktif; menonaktifkannya menghentikan kontrol ponsel. Setelah dimulai ulang, terhubunglah ke Wi-Fi dan aktifkan “Proses debug nirkabel”, maka Mika tersambung sendiri — tanpa kode baru.</string>
-    <string name="phone_usage_summary">Biarkan USB debugging menyala; setelah mulai ulang, Mika tersambung lagi sendiri.</string>
     <string name="phone_wireless_off">Proses debug nirkabel nonaktif</string>
     <string name="phone_connecting">Menyambung</string>
     <string name="phone_error">Galat</string>
@@ -148,10 +146,7 @@
     <string name="phone_usb_again_title">Jalankan lagi perintah mulai</string>
     <string name="phone_usb_again_body">Colokkan ponsel ke komputer dengan kabel USB dan jalankan perintah ini di komputer (cara lain menjalankan perintah adb ini untuk ponsel juga bisa). Jika ponsel bertanya “Izinkan debugging USB?”, centang “Selalu izinkan” lalu ketuk Izinkan: sampai ponsel dimulai ulang, pembantu tetap berjalan meski kabel dicabut, dan jika pembantu berhenti atau Mika diperbarui, Mika memulainya lagi sendiri. Setelah ponsel dimulai ulang, colokkan kabel dan jalankan perintahnya lagi. Di sebagian kecil ponsel yang tidak mendukung ini, colokkan kabel dan jalankan perintahnya lagi setiap kali berhenti.</string>
     <string name="phone_success_note_usb">Biarkan Proses debug USB tetap aktif. Pembantu dimulai dengan perintah USB. Di sebagian besar ponsel, pembantu terus berjalan setelah kabel dicabut; jika berhenti, colokkan kembali kabelnya dan jalankan lagi perintahnya. Setelah ponsel dimulai ulang, buka Mika sekali lalu jalankan lagi perintahnya.</string>
-    <string name="phone_usage_note_usb">Pembantu bawaan Mika dimulai dengan perintah mulai USB. Di sebagian besar ponsel, pembantu terus berjalan setelah kabel dicabut; beberapa sistem menghentikannya saat kabel dicabut. Jika itu terjadi, colokkan kembali kabelnya dan jalankan lagi perintahnya untuk memulihkan kontrol ponsel. Biarkan “Proses debug USB” (di Opsi developer) tetap aktif; menonaktifkannya menghentikan kontrol ponsel. Setelah ponsel dimulai ulang, pembantu tidak kembali sendiri: buka Mika dan jalankan lagi perintahnya (bisa disalin di “Siapkan kontrol ponsel”). Jika ponsel ini punya “Proses debug nirkabel” yang berfungsi, memasangkan sekali membuat Mika tersambung sendiri setelah dimulai ulang.</string>
     <string name="phone_success_note_local">Biarkan debugging USB tetap aktif. Sampai ponsel dimulai ulang, Mika akan memulai ulang asisten sendiri jika berhenti atau setelah Mika diperbarui, tanpa kabel. Setelah memulai ulang, buka Mika, colokkan kabel, dan jalankan perintahnya lagi.</string>
-    <string name="phone_usage_note_local">Asisten bawaan Mika dimulai dengan perintah mulai lewat USB, yang juga membuka port adb lokal ponsel, dan Anda telah mengizinkan Mika menggunakannya. Sampai ponsel dimulai ulang, Mika akan memulai ulang asisten sendiri jika berhenti atau setelah Mika diperbarui, tanpa komputer. Biarkan \"Debugging USB\" (di Opsi developer) tetap aktif; jika dimatikan, kontrol ponsel berhenti. Memulai ulang ponsel menutup port: buka Mika, colokkan kabel, dan jalankan lagi perintah mulai (bisa disalin di \"Siapkan kontrol ponsel\").</string>
-    <string name="phone_usage_summary_usb">Biarkan USB debugging menyala; setelah mulai ulang, jalankan lagi perintah start.</string>
     <string name="fail_root_denied">Akses root ditolak</string>
     <string name="fail_root_denied_body">Mika tidak dapat memulai pembantu dengan root. Ketuk «Coba lagi» dan izinkan Mika saat permintaan muncul, atau gunakan debug nirkabel.</string>
     <string name="fail_root_no_answer">Root tidak merespons</string>
@@ -197,19 +192,12 @@
     <string name="phone_shizuku_line_starting">Pembantu ponsel tidak berjalan; memulainya melalui Shizuku…</string>
     <string name="phone_shizuku_line_running">Terhubung melalui Shizuku; berfungsi di Wi-Fi atau data seluler</string>
     <string name="phone_success_note_shizuku">Dimulai melalui Shizuku. Berfungsi pada data seluler tanpa Wi-Fi; setelah ponsel dinyalakan ulang, mulai Shizuku lagi dan Mika tersambung kembali secara otomatis.</string>
-    <string name="phone_usage_note_shizuku">Menggunakan Shizuku untuk memulai pembantu bawaan Mika. Setelah dimulai, kontrol ponsel berfungsi di Wi-Fi atau data seluler tanpa wireless debugging. Mika tidak pernah memulai Shizuku sendiri; setelah ponsel dinyalakan ulang, buka Shizuku untuk memulainya lagi (gunakan wireless debugging hanya jika itu metode awal yang dipakai Shizuku di perangkat ini), dan Mika tersambung kembali secara otomatis.</string>
     <string name="phone_shizuku_group">Shizuku</string>
     <string name="phone_shizuku_not_installed">Belum terpasang</string>
     <string name="phone_shizuku_not_running">Terpasang · Tidak berjalan</string>
     <string name="phone_shizuku_perm_needed">Berjalan · Perlu izin</string>
     <string name="phone_shizuku_ready">Berjalan · Izin diberikan</string>
-    <string name="phone_shizuku_grant">Berikan izin Shizuku</string>
-    <string name="phone_shizuku_open_app">Buka Shizuku</string>
-    <string name="phone_shizuku_guide">Cara memulai Shizuku</string>
-    <string name="phone_shizuku_footer">Mika tidak pernah memulai Shizuku sendiri. Jika perangkat Anda hanya menawarkan wireless debugging untuk memulai Shizuku, aktifkan wireless debugging hanya saat memulai Shizuku.</string>
-    <string name="phone_transport_title">Transport Shell</string>
-    <string name="phone_transport_sub">Otomatis mencoba Shizuku terlebih dahulu saat siap, lalu beralih ke wireless debugging. Memilih Shizuku tidak pernah menggunakan wireless debugging.</string>
-    <string name="phone_transport_auto">Otomatis</string>
+    <string name="phone_transport_title">Metode koneksi</string>
     <string name="phone_transport_wireless">Wireless debugging</string>
     <string name="phone_transport_shizuku">Shizuku</string>
     <string name="phone_intro_short">Pasangkan sekali, lalu Mika terhubung sendiri seterusnya — tanpa komputer.</string>
@@ -225,4 +213,16 @@
     <string name="phone_trouble_wireless_allow">Saat diminta, pilih “Izinkan” dan centang “Selalu izinkan di jaringan ini”</string>
     <string name="phone_trouble_wireless_wifi">Tidak perlu internet, cukup Wi-Fi</string>
     <string name="phone_success_sub">Mika kini bisa memakai aplikasi untuk Anda</string>
+    <string name="phone_ops_group_during">Sehari-hari</string>
+    <string name="phone_via_usb">Debugging USB</string>
+    <string name="phone_wireless_paired">Tersambung</string>
+    <string name="phone_wireless_not_paired">Belum tersambung</string>
+    <string name="phone_start_usb">Mulai dari komputer (USB)</string>
+    <string name="phone_start_shizuku_prefer">Utamakan Shizuku</string>
+    <string name="phone_start_shizuku_only">Jangan nyalakan Debugging nirkabel</string>
+    <string name="phone_helper_group_wireless">Cara memulai</string>
+    <string name="phone_helper_group_other">Cara lain untuk memulai</string>
+    <string name="phone_root_none">Tidak ada di ponsel ini</string>
+    <string name="phone_unpair_wireless">Lepas sambungan Debugging nirkabel</string>
+    <string name="phone_helper_via">Terhubung lewat %1$s</string>
 </resources>

@@ -44,7 +44,6 @@
     <string name="err_double_click">Çift dokunma desteklenmiyor</string>
     <string name="err_app_blocked">Uygulama devre dışı</string>
     <string name="err_app_unverified">Uygulama tanımlanamadı</string>
-    <string name="err_app_unavailable">Uygulama erişim ayarları kullanılamıyor</string>
     <string name="err_app_protected">Korumalı uygulama otomatikleştirilemez</string>
     <string name="verify_passed">Denetim geçti</string>
     <string name="verify_unverified">Doğrulanamadı</string>

@@ -179,7 +179,7 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
                 Text(
                     if (showKey) stringResource(R.string.hide) else stringResource(R.string.show),
                     Modifier.clickable { showKey = !showKey }.padding(start = 8.dp),
-                    fontSize = 13.sp, color = c.accent,
+                    fontSize = 13.sp, color = c.ink,
                 )
             }
             // Large text area for single or multi-key paste
@@ -243,7 +243,7 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
                 Text(
                     ModelSetupCopy.KEY_WEBSITE,
                     Modifier.padding(top = 6.dp).clickable { openInBrowser(context, url) }.testTag("setup-key-website"),
-                    style = MikaType.Caption, color = c.accent,
+                    style = MikaType.Caption, color = c.ink,
                 )
             }
             Spacer(Modifier.height(10.dp))
@@ -260,7 +260,7 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
         Text(
             if (f.manual) ModelSetupCopy.MANUAL_OFF else ModelSetupCopy.MANUAL_ON,
             Modifier.padding(start = 16.dp, top = 8.dp).clickable { actions.setManual(!f.manual) }.padding(vertical = 4.dp).testTag("setup-manual-model"),
-            style = MikaType.Caption, color = c.accent,
+            style = MikaType.Caption, color = c.ink,
         )
     }
     if (f.manual && !f.noList) {
@@ -331,6 +331,6 @@ private fun PresetSuggestion(f: AddForm, label: String, onUse: () -> Unit) {
     Text(
         ModelSetupCopy.usePreset(label),
         Modifier.padding(start = 16.dp, bottom = 12.dp).clickable(onClick = onUse).testTag("setup-use-preset").padding(vertical = 4.dp),
-        style = MikaType.Label, color = c.accent,
+        style = MikaType.Label, color = c.ink,
     )
 }

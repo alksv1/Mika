@@ -94,23 +94,9 @@ internal fun cleanReplyParts(parts: List<Part>, text: String): List<Part> {
     }
 }
 
-/**
- * 写、改 Mika 自己的记忆不先问「是讨论还是要操作」。那个判断管的是要不要去读、去动 App 和网站;这两个工具只动 Mika 自己的记忆,
- * 各有校验(引文必须出自用户这一轮的话,改删还要话里明说了要改、要删,见 MemoryTools),改动在结果卡上可以撤销。
- * 交给它判的话,「总结一下写进记忆」「把那几条改得简洁一点」这样的话在真机上都被判成了讨论:调用被丢掉、改成不带工具重问,
- * 模型只好把调用写成文字,任务以「工具调用没被识别」结束。
- * 「如果我让你把那条删了,你会怎么做」这种只是问问的,由 memory_edit 自己拒(见 MemoryEdit 里的 onlyAsking)。
- */
-private val MEMORY_WRITE_VERBS = setOf(Verb.MemorySave, Verb.MemoryEdit)
 private val MEMORY_VERBS = setOf(Verb.MemorySearch, Verb.MemorySave, Verb.MemoryEdit)
-/** 讨论历史时仍可查本地记忆与技能资料、之前几轮的记录；这些调用不会打开 App 或网站。 */
+/** 查本地记忆与技能资料、之前几轮的记录:这些调用不会打开 App 或网站,不算动手。 */
 private val DISCUSSION_LOOKUP_VERBS = setOf(Verb.MemorySearch, Verb.KnowledgeSearch, Verb.KnowledgeRead, Verb.SkillSearch, Verb.SkillRead, Verb.HistoryRead, Verb.NoticesRead)
-/**
- * 查、记进、撤销用户自己的小应用也不经过意图判断：只动本机里用户的那份数据，不打开 App 或网站，写进去的结果卡上能撤销。
- * 交给它判的话，「午饭花了 32 块」在真机上被判成了讨论，模型只回「我来记」、一行没写，任务照样算办成了。
- * 新建、改小应用（miniapp_save）照旧经过判断：那是在改工具本身，不是记一笔。
- */
-private val MINIAPP_DATA_VERBS = setOf(Verb.MiniAppOpen, Verb.MiniAppQuery, Verb.MiniAppRun, Verb.MiniAppUndo)
 
 /**
  * 驱动“模型 ↔ 工具”的循环,只做调度:问模型([ModelCaller])→ 交执行入口([ActionExecutor])→
@@ -157,10 +143,8 @@ class AgentLoop(
     internal val clock: () -> Long = System::currentTimeMillis,
     /** 大小模型分工;只在 flags.lightSteps 打开时用。 */
     router: ModelRouter? = null,
-    /** UI 对话第一次要用工具时的独立意图判断；null 保留评测与其他入口的原行为。 */
-    internal val intentJudge: ChatModel? = null,
-    /** 可选的类型化意图判断;不确定或失败时仍问 intentJudge,不替代主模型与执行关卡。 */
-    intentDecision: com.wangzan101.mika.core.model.decision.DecisionModel? = null,
+    /** 规划任务阶段([stages])用的模型(轻量模型);null 用主模型。 */
+    internal val stagePlanner: ChatModel? = null,
     /** 经验回放的路线匹配;只在 flags.replay 打开时用。 */
     routes: RouteMatcher? = null,
     /** 技能目录(含个人技能);任务开始时列出全部技能,并按目标给几条 App/站点知识的索引。为 null 或 [recommendSkills] 关着时不给索引。 */
@@ -181,6 +165,8 @@ class AgentLoop(
     internal val observed: String? = null,
     /** 前台派活时附的补充说明(背景和整理);以 Mika 的说明进上下文,不进用户原话([utterances])。没有为 null。 */
     internal val deskNote: String? = null,
+    /** 派活的前台对话里用户自己说过的话:只用来认记忆、技能的引文(「记住刚才那个地址」),不进上下文。 */
+    internal val deskWords: List<String> = emptyList(),
     /** 开局的小应用索引(见 [com.wangzan101.mika.core.miniapp.MiniAppIndex]),由调用方按来源取好;没有为 null。 */
     internal val miniapps: String? = null,
     /** 交互界面开启可见文字流；评测和后台调用保持原请求格式。 */
@@ -219,12 +205,6 @@ class AgentLoop(
     }
 
     internal val caller = ModelCaller(model, tools, router, flags, retry, ::emit, ::now, autonomous, trace, modelFallbacks, modelChainProviderIds)
-    internal val intentGate = intentJudge?.let {
-        IntentGate(it, model.takeUnless { main -> main === it }, intentDecision) { detail ->
-            emit(RunEvent.State(now(), "jev_intent", detail))
-        }
-    }
-    internal val routeMatcher = routes
     /** 本任务的上下文生成器(外壳、预算、已给过的参考资料)。 */
     internal var ctx = ContextBuilder()
     /** 本任务里用户发来的屏幕(开局时建)。 */
@@ -517,19 +497,6 @@ class AgentLoop(
         private val progress = TaskProgressTracker(::now, ::emit)
         private var firstToolStep: Int? = null
         private val newData = NewDataTracker()
-        private var intent: IntentGate.Intent? = null
-        private var intentAssessed = false
-        // 每次运行只判断一次;判断不出(调用失败、回复不是三个词之一)时为 null,照主模型自己的决定走
-        private suspend fun assessIntent(): IntentGate.Intent? {
-            intentAssessed = true
-            // 只发来屏幕、没说话:没有话可判,按屏幕猜意图的规矩交给主模型
-            // 前台派任务时用户只回了「可以」「开始」：光看这两个字判不出要做事，把前台记下的来意一起给判断
-            val judged = deskNote?.takeIf { it.isNotBlank() }
-                ?.let { "$task\n\n(The request as Mika noted it before this task started, in Mika's words, not the user's: ${it.takeWhole(600)})" } ?: task
-            val result = if (opening.screen != null && opening.screen.words.isEmpty()) null else intentGate?.assess(judged, opening.priorTurns)
-            emit(RunEvent.State(now(), "intent_gate", result?.name ?: "unavailable"))
-            return result
-        }
         private fun acceptProgress(parsed: CompletionPlanBlock.Extracted, step: Int) = progress.acceptParsed(parsed, step)
 
         suspend fun run(): TaskState {
@@ -548,11 +515,7 @@ class AgentLoop(
             // 第一次模型调用之前:有合适的路线就先照着做,不调模型;做完或对不上都交还模型
             // 路线只记、只放手机上的做法:点名用网页的任务不回放
             if (flags.replay && replay != null && !task.trimStart().startsWith(WEB_CHANNEL_PREFIX)) {
-                val reviewRoute = provenance.origin == RunOrigin.Ui && intentGate != null && routeMatcher?.candidates(task)?.isNotEmpty() == true
-                if (reviewRoute) intent = assessIntent()
-                if (!reviewRoute || intent == IntentGate.Intent.Read || intent == IntentGate.Intent.Act) {
-                    replay.run(task, history, executor, ctx, track)?.let { place = it; acted = true; handsOn = true }
-                }
+                replay.run(task, history, executor, ctx, track)?.let { place = it; acted = true; handsOn = true }
             }
         }
 
@@ -583,29 +546,7 @@ class AgentLoop(
                 history += ctx.notice("manual_control", "The screen changed. Read the current screen and reconsider the next step; the earlier proposed action was not executed.")
                 return null
             }
-            var (reply, used) = routed
-            val proposed = reply.parts.firstActionCall()
-            if (provenance.origin == RunOrigin.Ui && intentGate != null && proposed != null &&
-                tools.verb(proposed.name).let { it !in DISCUSSION_LOOKUP_VERBS && it !in MEMORY_WRITE_VERBS && it !in MINIAPP_DATA_VERBS }) {
-                if (!intentAssessed) intent = assessIntent()
-                if (intent == IntentGate.Intent.Discuss) {
-                    // 提议的调用尚未写进历史、也没有执行。这一次回复里已经有话:去掉调用,就用这段话当直接回答,不再问一次模型
-                    val said = reply.parts.filter { it !is Part.ToolCall }
-                    if (said.any { it is Part.Text && it.text.isNotBlank() }) reply = reply.copy(parts = said, stopReason = StopReason.EndTurn)
-                    else {
-                        // 只有调用、一句话都没说:没有可用的文字,才重问一次,只给直接回答的机会。
-                        // 回答里也不能说成已经做了、正在做:用户以为记下了、发出了,其实什么都没发生
-                        val discussion = history + ctx.notice("conversation_intent", Feedback["conversation_intent"])
-                        // 直接回答单独计 latency；首次请求和意图判断仍算在 repliedAtMs 里。
-                        asked = now()
-                        val direct = try { caller.askRouted(discussion, emptyList(), step, onText = previewFor(step)) }
-                        catch (e: CancellationException) { throw e }
-                        catch (e: Exception) { return StopRules.modelFailed(e) }
-                        reply = direct.first
-                        used = direct.second
-                    }
-                }
-            }
+            val (reply, used) = routed
             val rawText = reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }.trim()
             val parsed = CompletionPlanBlock.extract(rawText)
             parsed.stage?.let { stages?.reported(it) }
@@ -743,7 +684,7 @@ class AgentLoop(
             answered = null
 
             if (stages != null && tools.verb(first.name) !in setOf(Verb.AskUser, Verb.RequestConfirmation, Verb.HandToUser)) {
-                stages.planIfNeeded(latestWords, intentJudge ?: model)
+                stages.planIfNeeded(latestWords, stagePlanner ?: model)
             }
             trace?.toolStarted(step, first.name, first.id, now())
             val args = parseArgs(first.argsJson)
@@ -814,9 +755,9 @@ class AgentLoop(
                     recordReply(Redactor.args(tools.verb(first.name), first.argsJson, secretField = true))
                 }
 
-                // 不在屏上、要问的一步(会改动东西的 root 命令):用和付款同一张确认卡片当场问,申报就是这一步本身
+                // 不在屏上、工具声明要问的一步(拨号、重置清空):用和付款同一张确认卡片当场问,申报就是这一步本身
                 override suspend fun approve(request: ConfirmationRequest, taskWide: Boolean): ToolExecution =
-                    user.confirm(Outcome.Confirm(request, request.app, taskWide), step, running)
+                    user.confirm(Outcome.Confirm(request, request.app, taskWide, payment = false), step, running)
             })
             val ran = when (action) {
                 is ActionOutcome.Cancelled -> return TaskState.Cancelled

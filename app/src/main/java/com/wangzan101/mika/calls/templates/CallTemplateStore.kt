@@ -3,7 +3,7 @@ package com.wangzan101.mika.calls.templates
 import android.content.Context
 import com.wangzan101.mika.core.calls.PhoneCallScene
 import com.wangzan101.mika.core.calls.PhoneCallTemplate
-import com.wangzan101.mika.settings.KeystoreKeyCipher
+import com.wangzan101.mika.backup.PlainData
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
@@ -37,7 +37,7 @@ internal interface CallTemplateBackend {
     fun write(value: String): Boolean
 }
 
-/** 通话模板。没有内置模板:用户一个都没存时,外拨页和 Agent 提示词里都不出现模板。和通话交代一样加密存在本机。 */
+/** 通话模板。没有内置模板:用户一个都没存时,外拨页和 Agent 提示词里都不出现模板。和通话交代一样存在本机(明文,随系统备份换机带走)。 */
 class CallTemplateStore internal constructor(
     private val backend: CallTemplateBackend,
     private val newId: () -> String = { UUID.randomUUID().toString() },
@@ -112,7 +112,7 @@ class CallTemplateStore internal constructor(
 
         fun create(context: Context): CallTemplateStore {
             val prefs = context.applicationContext.getSharedPreferences("mika_call_templates", Context.MODE_PRIVATE)
-            val cipher = KeystoreKeyCipher("mika-call-templates")
+            val cipher = PlainData.codec("mika-call-templates")
             return CallTemplateStore(object : CallTemplateBackend {
                 override fun read(): String? {
                     val encoded = prefs.getString("encrypted_templates_v1", null) ?: return null

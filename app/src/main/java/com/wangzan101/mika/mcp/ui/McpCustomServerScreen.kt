@@ -339,7 +339,7 @@ fun McpCustomServerScreen(
                             MikaIcons.Plus,
                             stringResource(R.string.mcp_custom_add_header),
                             first = headers.isEmpty(),
-                            titleColor = c.accent,
+                            titleColor = c.ink,
                             onClick = if (busy) null else ({
                                 headers = headers + ("" to "")
                                 feedback = null

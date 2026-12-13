@@ -49,6 +49,8 @@ import com.wangzan101.mika.voice.model.VoiceCatalogSnapshot
 import com.wangzan101.mika.settings.VoiceSettings
 import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
+import com.wangzan101.mika.ui.components.RowValue
+import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.MikaButton
@@ -129,6 +131,7 @@ fun ModelSetupScreen(
     var openProvider by rememberSaveable { mutableStateOf<String?>(null) }
     var allModels by rememberSaveable { mutableStateOf(false) }
     var openDecision by rememberSaveable { mutableStateOf(false) }
+    var fallbacksOpen by rememberSaveable { mutableStateOf(false) }
     var showProviders by rememberSaveable { mutableStateOf(false) }
     // 账号登录的面板:在添加表单和服务商详情里都能打开,登录中关掉也不打断登录
     var signInSheet by rememberSaveable { mutableStateOf<SignInKind?>(null) }
@@ -169,6 +172,7 @@ fun ModelSetupScreen(
         moveFallback = vm::moveFallback,
         openProviders = { showProviders = true },
         openGroups = { groupsOpen = true },
+        openFallbacks = { fallbacksOpen = true },
         next = onDone, openSpeech = onOpenSpeech,
         openVoice = onOpenVoice, openImage = onOpenImage, openVideo = onOpenVideo, openUsage = onOpenUsage,
         openVoiceCatalog = onOpenVoiceCatalog, openCallMode = onOpenCallMode,
@@ -183,7 +187,8 @@ fun ModelSetupScreen(
         provider != null && allModels -> ModelSubPage.AllModels(provider.id, showProviders)
         provider != null -> ModelSubPage.Detail(provider.id, showProviders)
         showProviders -> ModelSubPage.Providers
-        pickingFallbackSlot != null -> ModelSubPage.FallbackPick(pickingFallbackRole ?: ModelRole.Main, pickingFallbackSlot!!)
+        pickingFallbackSlot != null -> ModelSubPage.FallbackPick(pickingFallbackRole ?: ModelRole.Main, pickingFallbackSlot!!, fallbacksOpen)
+        fallbacksOpen -> ModelSubPage.Fallbacks
         role != null -> ModelSubPage.RolePick(role)
         else -> ModelSubPage.Main
     }
@@ -247,6 +252,12 @@ fun ModelSetupScreen(
                     BackHandler { openProvider = null }
                     ProviderDetailContent(ui, p, detailActions, onBack = { openProvider = null })
                 }
+            }
+        }
+        is ModelSubPage.Fallbacks -> {
+            BackHandler { fallbacksOpen = false }
+            Page(stringResource(R.string.models_fallbacks), onBack = { fallbacksOpen = false }) {
+                for (r in ModelRole.entries) FallbackSection(ui, r, actions.pickRoleFallback, actions.clearFallback, actions.moveFallback)
             }
         }
         is ModelSubPage.Groups -> {
@@ -374,7 +385,9 @@ private sealed class ModelSubPage(val depth: Int) {
     data class AddProvider(val level: Int) : ModelSubPage(level)
     data class Detail(val id: String, val fromProviders: Boolean) : ModelSubPage(if (fromProviders) 2 else 1)
     data class AllModels(val id: String, val fromProviders: Boolean) : ModelSubPage(if (fromProviders) 3 else 2)
-    data class FallbackPick(val role: ModelRole, val slot: Int) : ModelSubPage(1)
+    /** 「备用模型」:各用途的故障转移链。 */
+    data object Fallbacks : ModelSubPage(1)
+    data class FallbackPick(val role: ModelRole, val slot: Int, val fromFallbacks: Boolean = false) : ModelSubPage(if (fromFallbacks) 2 else 1)
     data class RolePick(val role: ModelRole) : ModelSubPage(1)
 }
 
@@ -412,6 +425,8 @@ class ModelSetupActions(
     val openImage: (() -> Unit)? = null,
     /** 打开「视频模型」设置页;为 null 时不显示这张卡(上手流程)。 */
     val openVideo: (() -> Unit)? = null,
+    /** 打开「备用模型」子页(各用途的故障转移链)。 */
+    val openFallbacks: () -> Unit = {},
     /** 打开 Token 用量;为 null 时不显示入口(上手流程)。 */
     val openUsage: (() -> Unit)? = null,
     /** 打开统一语音模型目录;为 null 时不显示入口(上手流程)。 */
@@ -466,14 +481,14 @@ fun ModelSetupContent(
                         ui.providers.size,
                         ui.providers.sumOf { p -> ui.providerKeyMap[p.id]?.size ?: 0 },
                     )
+                    // 服务商和 Token 用量放一张卡;服务商数写在右边
                     GroupCard {
-                        ListRow(MikaIcons.Key, ModelsCopy.PROVIDERS, providerSubtitle, first = true, onClick = actions.openProviders) {
+                        ListRow(MikaIcons.Key, ModelsCopy.PROVIDERS, first = true, onClick = actions.openProviders) {
+                            RowValue(providerSubtitle)
                             RowChevron()
                         }
-                    }
-                    actions.openUsage?.let { openUsage ->
-                        GroupCard {
-                            ListRow(MikaIcons.Chart, UsageCopy.TITLE, first = true, onClick = openUsage) { RowChevron() }
+                        actions.openUsage?.let { openUsage ->
+                            ListRow(MikaIcons.Chart, UsageCopy.TITLE, onClick = openUsage) { RowChevron() }
                         }
                     }
                     // 存下服务商、推荐的模型没试通过时的说明和「选主模型」(上手时在服务商一组下面)
@@ -485,8 +500,7 @@ fun ModelSetupContent(
                         actions.openCallMode != null && actions.openVoiceCatalog != null
                     if (voiceCatalog != null && hubOpen) {
                         RolesSection(ui, onPick, actions.setReasoningEffort, actions.setModelContext)
-                        ImageModelSection(ui, actions.openImage)
-                        VideoModelSection(actions.openVideo)
+                        GenerateSection(actions.openImage, actions.openVideo)
                         VoiceHubSection(
                             voiceCatalog, ui.providers, readAloudOn,
                             onStt = actions.openSpeech!!, onTts = actions.openVoice!!,
@@ -495,22 +509,29 @@ fun ModelSetupContent(
                     } else {
                         RolesSection(ui, onPick, actions.setReasoningEffort, actions.setModelContext, actions.openVoice, voiceChoice)
                         SpeechSection(ui, actions.openSpeech)
-                        ImageModelSection(ui, actions.openImage)
-                        VideoModelSection(actions.openVideo)
+                        GenerateSection(actions.openImage, actions.openVideo)
                         VoiceCatalogSection(actions.openVoiceCatalog)
                     }
-                    GroupCard(Modifier.padding(top = 8.dp)) {
-                        ListRow(MikaIcons.Leaf, ModelsCopy.GROUPS, first = true, onClick = actions.openGroups) { RowChevron() }
-                    }
-                    actions.openDecision?.let { openDecision ->
-                        GroupCard {
-                            ListRow(MikaIcons.Route, stringResource(R.string.jev_title),
-                                first = true, onClick = openDecision) { RowChevron() }
+                    // 「更多」:模型组、决策模型、备用模型,和别的行一样右边写状态
+                    GroupLabel(stringResource(R.string.models_group_more))
+                    GroupCard {
+                        ListRow(MikaIcons.Copy, ModelsCopy.GROUPS, first = true, onClick = actions.openGroups) { RowChevron() }
+                        actions.openDecision?.let { openDecision ->
+                            val context = LocalContext.current
+                            val decision by remember { DecisionSettings.get(context) }.state.collectAsState()
+                            ListRow(MikaIcons.Route, stringResource(R.string.models_decision), onClick = openDecision,
+                                modifier = Modifier.testTag("models-decision")) {
+                                RowValue(stringResource(if (decision.enabled) R.string.state_on else R.string.state_turned_off))
+                                RowChevron()
+                            }
+                        }
+                        val anyFallback = ModelRole.entries.any { ui.roles.fallbacks(it).isNotEmpty() }
+                        ListRow(ModelsCopy.FALLBACK_ICON, stringResource(R.string.models_fallbacks), onClick = actions.openFallbacks,
+                            modifier = Modifier.testTag("models-fallbacks")) {
+                            RowValue(if (anyFallback) stringResource(R.string.state_on) else ModelsCopy.UNSET)
+                            RowChevron()
                         }
                     }
-                    FallbackSection(ui, ModelRole.Main, actions.pickRoleFallback, actions.clearFallback, actions.moveFallback)
-                    FallbackSection(ui, ModelRole.Vision, actions.pickRoleFallback, actions.clearFallback, actions.moveFallback)
-                    FallbackSection(ui, ModelRole.Light, actions.pickRoleFallback, actions.clearFallback, actions.moveFallback)
                 }
                 Spacer(Modifier.height(16.dp))
             }

@@ -105,6 +105,19 @@ class DeskNotifierTest {
         assertTrue(rows[1], rows[1].contains("查汇率") && rows[1].contains("没网"))
     }
 
+    // 页面不在时,停下的那件也把交代带回会话(原文、不发通知);没办成的那一句后面接上已做完的进度
+    @Test fun closingNotesAreWrittenBack() = runBlocking {
+        val store = ConversationStore(tmp.newFolder())
+        val notices = mutableListOf<DeskNotice>()
+        val notifier = DeskNotifier(store) { notices += it }
+        notifier.record("p", DeskReport(DeskEvent.Cancelled("c1", "搜到了 3 家,还没比价"), "比价"))
+        notifier.record("p", DeskReport(DeskEvent.Failed("c2", "没网", "已经登录"), "订票"))
+        val rows = store.turns("p").map { it.outcome }
+        assertEquals("搜到了 3 家,还没比价", rows[0])
+        assertTrue(rows[1], rows[1].contains("没网") && rows[1].endsWith("\n已经登录"))
+        assertEquals(listOf("订票"), notices.map { it.title })
+    }
+
     // 通知正文是纯文字:任务回答里的 Markdown 记号不原样出现在通知里;写回会话的那行照旧保留(聊天页会渲染)。
     @Test fun notificationTextHasNoMarkdown() = runBlocking {
         val store = ConversationStore(tmp.newFolder())

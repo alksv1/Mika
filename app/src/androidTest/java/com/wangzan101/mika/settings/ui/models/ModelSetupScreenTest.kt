@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings.ui.models
 
+import com.wangzan101.mika.core.agent.ContextLimits
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -165,8 +166,9 @@ class ModelSetupScreenTest {
                 )
             }
         }
+        // 模型名和服务商在同一行副标题里(「tts-a · DeepSeek」)
         compose.onNodeWithTag("role-voice").performScrollTo()
-            .assertTextContains("tts-a").assertTextContains("DeepSeek").performClick()
+            .assertTextContains("tts-a", substring = true).assertTextContains("DeepSeek", substring = true).performClick()
         assertEquals(listOf("voice"), calls)
     }
 
@@ -255,13 +257,13 @@ class ModelSetupScreenTest {
 
     @Test fun decisionModelHasAnIndependentSettingsEntry() {
         show(connected(), onboarding = false)
-        compose.onNodeWithText("决策模型 · Jev").performScrollTo().performClick()
+        compose.onNodeWithTag("models-decision").performScrollTo().performClick()
         assertEquals(listOf("decision"), calls)
     }
 
     @Test fun decisionModelIsNotAnOnboardingRequirement() {
         show(connected(), onboarding = true)
-        compose.onNodeWithText("决策模型 · Jev").assertDoesNotExist()
+        compose.onNodeWithTag("models-decision").assertDoesNotExist()
         compose.onNodeWithTag("setup-next").assertIsEnabled()
     }
 
@@ -298,9 +300,13 @@ class ModelSetupScreenTest {
         for (role in ModelRole.entries) assertTrue(store.use(role, p.id, id, caps))
         compose.setContent { MikaTheme { ModelSetupScreen(store, onboarding = false, onBack = {}, onDone = {}) } }
         for (role in ModelRole.entries) {
+            // 故障转移链在「更多」里的「备用模型」子页
+            compose.onNodeWithTag("models-fallbacks").performScrollTo().performClick()
             compose.onNodeWithText("${ModelsCopy.roleName(role)} 故障转移链").performScrollTo().performClick()
             compose.onNodeWithTag("role-fallback-${role.name.lowercase()}-0").performScrollTo().performClick()
             openFormAndGoBack(ModelsCopy.fallbackLabel(role, 0))
+            compose.onNodeWithContentDescription("返回").performClick()
+            compose.awaitOne("备用模型").assertIsDisplayed()
             compose.onNodeWithContentDescription("返回").performClick()
         }
     }
@@ -324,8 +330,10 @@ class ModelSetupScreenTest {
             save.assertIsNotEnabled()
         }
         window.performTextReplacement("1000000")
-        preview.assertTextContains("967000", substring = true)
-        for (invalid in listOf("499999", "980001", "+600000")) {
+        // 触发点、可填范围按和页面同一条规则算(窗口扣掉回复上限的预留,见 ContextLimits),预留改了测试不用跟着改数
+        val limits = ContextLimits.of(1_000_000)
+        preview.assertTextContains(limits.trigger.toString(), substring = true)
+        for (invalid in listOf((limits.minTrigger - 1).toString(), (limits.usable + 1).toString(), "+600000")) {
             trigger.performTextReplacement(invalid)
             save.assertIsNotEnabled()
         }

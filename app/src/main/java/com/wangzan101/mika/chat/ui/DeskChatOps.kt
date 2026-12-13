@@ -327,7 +327,7 @@ internal class DeskChatOps(
 
     /**
      * 页面开着这条会话时说一句汇报。开始、排队、进度在进度条里实时看得到,要你处理在对话里有问题卡,都不另说一句;
-     * 办好了把后台的完整结果原文写成一行汇报,不经前台模型转述;没办成由前台说(原因和下一步),写成一行汇报。
+     * 办好了把后台的完整结果原文写成一行汇报,停下的把任务补写的交代原文写成一行,都不经前台模型转述;没办成由前台说(原因、已做到哪、下一步),写成一行汇报。
      * 页面不在、没配模型、前台什么也没说时返回 false(交给兜底);前台说失败时去掉这一行、抛出,也交给兜底。
      * 停止键只停前台说的那一句:说出一部分的写下,一个字没说的交给兜底;办好了的结果原文不经模型,不随停止取消。
      */
@@ -338,6 +338,8 @@ internal class DeskChatOps(
             is DeskEvent.NeedsAnswer, is DeskEvent.NeedsAction -> return true
             // 等回话锁时被停掉会让结果既不进对话也不交兜底,所以不进 [replies]
             is DeskEvent.Succeeded -> return turns.withLock { result(event.taskId, DeskNotifier.rowText(report).orEmpty()) }
+            // 停下的:任务补写的交代原文写成一行,和办好了一样不经前台模型转述
+            is DeskEvent.Cancelled -> return event.note?.let { note -> turns.withLock { result(event.taskId, note) } } ?: true
             else -> Unit
         }
         return supervisorScope {
@@ -353,7 +355,7 @@ internal class DeskChatOps(
         }
     }
 
-    /** 没办成、取消了由前台说一句;停止时说出一部分就写下并调 [kept]。 */
+    /** 没办成由前台说一句;停止时说出一部分就写下并调 [kept]。 */
     private suspend fun notice(report: DeskReport, kept: () -> Unit): Boolean {
         val brain = deps.brain(conversationId, vm.effectiveMainModelChoice(conversationId)) ?: return false
         return turns.withLock {
@@ -507,8 +509,12 @@ internal class DeskChatOps(
         UserWords.saidToDesk(text).also { if (it.isNotBlank()) said += it }
 
     /** 给前台的一条汇报:带上任务编号(它要接着回话、补话时用),后面是这件任务这次的变化。 */
-    private fun noticeText(report: DeskReport) =
-        "task_id ${report.event.taskId} · " + tr(R.string.desk_report_line, report.title, DeskNotifier.line(report.event).take(DESK_RESULT_MAX_CHARS))
+    private fun noticeText(report: DeskReport): String {
+        val head = "task_id ${report.event.taskId} · " + tr(R.string.desk_report_line, report.title, DeskNotifier.line(report.event).take(DESK_RESULT_MAX_CHARS))
+        // 没办成:失败前已确认做完的进度一起交给前台,它才说得出做到了哪一步
+        val progress = (report.event as? DeskEvent.Failed)?.progress ?: return head
+        return head + "\n" + progress.take(DESK_RESULT_MAX_CHARS)
+    }
 
     /** 前台给已有任务补话、回话、取消后,那一行上的小标签。 */
     private fun toolLabel(name: String, taskId: String?): String? {

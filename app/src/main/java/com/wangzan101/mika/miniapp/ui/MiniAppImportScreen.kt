@@ -1,6 +1,8 @@
 package com.wangzan101.mika.miniapp.ui
 
 import android.text.format.Formatter
+import com.wangzan101.mika.ui.components.ErrorNote
+import com.wangzan101.mika.ui.components.LoadingNote
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.runtime.Composable
@@ -68,8 +70,8 @@ internal fun MiniAppImportScreen(
     SubPage(stringResource(R.string.miniapp_import_title), onBack) {
         val result = state
         when {
-            result == null -> EmptyNote(stringResource(R.string.loading))
-            result.isFailure -> EmptyNote(unreadable(result.exceptionOrNull()), Modifier.testTag("miniapp-import-unreadable"))
+            result == null -> LoadingNote()
+            result.isFailure -> ErrorNote(unreadable(result.exceptionOrNull()), Modifier.testTag("miniapp-import-unreadable"))
             else -> {
                 val p = result.getOrThrow()
                 Details(p, origin)

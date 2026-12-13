@@ -73,6 +73,7 @@ class DeskRegistry(
             { tr(R.string.task_interrupted) },
             carryFiles = { parent, child -> runBlocking { carryInboxFiles(AndroidBranchWorkspace(app), parent, child) } },
             projectOf = app.workspaceResolver::projectIdOf,
+            closing = app.taskState.closing,
         ),
         DeskNotifier(app.conversations) { DeskNotifier.post(app, it) },
         AppDeskMemory(
@@ -178,6 +179,7 @@ private class TaskRunDesk(private val app: MikaApp, private val run: TaskRun) : 
     override val conversationId: String get() = run.conversationId
     override val key: String get() = run.key
     override val state: StateFlow<TaskState> get() = run.state
+    override val runId: String? get() = run.runId.value
     override fun steer(words: String): Boolean = steerLocally(words, run::steer) { run.steers.value }
     override fun answer(words: String) = TaskService.answer(app, words, run.key)
     override fun cancel() = TaskService.cancel(app, run.key)

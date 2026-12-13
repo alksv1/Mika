@@ -68,6 +68,24 @@ class ScheduleTaskTest {
         assertTrue(admin.plan.idleOnly)
     }
 
+    @Test fun modelEditCanMoveADelayedCalendarStartEarlier() = runBlocking {
+        var saved: TriggerDefinition? = null
+        val create = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { saved = it; Scheduled(true) })
+        val created = create.execute(Part.ToolCall("c", "schedule_task",
+            """{"goal":"drink water","reminder":"drink water","repeatAt":"08:00","repeatZone":"UTC","at":"2099-01-08T08:00:00Z"}"""), ActionPass())
+        assertEquals("true", created.content["scheduled"].toString())
+        val plan = checkNotNull(saved)
+        assertEquals(java.time.Instant.parse("2099-01-08T08:00:00Z").toEpochMilli(), plan.nextAtMs)
+
+        val admin = EditingAdmin(plan)
+        val result = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleAdmin = admin)
+            .execute(Part.ToolCall("e", "schedule_task",
+                """{"op":"edit","triggerId":"${plan.id}","at":"2099-01-01T08:00:00Z"}"""), ActionPass())
+
+        assertEquals("true", result.content["changed"].toString())
+        assertEquals(java.time.Instant.parse("2099-01-01T08:00:00Z").toEpochMilli(), admin.plan.nextAtMs)
+    }
+
     @Test fun editingAnExpiredDisabledOneShotDoesNotResumeOrRescheduleIt() = runBlocking {
         val admin = EditingAdmin(TriggerDefinition("plan", "conversation", "old", 1000, enabled = false))
         val result = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleAdmin = admin)

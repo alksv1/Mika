@@ -91,19 +91,17 @@
     <string name="models_used_by">dipakai sebagai %1$s</string>
 
     <string name="chatgpt_use_plan_title">Pakai paket ChatGPT Anda</string>
-    <string name="chatgpt_use_plan_body">Selesaikan permintaan AI yang memenuhi syarat di aplikasi ini dengan penggunaan yang sudah termasuk dalam paket ChatGPT atau saldo kredit Anda. Berfungsi dengan ChatGPT Plus dan Pro. Mika sendiri gratis; Mika tidak memungut biaya apa pun.</string>
+    <string name="chatgpt_use_plan_body">Memakai kuota di paket ChatGPT Plus / Pro Anda. Mika tidak memungut biaya tambahan.</string>
     <string name="chatgpt_continue">Lanjutkan dengan ChatGPT</string>
     <string name="chatgpt_waiting">Selesaikan proses masuk di browser Anda, lalu kembali ke Mika.</string>
     <string name="chatgpt_welcome_title">Anda memakai paket ChatGPT</string>
-    <string name="chatgpt_welcome_body">Penggunaan yang memenuhi syarat di aplikasi ini memakai paket ChatGPT Anda. Kelola penggunaan di pengaturan ChatGPT Anda.</string>
     <string name="chatgpt_got_it">Mengerti</string>
     <string name="chatgpt_account">Akun</string>
     <string name="chatgpt_signed_in">Sudah masuk</string>
     <string name="chatgpt_signed_out">Sudah keluar</string>
     <string name="chatgpt_sign_out">Keluar</string>
     <string name="chatgpt_manage_usage">Kelola penggunaan</string>
-    <string name="chatgpt_plan_note">Memakai paket ChatGPT. Pada Plus, batas 5 jam dibagi dengan aplikasi lain yang memakai paket Anda; Pro tidak punya batas 5 jam.</string>
-    <string name="chatgpt_signed_out_note">Sudah keluar di ponsel ini. Lanjutkan dengan ChatGPT untuk memakai paket Anda lagi; pilihan model Anda tetap tersimpan.</string>
+    <string name="chatgpt_plan_note">Di Plus, batas 5 jam dibagi dengan aplikasi lain Anda yang memakai paket ini.</string>
     <string name="chatgpt_revoke_unconfirmed">Sudah keluar di ponsel ini, tetapi ChatGPT tidak mengonfirmasinya. Anda juga bisa memutuskan Mika di pengaturan ChatGPT Anda.</string>
     <string name="chatgpt_fail_denied">Proses masuk dibatalkan. Jika halaman menyebut izin yang diperlukan tidak tersedia: memakai paket Anda memerlukan ChatGPT Plus atau Pro. Dengan akun gratis, tambahkan kunci API penyedia lain.</string>
     <string name="chatgpt_fail_mismatch">Balasan proses masuk tidak cocok dengan percobaan ini. Silakan coba lagi.</string>
@@ -139,8 +137,8 @@
     <string name="account_fail_no_sub">Akun ini tidak punya langganan xAI yang bisa dipakai.</string>
     <string name="account_fail_network">Tidak bisa terhubung ke layanan masuk. Periksa jaringan dan coba lagi.</string>
     <string name="account_fail_issuer">Alamat masuk tidak diizinkan, jadi tidak ada yang dikirim.</string>
-    <string name="account_signed_in_note_xai">Memakai langganan xAI / Grok Anda. Penggunaan dibagi dengan klien lain di akun ini. Proses masuk ini memakai ulang klien masuk publik dari alat baris perintah resmi xAI; lihat pemberitahuan yang ditampilkan sebelum Anda melanjutkan.</string>
-    <string name="account_signed_out_note">Sudah keluar di ponsel ini. Untuk mencabut izin di xAI juga, putuskan di pengaturan akun xAI Anda. Pilihan model tetap tersimpan.</string>
+    <string name="account_signed_in_note_xai">Kuota dibagi dengan klien lain di akun ini.</string>
+    <string name="account_signed_out_note">Untuk mencabut izin di xAI juga, putuskan di pengaturan akun xAI Anda.</string>
     <string name="account_manage_xai">Buka akun xAI</string>
     <string name="signin_group">Masuk dengan akun · tanpa kunci</string>
     <string name="signin_key_group">Masukkan kunci API</string>
@@ -152,8 +150,8 @@
     <string name="signin_use_key">Pakai kunci API saja</string>
     <string name="signin_stored_note">Data masuk disimpan terenkripsi hanya di ponsel ini dan tidak pernah ditulis ke log.</string>
     <string name="signin_xai_title">Masuk dengan xAI</string>
-    <string name="signin_xai_body">Pakai Grok di Mika dengan langganan SuperGrok atau X Premium+ Anda, tanpa perlu membeli kredit API terpisah. Permintaan langsung ke xAI.</string>
-    <string name="signin_xai_risk">Proses masuk ini meminjam pintu masuk publik dari alat baris perintah resmi xAI; xAI tidak menyiapkannya untuk Mika. xAI mungkin membatasi penggunaan ini, dan beberapa tingkat langganan tetap tidak bisa melakukan panggilan setelah masuk (Anda akan melihat 403). Jika itu terjadi, pakai kunci API xAI.</string>
+    <string name="signin_xai_body">Tidak perlu membeli kredit API terpisah. Permintaan langsung ke xAI.</string>
+    <string name="signin_xai_risk">Ini meminjam pintu masuk login alat baris perintah xAI, dan xAI bisa membatasinya. Jika muncul 403, pakai API key.</string>
     <string name="signin_xai_starting">Membuka halaman konfirmasi xAI…</string>
     <string name="signin_xai_code_title">Konfirmasi di browser Anda</string>
     <string name="signin_xai_code_body">Halaman konfirmasi xAI sudah terbuka. Pastikan kode di sana sama dengan yang di bawah, lalu setujui.</string>
@@ -161,14 +159,15 @@
     <string name="signin_xai_code_copy_reopen">Salin kode dan buka lagi halamannya</string>
     <string name="signin_xai_code_waiting">Menunggu Anda mengonfirmasi di browser…</string>
     <string name="signin_xai_403_note">Jika panggilan gagal dengan 403, tingkat langganan Anda tidak bisa memakai API ini. Pakai kunci API xAI.</string>
+    <string name="signin_xai_403_link">Muncul 403?</string>
     <string name="signin_openrouter_title">Masuk dengan OpenRouter</string>
-    <string name="signin_openrouter_body">Membuka halaman otorisasi OpenRouter. Setelah Anda menyetujui, OpenRouter memberi Mika kunci milik Anda sendiri; penggunaan diambil dari saldo OpenRouter Anda, dan ratusan model siap dipakai sekaligus.</string>
-    <string name="signin_openrouter_note">Ini adalah proses masuk resmi OpenRouter untuk aplikasi pihak ketiga. Kunci disimpan terenkripsi di ponsel ini; jika tidak ingin memakainya lagi, hapus di halaman Keys OpenRouter.</string>
+    <string name="signin_openrouter_body">Setujui di OpenRouter; pemakaian dipotong dari saldo OpenRouter Anda.</string>
+    <string name="signin_openrouter_note">Key hanya disimpan terenkripsi di ponsel ini.</string>
     <string name="signin_openrouter_authorize">Otorisasi di OpenRouter</string>
     <string name="signin_openrouter_waiting">Setujui di browser, lalu kembali ke Mika.</string>
     <string name="signin_openrouter_manage">Buka halaman Keys OpenRouter</string>
-    <string name="signin_openrouter_signed_in_note">Penggunaan diambil dari saldo OpenRouter Anda. Kunci disimpan terenkripsi di ponsel ini; untuk berhenti memakainya, hapus kunci bernama \"Mika\" di halaman Keys OpenRouter.</string>
-    <string name="signin_openrouter_signed_out_note">Kunci sudah dihapus dari ponsel ini. Kunci masih ada di OpenRouter; hapus di halaman Keys. Pilihan model tetap tersimpan.</string>
+    <string name="signin_openrouter_signed_in_note">Pemakaian dipotong dari saldo OpenRouter Anda.</string>
+    <string name="signin_openrouter_signed_out_note">Key ini masih ada di OpenRouter; Anda bisa menghapusnya di halaman Keys.</string>
     <string name="signin_set_main">Jadikan model utama</string>
     <string name="signin_set_main_note">Mika memakainya untuk menyelesaikan tugas</string>
     <string name="signin_sign_out_note">Hanya menghapus data masuk di ponsel ini</string>
@@ -308,7 +307,6 @@
     <string name="tool_video_save">Simpan video</string>
     <string name="tool_share_video">Bagikan video ke aplikasi</string>
     <string name="role_video">Model video</string>
-    <string name="role_video_what">Mengizinkan Mika membuat video pendek</string>
     <string name="video_hint">Mika dapat membuat video pendek dari prompt dengan model video Anda sendiri. Prompt dikirim ke layanan yang Anda pilih, dan setiap video ditagih oleh layanan tersebut.</string>
     <string name="video_enable">Izinkan Mika membuat video</string>
     <string name="video_enable_note">Nonaktif secara default. Setiap pembuatan ditagih oleh layanan</string>
@@ -336,4 +334,8 @@
     <string name="provider_url_invalid">Masukkan URL http:// atau https:// yang valid</string>
     <string name="provider_url_duplicate">Penyedia dengan alamat ini sudah ada</string>
     <string name="provider_url_save_failed">Tidak dapat menyimpan URL; coba lagi</string>
+    <string name="models_group_generate">Pembuatan</string>
+    <string name="models_group_more">Lainnya</string>
+    <string name="models_decision">Model keputusan</string>
+    <string name="models_fallbacks">Model cadangan</string>
 </resources>

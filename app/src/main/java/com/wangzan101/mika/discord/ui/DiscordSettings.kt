@@ -1,6 +1,7 @@
 package com.wangzan101.mika.discord.ui
 
 import android.content.Intent
+import com.wangzan101.mika.ui.components.MikaTextField
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -11,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,6 +35,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
+import com.wangzan101.mika.channel.ui.ChannelDetails
 import com.wangzan101.mika.channel.ui.ChannelGroupMentionSection
 import com.wangzan101.mika.core.cap.discord.DiscordApi
 import com.wangzan101.mika.core.cap.discord.DiscordAuthException
@@ -46,7 +46,6 @@ import com.wangzan101.mika.discord.DiscordRuntime
 import com.wangzan101.mika.ui.QrCodeImage
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.ButtonSize
-import com.wangzan101.mika.ui.components.CapabilityTag
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.Hairline
@@ -54,7 +53,6 @@ import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.MikaButton
 import com.wangzan101.mika.ui.components.MikaDialog
 import com.wangzan101.mika.ui.components.MikaSwitch
-import com.wangzan101.mika.ui.components.PageIntro
 import com.wangzan101.mika.ui.components.PageScaffold
 import com.wangzan101.mika.ui.components.StateCard
 import com.wangzan101.mika.ui.components.TileTone
@@ -150,7 +148,6 @@ fun DiscordSettingsScreen(
             onBack()
         },
     ) {
-        PageIntro(stringResource(R.string.discord_intro))
 
         val bound = account
         if (bound == null) {
@@ -184,7 +181,7 @@ fun DiscordSettingsScreen(
                         Modifier.fillMaxWidth().padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        OutlinedTextField(
+                        MikaTextField(
                             value = rawToken,
                             onValueChange = {
                                 rawToken = it
@@ -269,7 +266,7 @@ fun DiscordSettingsScreen(
                         Text(
                             "!pair ${session.code}",
                             style = MikaType.Title.copy(fontFamily = FontFamily.Monospace),
-                            color = c.accent,
+                            color = c.ink,
                         )
                     }
                     Hairline(start = 16.dp)
@@ -389,12 +386,7 @@ fun DiscordSettingsScreen(
             )
 
             if (state is ChannelConnectionState.NeedsBinding) {
-                OutlinedButton(
-                    onClick = { openUrl(DiscordApi.DEVELOPER_PORTAL_URL) },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                ) {
-                    Text(stringResource(R.string.discord_open_portal))
-                }
+                MikaButton(stringResource(R.string.discord_open_portal), { openUrl(DiscordApi.DEVELOPER_PORTAL_URL) }, Modifier.fillMaxWidth().padding(bottom = 12.dp), kind = ButtonKind.Secondary)
             }
 
             GroupLabel(stringResource(R.string.discord_account_section))
@@ -414,7 +406,6 @@ fun DiscordSettingsScreen(
                 ListRow(
                     icon = MikaIcons.Message,
                     title = stringResource(R.string.discord_receive_title),
-                    subtitle = stringResource(R.string.discord_receive_subtitle),
                     onClick = {
                         val target = !bound.enabled
                         scope.launch {
@@ -505,21 +496,12 @@ fun DiscordSettingsScreen(
             )
         }
 
-        GroupLabel(stringResource(R.string.discord_capabilities_title))
-        GroupCard(note = stringResource(R.string.discord_footer)) {
-            ListRow(null, stringResource(R.string.discord_cap_text), first = true) {
-                CapabilityTag(stringResource(R.string.discord_supported))
-            }
-            ListRow(null, stringResource(R.string.discord_cap_images)) {
-                CapabilityTag(stringResource(R.string.discord_supported))
-            }
-            ListRow(null, stringResource(R.string.discord_cap_long_replies)) {
-                CapabilityTag(stringResource(R.string.discord_supported))
-            }
-            ListRow(null, stringResource(R.string.discord_cap_phone)) {
-                CapabilityTag(stringResource(R.string.discord_supported))
-            }
-        }
+        val supported = stringResource(R.string.discord_supported)
+        ChannelDetails(
+            listOf(stringResource(R.string.discord_footer), stringResource(R.string.discord_pair_why)),
+            stringResource(R.string.discord_capabilities_title),
+            listOf(R.string.discord_cap_text, R.string.discord_cap_images, R.string.discord_cap_long_replies, R.string.discord_cap_phone).map { stringResource(it) to supported },
+        )
     }
 
     if (confirmUnbind) {

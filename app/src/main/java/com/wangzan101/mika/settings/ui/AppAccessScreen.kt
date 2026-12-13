@@ -1,5 +1,13 @@
 package com.wangzan101.mika.settings.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import com.wangzan101.mika.ui.components.AppIcon
+import com.wangzan101.mika.ui.theme.MikaSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +46,7 @@ import com.wangzan101.mika.cap.phone.a11y.launchableApps
 import com.wangzan101.mika.core.device.access.*
 import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.settings.AppAccessStore
+import com.wangzan101.mika.settings.appsNeedingClassification
 import com.wangzan101.mika.settings.modelFor
 import com.wangzan101.mika.ui.components.*
 import com.wangzan101.mika.ui.theme.MikaIcons
@@ -107,6 +116,10 @@ internal fun resolveAppAccessListMode(
 internal fun currentCategoryFor(state: AppAccessState, pkg: String): AppCategory =
     state.classifications[pkg]?.category ?: AppCategory.Unknown
 
+// 推荐只含还在允许范围内的金融应用:已经禁用的不再重复出现。
+internal fun recommendedApps(apps: List<Pair<String, String>>, state: AppAccessState): List<Pair<String, String>> =
+    apps.filter { (pkg, _) -> state.classifications[pkg]?.category == AppCategory.Finance && pkg !in state.blocked }
+
 internal fun shouldSaveCategoryChange(current: AppClassification?, selected: AppCategory): Boolean =
     current == null || current.category != selected || !current.manual
 
@@ -148,11 +161,8 @@ fun AppAccessScreen(
     var editing by remember { mutableStateOf<String?>(null) }
     DisposableEffect(accessStore) { val protection = accessStore.protectUi(); onDispose { protection.close() } }
 
-    // 推荐只含还在允许范围内的金融应用:已经禁用的不再重复出现。
     val recommended = remember(apps, state.classifications, state.blocked) {
-        apps.filter { (pkg, _) ->
-            state.classifications[pkg]?.category == AppCategory.Finance && pkg !in state.blocked
-        }
+        recommendedApps(apps, state)
     }
 
     fun save(action: () -> Unit) {
@@ -171,7 +181,7 @@ fun AppAccessScreen(
             if (!classifyNow || !classifyApps) return
             val latest = accessStore.current()
             if (!latest.available) return
-            val pending = apps.filter { latest.classifications[it.first] == null }
+            val pending = latest.appsNeedingClassification(apps)
             if (pending.isEmpty()) return
             val model = app.providers.modelFor(ModelRole.Light) ?: app.providers.modelFor(ModelRole.Main)
             if (model == null) {
@@ -181,9 +191,7 @@ fun AppAccessScreen(
             val classifier = AppClassifier(model, app.providers.modelFor(ModelRole.Main), language)
             for (batch in pending.chunked(30)) {
                 val classified = withContext(Dispatchers.IO) { classifier.classify(batch) }
-                save {
-                    accessStore.classify(batch.associate { it.first to (classified[it.first] ?: AppClassification(AppCategory.Unknown)) })
-                }
+                if (classified.isNotEmpty()) save { accessStore.classifyAutomatically(classified) }
             }
         } catch (e: CancellationException) {
             throw e
@@ -236,14 +244,14 @@ fun AppAccessScreen(
         } else {
             val refreshEnabled = loaded && !busy
             val canAllowAll = state.blocked.isNotEmpty() || state.shareAllowed.isNotEmpty()
-            GroupCard(note = stringResource(R.string.appaccess_privacy)) {
+            GroupCard {
                 ListRow(
                     icon = MikaIcons.Refresh,
                     title = stringResource(if (busy) R.string.appaccess_refreshing else R.string.appaccess_refresh),
                     first = true,
                     titleColor = if (refreshEnabled) c.ink else c.ink3,
                     onClick = if (!refreshEnabled) null else ({
-                        val pending = apps.filter { state.classifications[it.first] == null }
+                        val pending = state.appsNeedingClassification(apps)
                         if (classifyApps && pending.isNotEmpty()) confirmingClassify = true
                         else scope.launch { refresh(false) }
                     }),
@@ -253,7 +261,7 @@ fun AppAccessScreen(
                         CircularProgressIndicator(
                             Modifier.size(16.dp),
                             strokeWidth = 2.dp,
-                            color = c.accent,
+                            color = c.ink,
                             trackColor = c.hair,
                         )
                     }
@@ -304,10 +312,9 @@ fun AppAccessScreen(
                 )
             ) {
                 AppAccessListMode.Loading -> {
-                    EmptyNote(
+                    LoadingNote(
                         stringResource(R.string.appaccess_loading),
                         Modifier.testTag("appaccess-loading"),
-                        loading = true,
                     )
                 }
                 AppAccessListMode.EmptySearch -> {
@@ -341,8 +348,11 @@ fun AppAccessScreen(
                     )
                 }
                 AppAccessListMode.Content -> {
+                    // 还没分过类时只有一组,叫「全部 App」
+                    val onlyUnknown = visibleGroups.all { it.category == AppCategory.Unknown }
                     visibleGroups.forEach { group ->
-                        GroupLabel("${group.category.title()} · ${group.apps.size}")
+                        val groupTitle = if (onlyUnknown) stringResource(R.string.appaccess_all_apps) else group.category.title()
+                        GroupLabel("$groupTitle · ${group.apps.size}")
                         if (group.category == AppCategory.Game || group.category == AppCategory.Social) {
                             Text(
                                 stringResource(R.string.appaccess_risk_note),
@@ -360,19 +370,8 @@ fun AppAccessScreen(
                                     classification.manual -> stringResource(R.string.appaccess_category_manual)
                                     else -> classification.reason.ifBlank { null }
                                 }
-                                ListRow(
-                                    icon = null,
-                                    title = label,
-                                    subtitle = pkg,
-                                    first = index == 0,
-                                    detail = detail,
-                                    onClick = { editing = pkg },
-                                    modifier = Modifier.testTag("appaccess-row-$pkg"),
-                                ) {
-                                    RowValue(
-                                        stringResource(if (blocked) R.string.appaccess_blocked else R.string.appaccess_allowed),
-                                        tone = if (blocked) ValueTone.Warn else ValueTone.Plain,
-                                    )
+                                // 像系统设置一样认 App:图标、名字,开关自己说明允不允许;包名不显示(搜索仍按包名找)
+                                AppAccessRow(pkg, label, detail, first = index == 0, onClick = { editing = pkg }) {
                                     MikaSwitch(
                                         checked = !blocked,
                                         onCheckedChange = { allowed -> save { accessStore.setBlocked(pkg, !allowed) } },
@@ -501,5 +500,30 @@ fun AppAccessScreen(
             },
             confirmButton = { TextButton({ editing = null }) { Text(stringResource(R.string.appaccess_cancel)) } },
         )
+    }
+}
+
+/** 应用访问里的一个 App:左边是 App 自己的图标,名字下面写分类依据(有的话),右边是开关。 */
+@Composable
+private fun AppAccessRow(pkg: String, label: String, detail: String?, first: Boolean, onClick: () -> Unit, trailing: @Composable () -> Unit) {
+    val c = MikaTheme.colors
+    val hairStart = with(LocalDensity.current) { 60.dp.toPx() }
+    Row(
+        Modifier.fillMaxWidth()
+            .drawBehind { if (!first) drawLine(c.hair, Offset(hairStart, 0f), Offset(size.width, 0f), strokeWidth = 1f) }
+            .clickable(onClick = onClick)
+            .heightIn(min = MikaSize.RowMin)
+            .padding(horizontal = 16.dp)
+            .testTag("appaccess-row-$pkg"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppIcon(pkg)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+            Text(label, style = MikaType.Body, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (detail != null) Text(detail, style = MikaType.Caption, color = c.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(12.dp))
+        trailing()
     }
 }

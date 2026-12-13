@@ -43,11 +43,11 @@ class AnswerCarryTest {
     @Test fun loopCarriesTheBodyWrittenWithTheLastCall() = runTest {
         fun withText(id: String, text: String) = ModelReply(listOf(Part.Text(text), Part.ToolCall(id, "phone_list_apps", "{}")), StopReason.ToolUse, null)
         val bare = ModelReply(listOf(Part.ToolCall("c2", "phone_list_apps", "{}")), StopReason.ToolUse, null)
-        val carried = AgentLoop(FakeModel(withText("c1", table), answerReply("已按要求列出,见上面表格。"), repeatLast = true), toolDispatcher(FakeScreen()), "BASE", intentJudge = FakeModel(answerReply("ACT"), repeatLast = true))
+        val carried = AgentLoop(FakeModel(withText("c1", table), answerReply("已按要求列出,见上面表格。"), repeatLast = true), toolDispatcher(FakeScreen()), "BASE")
             .run("列出 Python 版本的支持状态").let { it as? TaskState.Succeeded ?: error("ended as $it") }
         assertEquals("$table\n\n已按要求列出,见上面表格。", carried.answer)
 
-        val stale = AgentLoop(FakeModel(withText("c1", table), bare, answerReply("好了"), repeatLast = true), toolDispatcher(FakeScreen()), "BASE", intentJudge = FakeModel(answerReply("ACT"), repeatLast = true))
+        val stale = AgentLoop(FakeModel(withText("c1", table), bare, answerReply("好了"), repeatLast = true), toolDispatcher(FakeScreen()), "BASE")
             .run("列出 Python 版本的支持状态").let { it as? TaskState.Succeeded ?: error("stale ended as $it") }
         assertEquals("好了", stale.answer)
     }

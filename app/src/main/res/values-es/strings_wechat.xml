@@ -20,8 +20,6 @@
     <string name="wechat_state_rebind_detail">Esta sesión ya no es válida. Escanea un código QR nuevo para reconectar</string>
     <string name="wechat_state_waiting_detail">Confirma la autorización en WeChat</string>
     <string name="wechat_state_preparing_detail">Solicitando un código QR…</string>
-    <string name="wechat_how">Cómo funciona</string>
-    <string name="wechat_how_body">Envía texto o imágenes por WeChat y Mika trabajará en este teléfono y devolverá los resultados como texto e imágenes. No necesitas una computadora ni otro servidor.</string>
     <string name="wechat_bind">Escanear código QR para vincular</string>
     <string name="wechat_bind_retry">Obtener un código QR nuevo</string>
     <string name="wechat_login_failed">No se pudo iniciar la vinculación con WeChat. Comprueba la red e inténtalo de nuevo.</string>

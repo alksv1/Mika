@@ -1,7 +1,7 @@
 package com.wangzan101.mika.calls.persona
 
 import android.content.Context
-import com.wangzan101.mika.settings.KeystoreKeyCipher
+import com.wangzan101.mika.backup.PlainData
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.encodeToString
@@ -14,7 +14,7 @@ internal interface CallPersonaBackend {
     fun write(value: String): Boolean
 }
 
-/** 通话人设与机主资料。资料里有手机号、地址这类个人信息,和通话交代一样加密存在本机。 */
+/** 通话人设与机主资料。和通话交代一样存在本机(明文,随系统备份换机带走,见 PlainData)。 */
 class CallPersonaStore internal constructor(
     private val backend: CallPersonaBackend,
     private val newId: () -> String = { UUID.randomUUID().toString() },
@@ -116,7 +116,7 @@ class CallPersonaStore internal constructor(
 
         fun create(context: Context): CallPersonaStore {
             val prefs = context.applicationContext.getSharedPreferences("mika_call_persona", Context.MODE_PRIVATE)
-            val cipher = KeystoreKeyCipher("mika-call-persona")
+            val cipher = PlainData.codec("mika-call-persona")
             return CallPersonaStore(object : CallPersonaBackend {
                 override fun read(): String? {
                     val encoded = prefs.getString("encrypted_persona_v1", null) ?: return null

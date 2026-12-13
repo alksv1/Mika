@@ -251,9 +251,8 @@ private fun CallSettingsWorkspace(
     if (audioOpen) {
         BackHandler { audioOpen = false }
         CallAudioScreen(
-            config, state.audioDetail?.display(), canConfigure, canVerify = canConfigure && (ready || config.audioVerified),
+            config, state.audioDetail?.display(), canConfigure,
             onMode = { mode -> scope.launch { save { it.copy(audioMode = mode) } } },
-            onVerify = { verified -> perform { runtime.setAudioVerified(verified) } },
             onBack = { audioOpen = false },
         )
         return
@@ -263,7 +262,7 @@ private fun CallSettingsWorkspace(
         CallChecklistPage(
             missing, config, state, device, voiceSummary, canConfigure, canStartStandby,
             onBack = { checklistOpen = false }, onVoice = onVoiceProfiles, onPrepare = prepare,
-            onHelper = onHelperSetup, onAudio = { audioOpen = true }, onStartStandby = startStandby,
+            onHelper = onHelperSetup, onStartStandby = startStandby,
         )
         return
     }
@@ -425,7 +424,7 @@ private fun CallSettingsWorkspace(
     }
 
     pendingReuse?.let { (number, brief) ->
-        AlertDialog(
+        MikaDialog(
             onDismissRequest = { pendingReuse = null },
             title = { Text(stringResource(R.string.calls_task_replace_title)) },
             text = { Text(stringResource(R.string.calls_task_replace_note)) },
@@ -504,7 +503,7 @@ internal fun CurrentCallCard(
     var showActiveTask by rememberSaveable(state.callId) { mutableStateOf(false) }
     if (showActiveTask && state.activeTask != null) {
         val task = state.activeTask
-        AlertDialog(
+        MikaDialog(
             onDismissRequest = { showActiveTask = false },
             title = { Text(stringResource(R.string.calls_record_brief)) },
             text = {
@@ -590,16 +589,13 @@ internal fun CurrentCallCard(
                             showTakeover -> Triple(R.string.calls_takeover, onTakeover, "call-takeover")
                             else -> Triple(R.string.calls_answer, onAnswer, "call-answer")
                         }
-                        Button(onClick = action.second, enabled = if (cancelManual || showTakeover) canControl else canAnswer,
-                            modifier = Modifier.weight(1.25f).heightIn(min = 48.dp).testTag(action.third),
-                            shape = MikaShapes.Button, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 6.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = MikaTheme.colors.accent, contentColor = MikaTheme.colors.onAccent),
-                        ) { Text(stringResource(action.first), textAlign = TextAlign.Center) }
+                        MikaButton(stringResource(action.first), action.second,
+                            Modifier.weight(1.25f).testTag(action.third),
+                            enabled = if (cancelManual || showTakeover) canControl else canAnswer, maxLines = 2)
                     }
-                    if (cancelAuto) OutlinedButton(onClick = onCancelAuto, enabled = canControl,
-                        modifier = Modifier.weight(1.25f).heightIn(min = 48.dp).testTag("call-cancel-auto"),
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                    ) { Text(stringResource(R.string.calls_auto_cancel), textAlign = TextAlign.Center) }
+                    if (cancelAuto) MikaButton(stringResource(R.string.calls_auto_cancel), onCancelAuto,
+                        Modifier.weight(1.25f).testTag("call-cancel-auto"),
+                        kind = ButtonKind.Secondary, enabled = canControl, maxLines = 2)
                     if (state.canHangUp) TextButton(onClick = onHangup, enabled = canControl,
                         modifier = Modifier.weight(.85f).heightIn(min = 48.dp).testTag("call-hangup"),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
@@ -663,10 +659,11 @@ internal fun CallReceivePage(
         }
     }
     val autoLabel = stringResource(R.string.calls_auto_answer)
-    val canTurnOn = ready && config.audioVerified && state.phase == CallPhase.IDLE &&
-        config.hasIncomingSelection
+    val canTurnOn = ready && state.phase == CallPhase.IDLE && config.hasIncomingSelection
     val paused = state.autoAnswerStage == CallAutoAnswerStage.PAUSED
-    GroupCard {
+    // 默认接陌生号码要读通讯录:打开开关时顺手要权限,不用先进「接哪些来电」
+    val contacts = if (config.incomingScope == IncomingScope.STRANGERS) rememberCallContacts(loadRows = false) else null
+    GroupCard(Modifier.testTag("call-incoming-rules"), note = stringResource(R.string.calls_audio_check_note)) {
         ListRow(
             MikaIcons.Bell, autoLabel, autoAnswerSummary(config, state), first = true,
             tone = when (state.autoAnswerStage) {
@@ -676,23 +673,22 @@ internal fun CallReceivePage(
             },
         ) {
             MikaSwitch(
-                config.autoAnswer, onToggle,
+                config.autoAnswer, { checked ->
+                    if (checked) contacts?.takeIf { it.actionLabel != null }?.action?.invoke()
+                    onToggle(checked)
+                },
                 modifier = Modifier.testTag("call-auto-answer").semantics { contentDescription = autoLabel },
                 enabled = controlsEnabled && (config.autoAnswer || canTurnOn),
             )
         }
-        if (paused) ListRow(null, stringResource(R.string.calls_auto_resume), titleColor = MikaTheme.colors.accent,
+        if (paused) ListRow(null, stringResource(R.string.calls_auto_resume), titleColor = MikaTheme.colors.ink,
             onClick = onResume.takeIf { controlsEnabled }, modifier = Modifier.testTag("call-resume-auto"))
         // 后台待命正常时不用看;停了、需要处理时才出来
         val standbyStopped = !state.backgroundStandbyRunning && !state.backgroundStandbyStarting
         if (config.autoAnswer && standbyStopped && (canStartStandby || standbyNeedsSetup)) {
             CallBackgroundStandbyRow(config, state, canStartStandby, onStartStandby, onSetup.takeIf { standbyNeedsSetup })
         }
-    }
-
-    GroupLabel(stringResource(R.string.calls_rules))
-    GroupCard(Modifier.testTag("call-incoming-rules")) {
-        ListRow(MikaIcons.Person, stringResource(R.string.calls_rule_scope), first = true, onClick = onRules,
+        ListRow(MikaIcons.Person, stringResource(R.string.calls_rule_scope), onClick = onRules,
             modifier = Modifier.testTag("call-rules-scope")) { RowValue(rulesSummary(config)); RowChevron() }
         ListRow(MikaIcons.Clock, stringResource(R.string.calls_rule_delay), onClick = onRules,
             modifier = Modifier.testTag("call-rules-delay")) {
@@ -753,8 +749,7 @@ private fun CallPreferencesPage(
         }
         ListRow(MikaIcons.Sound, stringResource(R.string.calls_audio_title),
             onClick = onAudio, modifier = Modifier.testTag("call-settings-audio")) {
-            if (config.audioVerified) RowValue(callAudioSummary(config).substringBefore(" · "))
-            else RowValue(stringResource(R.string.calls_not_confirmed), ValueTone.Warn)
+            RowValue(callAudioSummary(config))
             RowChevron()
         }
         val preferred = config.defaultOutgoingSimId
@@ -816,12 +811,13 @@ private fun CallPreferencesPage(
 internal fun callVoiceShort(summary: String): String = summary.substringBefore(" · ")
 
 @Composable
-private fun autoAnswerSummary(config: CallConfig, state: CallRuntimeState): String = when (state.autoAnswerStage) {
-    CallAutoAnswerStage.OFF -> stringResource(when {
-        !config.enabled -> R.string.calls_system_default
-        !state.manualReady -> R.string.calls_needs_setup
-        else -> R.string.calls_auto_off_short
-    })
+private fun autoAnswerSummary(config: CallConfig, state: CallRuntimeState): String? = when (state.autoAnswerStage) {
+    // 只是关着时开关自己就说明了,不再写一遍
+    CallAutoAnswerStage.OFF -> when {
+        !config.enabled -> stringResource(R.string.calls_system_default)
+        !state.manualReady -> stringResource(R.string.calls_needs_setup)
+        else -> null
+    }
     CallAutoAnswerStage.BLOCKED -> state.autoAnswerBlockedReason?.display() ?: stringResource(R.string.calls_needs_setup)
     CallAutoAnswerStage.STANDBY -> stringResource(R.string.calls_auto_standby_short)
     CallAutoAnswerStage.BUSY -> stringResource(R.string.calls_auto_busy)
@@ -860,11 +856,7 @@ internal fun CallExpandIcon(expanded: Boolean) {
 
 @Composable
 internal fun CallPrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(
-        onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
-        shape = MikaShapes.Button,
-        colors = ButtonDefaults.buttonColors(containerColor = MikaTheme.colors.accent, contentColor = MikaTheme.colors.onAccent),
-    ) { Text(text) }
+    MikaButton(text, onClick, modifier.fillMaxWidth(), enabled = enabled)
 }
 
 @Composable
@@ -899,7 +891,7 @@ private fun CallProfileDialog(config: CallConfig, onDismiss: () -> Unit, onSave:
     var error by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val duration = seconds.toIntOrNull()?.takeIf { it == 0 || it in CallPolicy.MIN_SECONDS..CallPolicy.MAX_SECONDS }
-    AlertDialog(
+    MikaDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(R.string.calls_profile)) },
         text = {

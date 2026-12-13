@@ -65,9 +65,10 @@ object GroundingCopy {
 }
 
 /**
- * 设置 › 高级与其他 › 开发者选项:速度和实验两组开关;
- * 有看图模型时另有它的「看图定位已验证」([grounding] 为 null 时不显示);最后是「运行统计」的入口([onOpenRunStats] 为 null 时不显示)。
- * [scrollState] 由切页的一方给进来,从「运行统计」「设备目录」回来才停在原来的位置。
+ * 设置 › 高级 › 开发者选项,按「是什么」分组:速度、实验(两组开关)、看图(有看图模型时的「看图定位已验证」,[grounding] 为 null 时不显示)、
+ * 运行记录(详细 Trace、存储上限、运行统计;[onOpenRunStats] 为 null 时不显示统计)、工具(小应用的一次性操作)。
+ * 每个开关的说明压成标题下的一行,不在卡片底下堆段落。
+ * [scrollState] 由切页的一方给进来,从「运行统计」回来才停在原来的位置。
  */
 @Composable
 fun DeveloperOptionsScreen(
@@ -77,9 +78,6 @@ fun DeveloperOptionsScreen(
     grounding: GroundingSetting? = null,
     onGrounding: (Boolean) -> Unit = {},
     onOpenRunStats: (() -> Unit)? = null,
-    deviceFiles: Boolean = false,
-    onDeviceFiles: (Boolean) -> Unit = {},
-    onDeviceDirectories: (() -> Unit)? = null,
     /** 「小应用库自检」：返回失败项，空即全过；为 null 时不显示这一行。 */
     onMiniAppSelfTest: (suspend () -> List<String>)? = null,
     /** 「装入样板小应用」：装好后由它打开账本；抛错时这一行显示原因。为 null 时不显示。 */
@@ -91,50 +89,9 @@ fun DeveloperOptionsScreen(
     var samples by remember { mutableStateOf<String?>(null) }
     PageScaffold(tr(R.string.settings_developer), onBack, scrollState = scrollState) {
         GroupLabel(tr(R.string.dev_speed))
-        SwitchGroup(DeveloperSwitches.speed(speed), onSpeed)
+        SwitchGroup(DeveloperSwitches.speed(speed), onSpeed, note = DEVELOPER_NOTE)
         GroupLabel(tr(R.string.dev_experiments))
-        SwitchGroup(DeveloperSwitches.experimental(speed), onSpeed) {
-            ListRow(null, tr(R.string.dev_device_files), note = tr(R.string.dev_device_files_sub), onClick = { onDeviceFiles(!deviceFiles) }) {
-                MikaSwitch(deviceFiles, onDeviceFiles, Modifier.testTag("dev-device-files"))
-            }
-            if (onDeviceDirectories != null) {
-                ListRow(null, tr(R.string.device_dirs_entry), onClick = onDeviceDirectories) { RowChevron() }
-            }
-            if (onMiniAppSelfTest != null) {
-                val running = tr(R.string.dev_miniapp_selftest_running)
-                val passed = tr(R.string.dev_miniapp_selftest_passed)
-                val failed = tr(R.string.dev_miniapp_selftest_failed)
-                ListRow(
-                    null, tr(R.string.dev_miniapp_selftest), selfTest ?: tr(R.string.dev_miniapp_selftest_sub),
-                    onClick = {
-                        if (selfTest != running) {
-                            selfTest = running
-                            scope.launch {
-                                val fails = runCatching { onMiniAppSelfTest() }.getOrElse { listOf("self-test crashed: $it") }
-                                selfTest = if (fails.isEmpty()) passed else failed.format(fails.size, fails.joinToString("; "))
-                            }
-                        }
-                    },
-                    modifier = Modifier.testTag("dev-miniapp-selftest"),
-                ) { RowChevron() }
-            }
-            if (onInstallMiniAppSamples != null) {
-                val running = tr(R.string.dev_miniapp_selftest_running)
-                val failed = tr(R.string.dev_miniapp_samples_failed)
-                ListRow(
-                    null, tr(R.string.dev_miniapp_samples), samples ?: tr(R.string.dev_miniapp_samples_sub),
-                    onClick = {
-                        if (samples != running) {
-                            samples = running
-                            scope.launch {
-                                samples = runCatching { onInstallMiniAppSamples() }.exceptionOrNull()?.let { failed.format(it.message ?: it.toString()) }
-                            }
-                        }
-                    },
-                    modifier = Modifier.testTag("dev-miniapp-samples"),
-                ) { RowChevron() }
-            }
-        }
+        SwitchGroup(DeveloperSwitches.experimental(speed), onSpeed)
         if (grounding != null) {
             GroupLabel(GroundingCopy.GROUP)
             GroupCard {
@@ -144,24 +101,62 @@ fun DeveloperOptionsScreen(
             }
         }
         GroupLabel(tr(R.string.dev_run_log))
-        GroupCard(note = DEVELOPER_NOTE) {
+        GroupCard {
             TraceSettingsRows()
             if (onOpenRunStats != null) {
                 ListRow(null, RunMetricsCopy.STATS_TITLE, onClick = onOpenRunStats) { RowChevron() }
+            }
+        }
+        if (onMiniAppSelfTest != null || onInstallMiniAppSamples != null) {
+            GroupLabel(tr(R.string.dev_tools))
+            GroupCard {
+                if (onMiniAppSelfTest != null) {
+                    val running = tr(R.string.dev_miniapp_selftest_running)
+                    val passed = tr(R.string.dev_miniapp_selftest_passed)
+                    val failed = tr(R.string.dev_miniapp_selftest_failed)
+                    ListRow(
+                        null, tr(R.string.dev_miniapp_selftest), selfTest ?: tr(R.string.dev_miniapp_selftest_sub), first = true,
+                        onClick = {
+                            if (selfTest != running) {
+                                selfTest = running
+                                scope.launch {
+                                    val fails = runCatching { onMiniAppSelfTest() }.getOrElse { listOf("self-test crashed: $it") }
+                                    selfTest = if (fails.isEmpty()) passed else failed.format(fails.size, fails.joinToString("; "))
+                                }
+                            }
+                        },
+                        modifier = Modifier.testTag("dev-miniapp-selftest"),
+                    ) { RowChevron() }
+                }
+                if (onInstallMiniAppSamples != null) {
+                    val running = tr(R.string.dev_miniapp_selftest_running)
+                    val failed = tr(R.string.dev_miniapp_samples_failed)
+                    ListRow(
+                        null, tr(R.string.dev_miniapp_samples), samples ?: tr(R.string.dev_miniapp_samples_sub), first = onMiniAppSelfTest == null,
+                        onClick = {
+                            if (samples != running) {
+                                samples = running
+                                scope.launch {
+                                    samples = runCatching { onInstallMiniAppSamples() }.exceptionOrNull()?.let { failed.format(it.message ?: it.toString()) }
+                                }
+                            }
+                        },
+                        modifier = Modifier.testTag("dev-miniapp-samples"),
+                    ) { RowChevron() }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun SwitchGroup(switches: List<DevSwitch>, onSpeed: (SpeedFlags) -> Unit, extra: @Composable () -> Unit = {}) {
-    GroupCard {
+private fun SwitchGroup(switches: List<DevSwitch>, onSpeed: (SpeedFlags) -> Unit, note: String? = null) {
+    GroupCard(note = note) {
         switches.forEachIndexed { i, s ->
             // 整行都能点:开关小,行大
             ListRow(null, s.title, s.subtitle, first = i == 0, onClick = { onSpeed(s.change(!s.checked)) }) {
                 MikaSwitch(s.checked, { onSpeed(s.change(it)) }, Modifier.testTag("dev-${s.id}"))
             }
         }
-        extra()
     }
 }

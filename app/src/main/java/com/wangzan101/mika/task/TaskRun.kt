@@ -43,7 +43,6 @@ import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.Delivery
 import com.wangzan101.mika.core.run.ManualControl
 import com.wangzan101.mika.core.run.RunInbox
-import com.wangzan101.mika.core.run.RunOrigin
 import com.wangzan101.mika.core.run.RunProvenance
 import com.wangzan101.mika.core.model.usage.PriceBook
 import com.wangzan101.mika.core.model.usage.RunUsageTally
@@ -64,6 +63,7 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -71,6 +71,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -93,12 +95,12 @@ internal fun mutePipSound(takeover: Takeover?, mutePhone: () -> Unit) {
 
 /** Resolve file-transcription exposure when phone tools are assembled; a stale voice selection only removes this tool. */
 internal fun taskTranscribePort(
-    origin: RunOrigin,
+    run: com.wangzan101.mika.core.run.RunProvenance,
     stt: com.wangzan101.mika.voice.model.SttSelectionController,
     legacyPort: () -> com.wangzan101.mika.core.cap.transcribe.TranscribePort?,
     migratedPort: () -> com.wangzan101.mika.core.cap.transcribe.TranscribePort,
 ): com.wangzan101.mika.core.cap.transcribe.TranscribePort? {
-    if (origin != RunOrigin.Ui) return null
+    if (!OriginCapabilities.of(run).media) return null
     if (!stt.migrated) return legacyPort()
     return try {
         if (stt.batchModel() == null) null else migratedPort()
@@ -277,6 +279,8 @@ class TaskRun(
     /** 前台派活时附的补充说明;进任务上下文时是 Mika 的说明,不是用户原话。没有为 null。 */
     internal var brief: String? = null
     internal var channelPeer: ChannelPeer? = null
+    /** 这个任务向机主提问时发到的渠道对话(渠道任务就是它的对话;定时任务是机主绑定的私聊);在手机上问为 null。 */
+    @Volatile internal var askThread: String? = null
     /**
      * 群里不是主人的人 @Mika、主人又没让别人用手机的一轮(见 ChannelRuntime.allowsPhoneTasks):只聊天。
      * 不装手机、浏览器、沙箱这些能力,不给碰主人数据的工具(RunSpec.guest),提示词里不放主人的记忆、资料卡、
@@ -416,7 +420,15 @@ class TaskRun(
         internal set
     /** 已接上的手机侧;浮层恢复声音据此找到当前目标 App,收尾时清空。 */
     @Volatile internal var phone: PhoneSide? = null
+    @Volatile private var workflowJudge: Job? = null
+
     fun cancel() {
+        // 回答已交出时，只撤掉工作流的判定，后续还要写回步骤、释放运行槽。
+        if (workflowAttemptId != null && state.value is TaskState.Succeeded) {
+            stopPressed = true
+            workflowJudge?.cancel()
+            return
+        }
         runControl.cancel()
         if (manualControl.state.value != com.wangzan101.mika.core.run.ManualControl.State.Automatic) {
             scope.launch { manualControl.close() }
@@ -453,6 +465,7 @@ class TaskRun(
 
     /** 渠道已经核对过提问编号；仍由同一个收件箱回答，避免绕过运行生命周期。 */
     suspend fun answerFromChannel(text: String, askId: String): Boolean = runControl.answerFromChannel(text, askId)
+    suspend fun confirmFromChannel(choice: ConfirmChoice, askId: String): Boolean = runControl.confirmFromChannel(choice, askId)
 
     /** 新指令取代尚未回答的普通提问；旧任务按取消收尾，排队的新指令随后执行。 */
     fun cancelAsk(askId: String): Boolean = runControl.cancelAsk(askId)
@@ -526,10 +539,10 @@ class TaskRun(
     /** 迁移后的转写端口:目录与执行都按当前批量 STT 决定,配置失效只让转写工具不可用。 */
     internal val transcribePort: com.wangzan101.mika.core.cap.transcribe.TranscribePort?
         get() {
-            if (provenance.origin != RunOrigin.Ui) return null
+            if (!OriginCapabilities.of(provenance).media) return null
             val voiceModels = com.wangzan101.mika.voice.model.VoiceModelEnvironment.get(service)
             return taskTranscribePort(
-                provenance.origin,
+                provenance,
                 voiceModels.stt,
                 legacyPort = { legacyTranscribePort },
                 migratedPort = {
@@ -539,16 +552,16 @@ class TaskRun(
         }
 
     /**
-     * 本任务的音频端口:用户配置并打开了声音模型、且这是手机上开始的任务时才建。
-     * 定时、远程、子任务、条件检查没有它,音频工具也就不会发给模型。
+     * 本任务的音频端口:用户配置并打开了声音模型、且这是机主自己的任务(手机上、私聊渠道、定时)时才建。
+     * 群聊、电脑、子任务没有它,音频工具也就不会发给模型。
      */
     internal val imageSettings by lazy { com.wangzan101.mika.settings.ImageModelSettings.get(service) }
 
-    /** 本任务的图片端口:用户配置并打开了图片模型、且这是手机上开始的任务时才建。 */
+    /** 本任务的图片端口:用户配置并打开了图片模型、且这是机主自己的任务时才建。 */
     internal val imagePort by lazy {
         val state = imageSettings.state.value
         val choice = state.choice
-        if (!state.enabled || choice == null || provenance.origin != RunOrigin.Ui) null
+        if (!state.enabled || choice == null || !OriginCapabilities.of(provenance).media) null
         else imageSettings.capabilities()?.let { caps ->
             com.wangzan101.mika.settings.ProviderStore.get(service).imageModel(choice, caps)?.let { model ->
                 com.wangzan101.mika.media.AndroidImagePort(service, conversationId, model, caps, onGenerated = runState::addPhoto, onSaved = runState::addSaved)
@@ -597,21 +610,21 @@ class TaskRun(
         }
     }
 
-    /** 本任务的视频端口:手机上开始的任务才给(视频看/存只对用户本机文件有意义)。 */
+    /** 本任务的视频端口:机主自己的任务才给。 */
     internal val videoPort by lazy {
-        if (provenance.origin != RunOrigin.Ui) null
+        if (!OriginCapabilities.of(provenance).media) null
         else com.wangzan101.mika.media.AndroidVideoPort(service, conversationId)
     }
 
     internal val videoSettings by lazy { com.wangzan101.mika.settings.VideoSettings.get(service) }
 
     /**
-     * 本任务的视频生成端口:用户打开了视频生成、选的服务商现在仍能生成视频、且这是手机上开始的任务时才建。
+     * 本任务的视频生成端口:用户打开了视频生成、选的服务商现在仍能生成视频、且这是机主自己的任务时才建。
      * 哪家、什么协议由 [com.wangzan101.mika.settings.videoModel] 按服务商的声明决定;选择对不上时不建,工具也就不出现。
      */
     internal val videoGenerationPort by lazy {
         val state = videoSettings.state.value
-        if (!state.enabled || provenance.origin != RunOrigin.Ui) null
+        if (!state.enabled || !OriginCapabilities.of(provenance).media) null
         else com.wangzan101.mika.settings.ProviderStore.get(service).videoModel(state.choice)?.let { model ->
             com.wangzan101.mika.media.AndroidVideoGenerationPort(
                 service, conversationId, model,
@@ -624,7 +637,7 @@ class TaskRun(
 
     internal val audioPort by lazy {
         val state = audioSettings.state.value
-        if (!state.enabled || provenance.origin != RunOrigin.Ui) null
+        if (!state.enabled || !OriginCapabilities.of(provenance).media) null
         else {
             val voiceModels = com.wangzan101.mika.voice.model.VoiceModelEnvironment.get(service)
             if (voiceModels.tts.migrated) migratedAudioPort(voiceModels, state) else legacyAudioPort(state)
@@ -752,7 +765,7 @@ class TaskRun(
                 if (c.connection != null) runCatching { recovery.releaseAnimations(phone?.shell?.takeIf { !shellDied }) }
                 c.watcher?.close()
             } finally {
-                try { c.resources.close() } finally { c.smsLogin?.close() }
+                c.resources.close()
             }
         }
         phone = null
@@ -853,6 +866,13 @@ class TaskRun(
      */
     suspend fun settleOutcome(end: TaskState, conversations: ConversationStore): JudgedOutcome? = runTeardown.settleOutcome(end, conversations)
 
+    internal suspend fun settleWorkflowOutcome(end: TaskState.Succeeded, conversations: ConversationStore): JudgedOutcome? =
+        runCancellableWorkflowJudge(
+            alreadyStopped = { stopPressed },
+            register = { workflowJudge = it },
+            judge = { settleOutcome(end, conversations) },
+        )
+
     /**
      * 结果通知发出之后调用:记下用到的个人技能的结果、提取记忆、起草技能,提示挂到这一轮的结果卡片上并存进对话。
      * 在进程级的作用域里跑,服务退出也不中断。
@@ -908,5 +928,31 @@ class TaskRun(
         val NO_PHONE_HELPER_USB: String get() = tr(R.string.task_no_phone_helper_usb)
         val NO_PHONE_HELPER_SHIZUKU: String get() = tr(R.string.task_no_phone_helper_shizuku)
         const val TAG = "MikaTask"
+    }
+}
+
+internal suspend fun runCancellableWorkflowJudge(
+    alreadyStopped: () -> Boolean,
+    register: (Job?) -> Unit,
+    judge: suspend () -> JudgedOutcome?,
+): JudgedOutcome? = coroutineScope {
+    val task = async(start = CoroutineStart.LAZY) {
+        try {
+            judge()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+    register(task)
+    if (alreadyStopped()) task.cancel()
+    try {
+        task.await()
+    } catch (_: CancellationException) {
+        ensureActive()
+        null
+    } finally {
+        register(null)
     }
 }

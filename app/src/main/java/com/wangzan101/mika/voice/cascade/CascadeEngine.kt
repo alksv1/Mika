@@ -6,6 +6,7 @@ import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.frontdesk.DeskBackground
 import com.wangzan101.mika.core.frontdesk.LlmBrain
 import com.wangzan101.mika.core.model.ChatModel
+import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.core.model.StreamingTtsModel
 import com.wangzan101.mika.core.model.ToolSpec
 import com.wangzan101.mika.core.model.TtsAudioPart
@@ -14,7 +15,9 @@ import com.wangzan101.mika.core.model.TtsRequest
 import com.wangzan101.mika.core.model.usage.ConversationMeter
 import com.wangzan101.mika.frontdesk.deskModel
 import com.wangzan101.mika.frontdesk.phoneEffortCap
+import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.VoiceSettings
+import com.wangzan101.mika.settings.modelFor
 import com.wangzan101.mika.voice.Pcm16
 import com.wangzan101.mika.voice.model.CallEngine
 import com.wangzan101.mika.voice.model.SttSelection
@@ -91,6 +94,26 @@ class CascadeEngine(private val context: Context, private val environment: Voice
     /** 和前台用同一个思考模型(见 [deskModel])。 */
     private fun thinkModel(): ChatModel? = deskModel(context)
 
+    /**
+     * 「嘴上答应了却没开工」的检查(见 [LlmBrain])用的轻量模型,和聊天页的前台一样:一次性的调用,自带这个用途的备援链和重试
+     * (见 [modelFor])。没配轻量模型时为 null,[standardBrain] 用思考模型自己。
+     */
+    private fun judgeModel(): ChatModel? = ProviderStore.get(context).modelFor(ModelRole.Light)
+
+    /**
+     * 标准通话的前台。[judge] 判断思考模型是不是只答应了开工却没派任务;null 时用思考模型自己(没配轻量模型)。
+     * 派不了活的那一套工具(AI 电话)不做这个检查,由 [LlmBrain] 看工具决定。
+     */
+    internal fun standardBrain(
+        think: ChatModel,
+        system: String,
+        tools: List<ToolSpec>,
+        background: DeskBackground?,
+        judge: ChatModel?,
+        recordRequest: Boolean,
+    ): LlmBrain = LlmBrain(think, system, tools, background = background, log = { Log.w(TAG, it) }, recordRequest = recordRequest,
+        judge = judge ?: think)
+
     /** The first thing missing, or null when a standard call can start. Reads no secrets. */
     fun blocker(use: CallUse): StandardBlocker? {
         val listen = listenRef(use) ?: return StandardBlocker.NoListenModel
@@ -142,7 +165,7 @@ class CascadeEngine(private val context: Context, private val environment: Voice
         val speed = VoiceSettings.get(context).state.value.speed.takeIf { it > 0f && it != 1f }
         // 口语说明只放一次:前台的口语提示词自己已经带着。
         val system = if (instructions.startsWith(LlmBrain.SPOKEN_STYLE)) instructions else LlmBrain.SPOKEN_STYLE + "\n\n" + instructions
-        val brain = LlmBrain(think, system, tools, background = background, log = { Log.w(TAG, it) }, recordRequest = use == CallUse.InApp)
+        val brain = standardBrain(think, system, tools, background, judgeModel(), recordRequest = use == CallUse.InApp)
         brain.seed(prior)
         val s = selections
         return CascadeVoiceSession(

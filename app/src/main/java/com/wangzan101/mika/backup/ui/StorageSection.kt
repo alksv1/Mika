@@ -91,7 +91,7 @@ fun StorageSection() {
                     detail = SandboxCopy.size(e.bytes),
                 ) {
                     if (action != null && e.bytes > 0) {
-                        TextButton({ confirm = e.item }) { Text(stringResource(action), style = MikaType.Caption, color = MikaTheme.colors.accent) }
+                        TextButton({ confirm = e.item }) { Text(stringResource(action), style = MikaType.Caption, color = MikaTheme.colors.ink) }
                     }
                 }
             }

@@ -15,7 +15,7 @@ pipx install ./companions/mika-feishu
 mika-feishu setup
 ```
 
-手机打开「设置 › 高级 › 连接电脑」，选择「Wi-Fi / VPN」并点「开启网络访问」，再在「高级设置」里「复制令牌」。地址填手机私网地址，例如 `http://100.64.1.2:8765`，端口以手机显示为准。USB 专用令牌、模型 API Key、Tailscale Auth Key 都不能代替它。本版通过私网直连，不负责 USB/ADB 启动。
+手机打开「设置 › 连接电脑」，在「允许电脑」里打开「经 Wi-Fi 连接」，再在「更多 › 访问令牌」里点「复制」。地址填手机私网地址，例如 `http://100.64.1.2:8765`，端口以手机显示为准。USB 专用令牌、模型 API Key、Tailscale Auth Key 都不能代替它。本版通过私网直连，不负责 USB/ADB 启动。
 
 ## 选择添加方式
 

@@ -187,6 +187,7 @@ fun editedTrigger(
     newThreadId: String,
     nowMs: Long,
     source: TriggerSource = TriggerSource.User,
+    preserveFutureCalendarStart: Boolean = true,
 ): TriggerDefinition {
     val content = draft.content.trim()
     if (content.isEmpty()) invalid(PlanValidation.MissingContent)
@@ -252,7 +253,11 @@ fun editedTrigger(
             } catch (e: Exception) {
                 invalid(PlanValidation.InvalidClock)
             }
-            nextAt = nextCalendarAt(clocks, zone.id, days, nowMs)
+            // 对话可以把日历计划的首次时段设在将来；钟点、时区和星期未变时沿用这个时段。
+            val originalStart = original?.takeIf {
+                preserveFutureCalendarStart && it.nextAtMs > nowMs && it.matchesCalendarRule(clocks, zone.id, days)
+            }?.nextAtMs
+            nextAt = originalStart ?: nextCalendarAt(clocks, zone.id, days, nowMs)
             calendarTime = clocks.first()
             calendarTimes = clocks.takeIf { it.size > 1 }.orEmpty()
             calendarZone = zone.id

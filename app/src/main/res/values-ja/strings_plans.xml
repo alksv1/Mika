@@ -6,7 +6,7 @@
     <string name="trigger_not_started">スケジュールされたタスクが開始されませんでした</string>
     <string name="trigger_interrupted_body">スケジュールされたタスクが中断され、結果を確認できません。まず実際に何が起きたかを確認してください。Mika が自動でやり直すことはありません。</string>
     <string name="trigger_unconfirmed">スケジュールされたタスクの結果を確認してください</string>
-    <string name="trigger_unlock_failed">スケジュールされたタスクでスマートフォンのスリープ解除またはロック解除ができませんでした。次回の実行前に手動でロックを解除するか、「設定 › 詳細設定 › パソコンと接続」で「リモートでのスリープ解除とロック解除を許可」と保存済みの画面ロックの認証情報を確認してください。</string>
+    <string name="trigger_unlock_failed">スケジュールされたタスクでスマートフォンのスリープ解除またはロック解除ができませんでした。次回の実行前に手動でロックを解除するか、「設定 › パソコンと接続」で「リモートでのスリープ解除とロック解除を許可」と保存済みの画面ロックの認証情報を確認してください。</string>
     <string name="trigger_alarm_title">スケジュールされたタスクには「アラームとリマインダー」の権限が必要です</string>
     <string name="trigger_alarm_body">権限がないと、スケジュールされたタスクが遅れたり、実行されなかったりすることがあります。ここをタップしてオンにしてください。</string>
     <string name="op_failed">問題が発生しました</string>
@@ -108,7 +108,7 @@
     <string name="plans_screen_off_ready">プランで必要なときにスマホを起動してロックを解除します</string>
     <string name="plans_screen_off_needs_setup">先に画面ロックの PIN またはパスワードを保存してください</string>
     <string name="plans_screen_off_blocked">ロック解除に失敗したため停止しました。タップして保存済みの PIN またはパスワードを確認してください</string>
-    <string name="plans_screen_off_disabled">オフ。スマホ操作はロック解除まで待ちます</string>
+    <string name="plans_screen_off_disabled">スマホ操作はロック解除まで待ちます</string>
     <string name="plans_next_in">%1$s に実行（あと %2$s）</string>
     <string name="plans_time_past_hint">選択した時刻は過去です</string>
     <string name="plans_use_tomorrow">明日にする</string>
@@ -135,7 +135,7 @@
     <string name="plans_completed_n">完了 %1$d</string>
     <string name="plans_none_completed">完了した単回タスクはまだありません</string>
     <string name="plans_exit_after_title">スケジュールタスク完了後に Mika を終了</string>
-    <string name="plans_exit_after_sub">スケジュールタスクが終わり、ほかに実行中のタスクがなければ、Mika は終了してバックグラウンドサービス（パソコン接続や WeChat を含む）を停止します。次のスケジュールタスクは予定どおり実行されます。Mika を開くとすべて元に戻ります。</string>
+    <string name="plans_exit_after_sub">ほかに実行中のタスクがなければ終了します。次のスケジュールタスクは予定どおり実行されます。</string>
     <string name="plans_screen_off_unsupported">この端末はロック中に自動実行できません（Android 13 未満）。スマホの手順はロック解除まで待ちます</string>
     <string name="plans_screen_off_unsupported_value">非対応</string>
 </resources>

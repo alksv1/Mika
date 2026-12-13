@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="phone_data_group">Phone data</string>
-    <string name="phone_data_grant">Grant all at once</string>
-    <string name="phone_data_grant_sub">%1$d of %2$d data groups ready</string>
-    <string name="phone_data_grant_done">All granted</string>
-    <string name="phone_data_grant_missing">Not granted: %1$s</string>
-    <string name="phone_data_footer">Lets Mika read and change SMS, call log, contacts, calendar, health, files, location, usage and settings directly. The built-in helper grants the permissions once; without them Mika still works through the apps\' screens.</string>
+    <string name="phone_data_access_sms">SMS</string>
+    <string name="phone_data_access_calllog">Call log</string>
+    <string name="phone_data_access_contacts">Contacts</string>
+    <string name="phone_data_access_calendar">Calendar</string>
+    <string name="phone_data_access_media">Photos &amp; files</string>
+    <string name="phone_data_access_location">Location</string>
+    <string name="phone_data_access_usage">Usage time</string>
+    <string name="phone_data_access_apps">Installed apps</string>
+    <string name="phone_data_access_phone">Phone status</string>
+    <string name="phone_data_access_settings">System settings</string>
+    <string name="phone_data_access_health">Health</string>
+    <string name="phone_data_list_separator">", "</string>
+    <string name="phone_ops_group_how">How Mika operates your phone</string>
+    <string name="phone_ops_group_online">Stay connected</string>
+    <string name="phone_data_summary">%1$s and more · %2$d kinds</string>
+    <string name="phone_data_ready">Can read directly</string>
+    <string name="phone_data_needs_helper">Connect the built-in helper first to read directly</string>
 </resources>

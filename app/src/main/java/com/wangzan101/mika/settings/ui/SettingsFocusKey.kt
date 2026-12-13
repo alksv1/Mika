@@ -6,15 +6,17 @@ package com.wangzan101.mika.settings.ui
  */
 object SettingsFocusKey {
     // 首页
-    const val PERSONAL_START = "personal_start"
 
     // 任务运行
     const val AUTONOMOUS = "autonomous"
+    const val DEVICE_FILES = "device_files"
     const val KEEP_SCREEN_ON = "keep_screen_on"
     const val POCKET_GUARD = "pocket_guard"
     const val POCKET_COMPLETION_LOCK = "pocket_completion_lock"
     const val MUTE_TARGET = "mute_target"
     const val ANIMATIONS_OFF = "animations_off"
+
+    // 任务运行 › 用量和上限
     const val STEP_LIMIT = "step_limit"
     const val TRIGGER_RUN_LIMIT = "trigger_run_limit"
     const val SANDBOX_BUDGET = "sandbox_budget"
@@ -22,11 +24,11 @@ object SettingsFocusKey {
     const val WORKSPACE_LIMIT = "workspace_limit"
     const val TOKEN_BUDGET = "token_budget"
     const val SHOW_TASK_COST = "show_task_cost"
+
+    // 任务运行
     const val PARALLEL_TASKS = "parallel_tasks"
     const val LOCK_SCREEN_TASKS = "lock_screen_tasks"
     const val LOCK_SCREEN_CREDENTIAL = "lock_screen_credential"
-    const val SELF_CONFIG = "self_config"
-    const val SELF_OPERATE = "self_operate"
     const val PIP_OPERATE = "pip_operate"
     const val EXTERNAL_SCHEDULE = "external_schedule"
     const val OPERATING_PACE = "operating_pace"
@@ -35,6 +37,7 @@ object SettingsFocusKey {
     const val ACCESSIBILITY = "accessibility"
     const val SHIZUKU = "shizuku"
     const val SHELL_TRANSPORT = "shell_transport"
+    const val SPLASH_SKIP = "splash_skip"
 
     // 语言与外观
     const val APPEARANCE = "appearance"
@@ -73,8 +76,8 @@ object SettingsFocusKey {
 
     /** 全部页内定位标识,供单测核对索引没有漏标或拼错。 */
     val ALL: Set<String> = setOf(
-        PERSONAL_START,
         AUTONOMOUS,
+        DEVICE_FILES,
         KEEP_SCREEN_ON,
         POCKET_GUARD,
         POCKET_COMPLETION_LOCK,
@@ -90,14 +93,13 @@ object SettingsFocusKey {
         PARALLEL_TASKS,
         LOCK_SCREEN_TASKS,
         LOCK_SCREEN_CREDENTIAL,
-        SELF_CONFIG,
-        SELF_OPERATE,
         PIP_OPERATE,
         EXTERNAL_SCHEDULE,
         OPERATING_PACE,
         ACCESSIBILITY,
         SHIZUKU,
         SHELL_TRANSPORT,
+        SPLASH_SKIP,
         APPEARANCE,
         ACCENT_COLOR,
         BACKGROUND_SKIN,

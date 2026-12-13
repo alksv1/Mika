@@ -75,7 +75,7 @@ mika connect --device SERIAL --json
 mika doctor --device SERIAL --json
 ```
 
-Directly over Wi-Fi / a private network (first turn on network access in Settings › Advanced › Connect a computer on the phone):
+Directly over Wi-Fi / a private network (first turn on "Connect through Wi-Fi" under "Allow computers" in Settings › Connect a computer on the phone):
 
 ```bash
 mika --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --json
@@ -92,4 +92,4 @@ mika --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --j
 | `adb` / `adb_unavailable` | Make sure adb is on PATH and the phone shows as `device` in `adb devices`, open Mika once on the phone, then run `connect` again. |
 | The agent does not see the Skill | Check for an extra nested folder and that `scripts/` was copied too, then start a new session. |
 
-Removing the computer tools does not delete phone data or turn off computer access on the phone. To stop remote access, turn off the relevant switch in Settings › Advanced › Connect a computer on the phone.
+Removing the computer tools does not delete phone data or turn off computer access on the phone. To stop remote access, turn off the relevant switch in Settings › Connect a computer on the phone.

@@ -109,12 +109,12 @@ internal class RunTeardown(
     /**
      * 结果交给用户之后调用(不拖慢、不改交出的回答):回答按用户的要求判结局([OutcomeJudge],轻量模型优先),
      * 记进运行记录和这一轮对话;只有办成的([LearnGate])才记路线、给回放的路线记成功。
-     * 放弃、失败、取消的不判(结局已经清楚);没动过手的(纯问答、只查了记忆知识,见 [AgentLoop.handsOn])也不判,
-     * 没有要核对是否办成的动作。这些返回 null;判不成是 [RunOutcome.Unknown]。
+     * 放弃、失败、取消的直接返回 null。普通任务没动过手(见 [AgentLoop.handsOn])时也跳过。
+     * 工作流要靠结局决定能否交接结果，纯文字步骤也要判。判不成是 [RunOutcome.Unknown]。
      */
     suspend fun settleOutcome(end: TaskState, conversations: ConversationStore): JudgedOutcome? {
         val k = kit() ?: return null
-        if (end !is TaskState.Succeeded || !k.agent.handsOn) return null
+        if (end !is TaskState.Succeeded || !shouldJudgeOutcome(end, k.agent.handsOn, workflowAttemptId())) return null
         val judged = OutcomeJudge(k.light ?: k.model, k.model).judge(k.agent.taskText ?: goal, end.answer, k.priorTurns)
         val runId = state._runId.value
         if (runId != null) withContext(Dispatchers.IO) {
@@ -205,3 +205,6 @@ internal class RunTeardown(
         const val TAG = "MikaTask"
     }
 }
+
+internal fun shouldJudgeOutcome(end: TaskState, handsOn: Boolean, workflowAttemptId: String?): Boolean =
+    end is TaskState.Succeeded && (handsOn || workflowAttemptId != null)

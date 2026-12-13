@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_title">النسخ الاحتياطي والبيانات</string>
-    <string name="backup_warning_title">هذه النسخة الاحتياطية غير مشفّرة</string>
-    <string name="backup_warning_body">يحتوي ملف ZIP على كل أسرارك: مفاتيح API ورموز OAuth وبيانات اعتماد الخدمات. أبقِه خاصًا، ولا تشاركه، واحذفه بعد استيراده.</string>
+    <string name="backup_warning_title">النسخ الاحتياطية المصدَّرة غير مشفّرة</string>
+    <string name="backup_warning_body">يحتوي على مفاتيح API ورموز تسجيل الدخول. لا تشاركه، واحذفه بعد الاستيراد.</string>
     <string name="backup_included_label">ما الذي يتم تضمينه</string>
     <string name="backup_included_body">المزوّدون والمفاتيح، والمحادثات، والشخصيات، والمهارات، والذاكرة، وسير العمل، وتشغيلات المهام، والتطبيقات المصغّرة وبياناتها، والإعدادات.</string>
     <string name="backup_excluded_body">غير مضمّن: إقران التصحيح اللاسلكي (أعد الإقران بعد الاستيراد)، وإعداد خدمة الوصول (أعد تشغيله في إعدادات Android)، ومساحة عمل العزل (sandbox)، ومرفقات مكتبة الملفات. حزم الصوت دون اتصال كبيرة الحجم ولا تُنسخ احتياطيًا؛ نزّلها مرة أخرى بعد الاستعادة. لا يتم تضمين تسجيلات المكالمات على هذا الهاتف. ولا تُضمَّن أيضًا لقطات الشاشة المحفوظة مع تشغيل المهام ولا إطارات إعادة التشغيل في الوضع الشخصي.</string>
@@ -23,9 +23,9 @@
     <string name="backup_overwrite">استيراد واستبدال</string>
     <string name="backup_imported_title">تمت استعادة النسخة الاحتياطية</string>
     <string name="backup_imported_body">تمت استعادة %1$d ملف.</string>
-    <string name="backup_after_import_body">أغلق Mika ثم افتحه مرة أخرى لاستخدام البيانات المستعادة. بعد ذلك، أعد إقران التصحيح اللاسلكي، وأعد تشغيل خدمة الوصول في إعدادات Android، واحذف ملف ZIP للنسخة الاحتياطية.</string>
+    <string name="backup_after_import_body">أعد فتح Mika، ثم أعد إقران تصحيح الأخطاء اللاسلكي، وشغّل إمكانية الوصول، وأخيرًا احذف ملف ZIP الاحتياطي.</string>
     <string name="backup_close_app">إغلاق Mika</string>
-    <string name="backup_restart_note">صدّر أولًا قبل إلغاء تثبيت أي شيء: هذا التثبيت فقط هو من يستطيع فك تشفير بياناتك.</string>
+    <string name="backup_restart_note">صدّر أولًا قبل إلغاء التثبيت: مفاتيح API وحسابات القنوات لا يفتحها إلا هذا التثبيت.</string>
     <string name="storage_label">التخزين</string>
     <string name="storage_measuring">جارٍ الحساب…</string>
     <string name="storage_total">الإجمالي %1$s</string>

@@ -103,19 +103,17 @@
 
     <!-- 用 ChatGPT 登录 -->
     <string name="chatgpt_use_plan_title">ChatGPT planınızı kullanın</string>
-    <string name="chatgpt_use_plan_body">Bu uygulamadaki uygun yapay zeka isteklerini, kullanımınız ChatGPT planınıza veya kredi bakiyenize dahil olacak şekilde tamamlayın. ChatGPT Plus ve Pro ile çalışır. Mika\'nın kendisi ücretsizdir; Mika tarafından hiçbir ücret alınmaz.</string>
+    <string name="chatgpt_use_plan_body">ChatGPT Plus / Pro planınızdaki kullanımı kullanır. Mika ek ücret almaz.</string>
     <string name="chatgpt_continue">ChatGPT ile devam et</string>
     <string name="chatgpt_waiting">Tarayıcınızda oturumu bitirin, sonra Mika\'ya dönün.</string>
     <string name="chatgpt_welcome_title">ChatGPT planınızı kullanıyorsunuz</string>
-    <string name="chatgpt_welcome_body">Bu uygulamadaki uygun kullanım ChatGPT planınızı kullanır. Kullanımı ChatGPT ayarlarınızda yönetin.</string>
     <string name="chatgpt_got_it">Anladım</string>
     <string name="chatgpt_account">Hesap</string>
     <string name="chatgpt_signed_in">Oturum açıldı</string>
     <string name="chatgpt_signed_out">Oturum kapatıldı</string>
     <string name="chatgpt_sign_out">Oturumu kapat</string>
     <string name="chatgpt_manage_usage">Kullanımı yönet</string>
-    <string name="chatgpt_plan_note">ChatGPT planı kullanılıyor. Plus\'ta 5 saatlik sınır, planınızı kullanan diğer uygulamalarla paylaşılır; Pro\'da 5 saatlik sınır yoktur.</string>
-    <string name="chatgpt_signed_out_note">Bu telefonda oturum kapatıldı. Planınızı tekrar kullanmak için ChatGPT ile devam edin; model seçimleriniz korunur.</string>
+    <string name="chatgpt_plan_note">Plus\'ta 5 saatlik sınır, planı kullanan diğer uygulamalarınızla paylaşılır.</string>
     <string name="chatgpt_revoke_unconfirmed">Bu telefonda oturum kapatıldı, ancak ChatGPT bunu doğrulamadı. Mika\'yı ChatGPT ayarlarınızdan da bağlantısını kesebilirsiniz.</string>
     <string name="chatgpt_fail_denied">Oturum iptal edildi. Sayfa gerekli iznin olmadığını söylediyse: planınızı kullanmak için ChatGPT Plus veya Pro gerekir. Ücretsiz bir hesapla bunun yerine başka bir sağlayıcının API anahtarını ekleyin.</string>
     <string name="chatgpt_fail_mismatch">Oturum yanıtı bu denemeyle eşleşmedi. Lütfen tekrar deneyin.</string>
@@ -151,8 +149,8 @@
     <string name="account_fail_no_sub">Bu hesapta kullanılabilir bir xAI aboneliği yok.</string>
     <string name="account_fail_network">Oturum hizmetine ulaşılamadı. Ağı kontrol edip tekrar deneyin.</string>
     <string name="account_fail_issuer">Oturum adresine izin verilmedi, bu yüzden hiçbir şey gönderilmedi.</string>
-    <string name="account_signed_in_note_xai">xAI / Grok aboneliğiniz kullanılıyor. Kullanım bu hesaptaki diğer istemcilerle paylaşılır. Bu oturum, xAI\'nın resmi komut satırı aracının genel oturum girişini yeniden kullanır; devam etmeden önce gösterilen bildirime bakın.</string>
-    <string name="account_signed_out_note">Bu telefonda oturum kapatıldı. xAI\'daki izni de iptal etmek için xAI hesap ayarlarınızda bağlantısını kesin. Model seçimleri korunur.</string>
+    <string name="account_signed_in_note_xai">Kullanım bu hesaptaki diğer istemcilerle paylaşılır.</string>
+    <string name="account_signed_out_note">İzni xAI tarafında da kaldırmak için xAI hesap ayarlarından bağlantıyı kesin.</string>
     <string name="account_manage_xai">xAI hesabını aç</string>
     <string name="signin_group">Bir hesapla oturum aç · anahtar gerekmez</string>
     <string name="signin_key_group">Bir API anahtarı girin</string>
@@ -164,8 +162,8 @@
     <string name="signin_use_key">Bunun yerine bir API anahtarı kullanın</string>
     <string name="signin_stored_note">Oturum bilgileri yalnızca bu telefonda şifrelenmiş saklanır ve asla günlüklere yazılmaz.</string>
     <string name="signin_xai_title">xAI ile oturum aç</string>
-    <string name="signin_xai_body">Ayrı bir API kredisi satın almadan SuperGrok veya X Premium+ aboneliğinizle Mika\'da Grok\'u kullanın. İstekler doğrudan xAI\'ya gider.</string>
-    <string name="signin_xai_risk">Bu oturum, xAI\'nın resmi komut satırı aracının genel oturum girişini ödünç alır; xAI bunu Mika için kurmadı. xAI bu kullanımı kısıtlayabilir ve bazı abonelik kademeleri oturum açtıktan sonra yine de arama yapamayabilir (403 görürsünüz). Böyle olursa bunun yerine bir xAI API anahtarı kullanın.</string>
+    <string name="signin_xai_body">Ayrıca API kredisi almanız gerekmez. İstekler doğrudan xAI\'ye gider.</string>
+    <string name="signin_xai_risk">xAI komut satırı aracının oturum açma girişini ödünç alır; xAI bunu kısıtlayabilir. 403 görürseniz API anahtarı kullanın.</string>
     <string name="signin_xai_starting">xAI onay sayfası açılıyor…</string>
     <string name="signin_xai_code_title">Tarayıcınızda onaylayın</string>
     <string name="signin_xai_code_body">xAI onay sayfası açık. Oradaki kodun aşağıdakiyle eşleştiğini kontrol edin, sonra onaylayın.</string>
@@ -173,14 +171,15 @@
     <string name="signin_xai_code_copy_reopen">Kodu kopyalayıp sayfayı yeniden açın</string>
     <string name="signin_xai_code_waiting">Tarayıcıda onaylamanız bekleniyor…</string>
     <string name="signin_xai_403_note">Çağrılar 403 ile başarısız olursa, abonelik kademeniz bu API\'yi kullanamaz. Bunun yerine bir xAI API anahtarı kullanın.</string>
+    <string name="signin_xai_403_link">403 mü görüyorsunuz?</string>
     <string name="signin_openrouter_title">OpenRouter ile oturum aç</string>
-    <string name="signin_openrouter_body">OpenRouter\'ın yetkilendirme sayfasını açar. Onayladığınızda OpenRouter, Mika\'ya size ait bir anahtar verir; kullanım OpenRouter bakiyenizden düşer ve yüzlerce model bir anda hazır olur.</string>
-    <string name="signin_openrouter_note">Bu, üçüncü taraf uygulamalar için OpenRouter\'ın resmi oturum açmasıdır. Anahtar bu telefonda şifrelenmiş saklanır; artık istemiyorsanız OpenRouter\'ın Anahtarlar sayfasından silin.</string>
+    <string name="signin_openrouter_body">OpenRouter\'da onaylayın; kullanım OpenRouter bakiyenizden düşülür.</string>
+    <string name="signin_openrouter_note">Anahtar yalnızca bu telefonda şifreli olarak saklanır.</string>
     <string name="signin_openrouter_authorize">OpenRouter\'da yetkilendir</string>
     <string name="signin_openrouter_waiting">Tarayıcıda onaylayın, sonra Mika\'ya dönün.</string>
     <string name="signin_openrouter_manage">OpenRouter\'ın Anahtarlar sayfasını aç</string>
-    <string name="signin_openrouter_signed_in_note">Kullanım OpenRouter bakiyenizden düşer. Anahtar bu telefonda şifrelenmiş saklanır; kullanmayı bırakmak için OpenRouter\'ın Anahtarlar sayfasında \“Mika\” adlı anahtarı silin.</string>
-    <string name="signin_openrouter_signed_out_note">Anahtar bu telefondan silindi. OpenRouter\'da hâlâ var; Anahtarlar sayfasından silin. Model seçimleri korunur.</string>
+    <string name="signin_openrouter_signed_in_note">Kullanım OpenRouter bakiyenizden düşülür.</string>
+    <string name="signin_openrouter_signed_out_note">Bu anahtar OpenRouter\'da hâlâ duruyor; Keys sayfasından silebilirsiniz.</string>
     <string name="signin_set_main">Ana model olarak ayarla</string>
     <string name="signin_set_main_note">Mika işleri halletmek için onu kullanır</string>
     <string name="signin_sign_out_note">Yalnızca bu telefondaki oturumu temizler</string>
@@ -308,7 +307,6 @@
     <string name="models_groups">Model grupları</string>
     <string name="model_not_chat_capable">Mika bu modeli sohbet için kullanamaz. Aşağıda yine de yalnızca ses olarak işaretleyebilirsiniz.</string>
     <string name="role_video">Video modeli</string>
-    <string name="role_video_what">Mika’nın kısa videolar oluşturmasını sağlar</string>
     <string name="tool_share_video">Videoyu uygulamayla paylaş</string>
     <string name="tool_video_frames">Videoya bak</string>
     <string name="tool_video_generate">Video oluştur</string>
@@ -340,4 +338,8 @@
     <string name="provider_url_invalid">Geçerli bir http:// veya https:// URL\'si girin</string>
     <string name="provider_url_duplicate">Bu adrese sahip bir sağlayıcı zaten var</string>
     <string name="provider_url_save_failed">URL kaydedilemedi; tekrar deneyin</string>
+    <string name="models_group_generate">Üretim</string>
+    <string name="models_group_more">Daha fazla</string>
+    <string name="models_decision">Karar modeli</string>
+    <string name="models_fallbacks">Yedek modeller</string>
 </resources>

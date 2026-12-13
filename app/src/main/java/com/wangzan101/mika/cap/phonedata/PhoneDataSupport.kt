@@ -131,7 +131,7 @@ internal class ShellBroker(
         return permissions.all(::has)
     }
 
-    /** 设置页「一键全部授权」:每一组都试一次,返回没授上的权限。 */
+    /** 内置助手连上时一次补齐([PhoneDataAutoGrant]):每一组都试一次,返回没授上的权限。 */
     suspend fun ensureAll(): List<String> {
         Access.entries.forEach { ensure(it, recheck = true) }
         return Access.entries.flatMap(::permissionsOf).distinct().filterNot(::has)

@@ -96,8 +96,6 @@
     <string name="phone_open_wireless">Включить отладку по Wi-Fi</string>
     <string name="phone_reconnect">Подключиться снова</string>
     <string name="phone_row_sub">Управляет приложениями на виртуальном экране через отладку по Wi-Fi</string>
-    <string name="phone_usage_note">После однократного сопряжения встроенный помощник Mika остаётся работать в фоне, в том числе без Wi-Fi. Не выключайте «Отладку по USB» (в разделе «Для разработчиков»): если её выключить, управление телефоном остановится. После перезагрузки подключитесь к Wi-Fi и включите «Отладку по Wi-Fi», и Mika подключится сама, новый код не понадобится.</string>
-    <string name="phone_usage_summary">Держите отладку по USB включённой; после перезагрузки Mika подключится сам.</string>
     <string name="phone_wireless_off">Отладка по Wi-Fi выключена</string>
     <string name="phone_connecting">Подключение</string>
     <string name="phone_error">Ошибка</string>
@@ -148,10 +146,7 @@
     <string name="phone_usb_again_title">Снова выполните команду запуска</string>
     <string name="phone_usb_again_body">Подключите телефон к компьютеру кабелем USB и выполните эту команду на компьютере (подойдёт и любой другой способ выполнить эту команду adb для телефона). Если телефон спросит «Разрешить отладку по USB?», отметьте «Всегда разрешать» и нажмите «Разрешить»: до следующей перезагрузки телефона всё работает без кабеля, а если помощник остановится или Mika обновится, Mika сам запустит его снова. После перезагрузки подключите кабель и снова выполните команду. На немногих телефонах это не работает — там при каждой остановке подключайте кабель и снова выполняйте команду.</string>
     <string name="phone_success_note_usb">Не выключайте отладку по USB. Помощник был запущен командой по USB. На большинстве телефонов он продолжает работать после отключения кабеля; если он остановится, подключите кабель и снова выполните команду. После перезагрузки телефона откройте Mika один раз и снова выполните команду.</string>
-    <string name="phone_usage_note_usb">Встроенный помощник Mika был запущен командой запуска по USB. На большинстве телефонов он продолжает работать после отключения кабеля, но в некоторых системах отключение кабеля останавливает его. В этом случае подключите кабель и снова выполните команду, чтобы восстановить управление телефоном. Не выключайте «Отладку по USB» (в разделе «Для разработчиков»): если её выключить, управление телефоном остановится. После перезагрузки телефона помощник сам не возвращается: откройте Mika и снова выполните команду (её можно скопировать в разделе «Настройка управления телефоном»). Если на этом телефоне работает «Отладка по Wi-Fi», после однократного сопряжения Mika сможет подключаться сама и после перезагрузок.</string>
     <string name="phone_success_note_local">Не выключайте отладку по USB. До перезагрузки телефона Mika сама перезапускает помощника, если он остановился или после обновления Mika, без кабеля. После перезагрузки откройте Mika, подключите кабель и снова выполните команду.</string>
-    <string name="phone_usage_note_local">Встроенный помощник Mika запущен командой запуска по USB. Эта команда также открыла локальный порт adb телефона, и вы разрешили Mika его использовать. До перезагрузки телефона Mika сама перезапускает помощника, если он остановился или после обновления Mika, без компьютера. Не выключайте «Отладку по USB» (в параметрах разработчика): без неё управление телефоном остановится. Перезагрузка закрывает порт: откройте Mika, подключите кабель и снова выполните команду запуска (её можно скопировать в «Настройке управления телефоном»).</string>
-    <string name="phone_usage_summary_usb">Держите отладку по USB включённой; после перезагрузки запустите команду старта ещё раз.</string>
     <string name="fail_root_denied">Доступ root запрещён</string>
     <string name="fail_root_denied_body">Mika не удалось запустить помощник с root. Нажмите «Повторить» и разрешите Mika в появившемся запросе либо используйте отладку по Wi-Fi.</string>
     <string name="fail_root_no_answer">Root не ответил</string>
@@ -197,19 +192,12 @@
     <string name="phone_shizuku_line_starting">Помощник телефона не запущен; запускаем его через Shizuku…</string>
     <string name="phone_shizuku_line_running">Подключено через Shizuku; работает по Wi-Fi или мобильным данным</string>
     <string name="phone_success_note_shizuku">Запущено через Shizuku. Работает по мобильным данным без Wi-Fi; после перезагрузки телефона снова запустите Shizuku, и Mika переподключится автоматически.</string>
-    <string name="phone_usage_note_shizuku">Shizuku используется для запуска встроенного помощника Mika. После запуска управление телефоном работает по Wi-Fi или мобильным данным без беспроводной отладки. Mika никогда не запускает Shizuku сам; после перезагрузки телефона откройте Shizuku и запустите его снова (беспроводную отладку используйте, только если Shizuku на этом устройстве запускается именно так), и Mika переподключится автоматически.</string>
     <string name="phone_shizuku_group">Shizuku</string>
     <string name="phone_shizuku_not_installed">Не установлен</string>
     <string name="phone_shizuku_not_running">Установлен · Не запущен</string>
     <string name="phone_shizuku_perm_needed">Запущен · Требуется разрешение</string>
     <string name="phone_shizuku_ready">Запущен · Разрешение предоставлено</string>
-    <string name="phone_shizuku_grant">Предоставить разрешение Shizuku</string>
-    <string name="phone_shizuku_open_app">Открыть Shizuku</string>
-    <string name="phone_shizuku_guide">Как запустить Shizuku</string>
-    <string name="phone_shizuku_footer">Mika никогда не запускает Shizuku сам. Если ваше устройство предлагает для запуска Shizuku только беспроводную отладку, включайте её только на время запуска Shizuku.</string>
-    <string name="phone_transport_title">Транспорт Shell</string>
-    <string name="phone_transport_sub">«Авто» сначала пробует Shizuku, когда он готов, а затем переходит на беспроводную отладку. При выборе Shizuku беспроводная отладка не используется никогда.</string>
-    <string name="phone_transport_auto">Авто</string>
+    <string name="phone_transport_title">Способ подключения</string>
     <string name="phone_transport_wireless">Беспроводная отладка</string>
     <string name="phone_transport_shizuku">Shizuku</string>
     <string name="phone_intro_short">Подключите один раз — дальше Mika будет подключаться сама, без компьютера.</string>
@@ -225,4 +213,16 @@
     <string name="phone_trouble_wireless_allow">На запрос выберите «Разрешить» и отметьте «Всегда разрешать в этой сети»</string>
     <string name="phone_trouble_wireless_wifi">Интернет не нужен, достаточно Wi-Fi</string>
     <string name="phone_success_sub">Теперь Mika может работать с приложениями за вас</string>
+    <string name="phone_ops_group_during">В обычное время</string>
+    <string name="phone_via_usb">Отладка по USB</string>
+    <string name="phone_wireless_paired">Сопряжено</string>
+    <string name="phone_wireless_not_paired">Не сопряжено</string>
+    <string name="phone_start_usb">Запуск с компьютера (USB)</string>
+    <string name="phone_start_shizuku_prefer">Сначала Shizuku</string>
+    <string name="phone_start_shizuku_only">Не включать отладку по Wi‑Fi</string>
+    <string name="phone_helper_group_wireless">Способ запуска</string>
+    <string name="phone_helper_group_other">Другие способы запуска</string>
+    <string name="phone_root_none">Нет на этом телефоне</string>
+    <string name="phone_unpair_wireless">Отменить сопряжение отладки по Wi‑Fi</string>
+    <string name="phone_helper_via">Подключено через %1$s</string>
 </resources>

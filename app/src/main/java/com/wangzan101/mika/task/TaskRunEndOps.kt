@@ -50,6 +50,7 @@ internal fun TaskService.summarizeStop(run: TaskRun, runId: String, draft: Strin
             }
         } finally {
             taskState._summarizing.update { it - runId }
+            taskState._closing.update { it - run.conversationId }
         }
     }
 }
@@ -57,11 +58,15 @@ internal fun TaskService.summarizeStop(run: TaskRun, runId: String, draft: Strin
 /** 失败通知仍只给短原因;对话里补上已确认的进度,下一次「继续」不会把它当成没做过。 */
 internal fun TaskService.summarizeFailure(run: TaskRun, runId: String, reason: String, store: ConversationStore) {
     MemoryRuntime.of(this).scope.launch {
-        val text = runCatching { run.checkpointSummary() }
-            .onFailure { if (it is CancellationException) throw it; MikaLog.w(TAG, "failure summary failed", it) }.getOrNull()
-        if (text != null) withContext(Dispatchers.IO) {
-            runCatching { store.updateTurn(run.conversationId, runId) { it.copy(outcome = reason + "\n" + text) } }
-                .onFailure { MikaLog.w(TAG, "could not save failure summary", it) }
+        try {
+            val text = runCatching { run.checkpointSummary() }
+                .onFailure { if (it is CancellationException) throw it; MikaLog.w(TAG, "failure summary failed", it) }.getOrNull()
+            if (text != null) withContext(Dispatchers.IO) {
+                runCatching { store.updateTurn(run.conversationId, runId) { it.copy(outcome = reason + "\n" + text) } }
+                    .onFailure { MikaLog.w(TAG, "could not save failure summary", it) }
+            }
+        } finally {
+            taskState._closing.update { it - run.conversationId }
         }
     }
 }

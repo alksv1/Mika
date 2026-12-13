@@ -17,7 +17,7 @@
     <string name="chat_example_replace_action">Ganti draf</string>
     <string name="recommendations_title">Tugas tersimpan</string>
     <string name="recommendations_drag">Seret untuk mengubah urutan</string>
-    <string name="recommendations_drag_hint">Seret pegangan untuk mengubah urutan tampilan.</string>
+    <string name="recommendations_drag_hint">Seret pegangan di kanan untuk mengurutkan; ketuk tanda minus di kiri untuk menghapus.</string>
     <string name="recommendations_move_up">Pindahkan ke atas</string>
     <string name="recommendations_move_down">Pindahkan ke bawah</string>
     <string name="recommendations_add">Tambah tugas</string>
@@ -57,7 +57,7 @@
     <string name="chat_missing">Kurang: %1$s</string>
     <string name="chat_go_settings">Buka Pengaturan</string>
     <string name="chat_menu">Menu</string>
-    <string name="drawer_personal">Asisten pribadi</string>
+    <string name="personal_history_title">Asisten pribadi</string>
     <string name="chat_new">Obrolan baru</string>
     <string name="chat_expand_steps">Tampilkan langkah</string>
     <string name="chat_view_process">Lihat prosesnya</string>
@@ -82,8 +82,14 @@
     <string name="drawer_phone_not_ready">Kontrol ponsel belum siap</string>
     <string name="all_ready">Semua siap</string>
     <string name="drawer_plans">Tugas terjadwal</string>
-    <string name="memory_and_skills">Memori &amp; keterampilan</string>
     <string name="drawer_browser">Browser</string>
+    <string name="drawer_all_features">Lainnya</string>
+    <string name="drawer_nav_pinned_hint">Tampilkan di bilah samping</string>
+    <string name="drawer_nav_more_hint">Disimpan di Lainnya</string>
+    <string name="drawer_nav_move_up">Pindahkan ke atas</string>
+    <string name="drawer_nav_move_down">Pindahkan ke bawah</string>
+    <string name="drawer_nav_pin">Tampilkan di bilah samping</string>
+    <string name="drawer_nav_unpin">Hapus dari bilah samping</string>
     <string name="drawer_recent">Terbaru</string>
     <string name="drawer_delete_title">Hapus obrolan ini?</string>
     <string name="drawer_delete_body">“%1$s” dan berkas di dalamnya akan dihapus.</string>
@@ -327,4 +333,8 @@
     <string name="chat_edited_resend">Kirim ulang</string>
     <string name="chat_resend_edited_title">Kirim ulang pesan yang diedit</string>
     <string name="chat_hide_edits">Sembunyikan editan</string>
+    <string name="recommendations_home_group">Beranda obrolan baru</string>
+    <string name="recommendations_edit_list">Edit</string>
+    <string name="drawer_nav_drag_hint">Tekan lama untuk mengurutkan</string>
+    <string name="drawer_update">Perbarui</string>
 </resources>

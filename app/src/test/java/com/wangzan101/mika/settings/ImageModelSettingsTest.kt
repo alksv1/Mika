@@ -14,13 +14,13 @@ import org.junit.rules.TemporaryFolder
 class ImageModelSettingsTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    @Test fun freshDefaultsAreOffAndAskBeforeSave() {
+    @Test fun freshDefaultsSaveWithoutAsking() {
         val state = ImageModelSettings(MemoryPrefs()).state.value
         assertFalse(state.enabled)
         assertNull(state.choice)
         assertEquals(ImageSettingsState.DEFAULT_MAX_PER_TASK, state.maxPerTask)
-        assertFalse(state.saveEnabled)
-        assertTrue(state.askBeforeSave)
+        assertTrue(state.saveEnabled)
+        assertFalse(state.askBeforeSave)
         assertFalse(state.askBeforeGenerate)
         assertTrue(state.supportsEdit)
     }

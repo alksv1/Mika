@@ -39,7 +39,7 @@ import com.wangzan101.mika.memory.ui.Link
 import com.wangzan101.mika.settings.ui.models.Page
 
 /** What an AI phone call needs on this phone, in the order a person sets it up. */
-internal enum class CallSetupStep { Voice, Phone, Helper, Audio, Standby }
+internal enum class CallSetupStep { Voice, Phone, Helper, Standby }
 
 /** The steps still to do; standby only counts once auto-answer is wanted. */
 internal fun callSetupMissing(
@@ -51,7 +51,6 @@ internal fun callSetupMissing(
         CallSetupStep.Phone -> !config.enabled || !device.phoneAllowed || !device.callNotificationsAllowed ||
             !state.prepared
         CallSetupStep.Helper -> !state.shellConnected
-        CallSetupStep.Audio -> !config.audioVerified
         CallSetupStep.Standby -> config.autoAnswer &&
             (!device.standbyNotificationsAllowed || device.batteryPolicy == CallBatteryPolicy.Restricted)
     }
@@ -67,7 +66,6 @@ private fun CallSetupStep.icon() = when (this) {
     CallSetupStep.Voice -> MikaIcons.Mic
     CallSetupStep.Phone -> MikaIcons.Phone
     CallSetupStep.Helper -> MikaIcons.Link
-    CallSetupStep.Audio -> MikaIcons.Sound
     CallSetupStep.Standby -> MikaIcons.Shield
 }
 
@@ -75,7 +73,6 @@ private fun CallSetupStep.title(): Int = when (this) {
     CallSetupStep.Voice -> R.string.calls_step_voice
     CallSetupStep.Phone -> R.string.calls_step_phone
     CallSetupStep.Helper -> R.string.calls_helper_name
-    CallSetupStep.Audio -> R.string.calls_step_audio
     CallSetupStep.Standby -> R.string.calls_step_standby
 }
 
@@ -119,20 +116,19 @@ internal fun CallReadyCard(missing: List<CallSetupStep>, config: CallConfig, sta
 internal fun CallChecklistPage(
     missing: List<CallSetupStep>, config: CallConfig, state: CallRuntimeState, device: CallDeviceControls,
     voiceSummary: String, canConfigure: Boolean, canStartStandby: Boolean,
-    onBack: () -> Unit, onVoice: () -> Unit, onPrepare: () -> Unit, onHelper: () -> Unit, onAudio: () -> Unit,
+    onBack: () -> Unit, onVoice: () -> Unit, onPrepare: () -> Unit, onHelper: () -> Unit,
     onStartStandby: () -> Unit,
 ) {
     val checks = device.readiness
     Page(stringResource(R.string.calls_checklist_title), onBack) {
         PageIntro(stringResource(R.string.calls_checklist_lead))
-        GroupCard(Modifier.testTag("call-checklist"), note = stringResource(R.string.calls_checklist_note)) {
+        GroupCard(Modifier.testTag("call-checklist")) {
             CallSetupStep.entries.forEachIndexed { index, step ->
                 val todo = step in missing
                 val subtitle = when (step) {
                     CallSetupStep.Voice -> if (todo) stringResource(R.string.calls_step_voice_missing) else voiceSummary
                     CallSetupStep.Phone -> stringResource(R.string.calls_step_phone_sub)
                     CallSetupStep.Helper -> stringResource(R.string.calls_step_helper_sub)
-                    CallSetupStep.Audio -> stringResource(R.string.calls_step_audio_sub)
                     CallSetupStep.Standby -> stringResource(R.string.calls_step_standby_sub)
                 }
                 // 每一步自己的「去做」:权限缺哪个开哪个;都给了还没启用就走准备流程
@@ -145,7 +141,6 @@ internal fun CallChecklistPage(
                         else -> null
                     }
                     CallSetupStep.Helper -> onHelper
-                    CallSetupStep.Audio -> onAudio
                     CallSetupStep.Standby -> when {
                         !checks.standbyNotificationsAllowed -> device.notificationAction
                         checks.batteryPolicy == CallBatteryPolicy.Restricted -> device.batteryAction
@@ -153,8 +148,7 @@ internal fun CallChecklistPage(
                     }
                 }?.takeIf { canConfigure }
                 val label = when {
-                    !todo -> if (step == CallSetupStep.Voice || step == CallSetupStep.Audio) R.string.calls_step_change else null
-                    step == CallSetupStep.Audio -> R.string.calls_step_test
+                    !todo -> if (step == CallSetupStep.Voice) R.string.calls_step_change else null
                     else -> R.string.calls_step_go
                 }
                 ListRow(

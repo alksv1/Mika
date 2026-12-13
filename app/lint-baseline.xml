@@ -1543,17 +1543,6 @@
 
     <issue
         id="ModifierParameter"
-        message="Modifier parameter should be named modifier"
-        errorLine1="internal fun PersonalReply(text: String, error: Boolean, bubble: Modifier = Modifier) {"
-        errorLine2="                                                         ~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/personal/ui/PersonalAgentScreen.kt"
-            line="301"
-            column="58"/>
-    </issue>
-
-    <issue
-        id="ModifierParameter"
         message="Modifier parameter should be the first optional parameter"
         errorLine1="fun RowScope.RowValue(text: String, tone: ValueTone = ValueTone.Plain, modifier: Modifier = Modifier) {"
         errorLine2="                                                                       ~~~~~~~~">

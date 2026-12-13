@@ -264,20 +264,18 @@ internal fun callVoiceSummary(runtime: CallRuntime): String {
     }
 }
 
-/**
- * 「手机通话音频」: how call audio reaches Mika on this phone, and the user's confirmation that both directions work.
- * Auto-answer stays blocked until that confirmation, for the route in use.
- */
+/** 「手机通话音频」: how call audio reaches Mika on this phone. Phones differ, so the user picks the route that works. */
 @Composable
 internal fun CallAudioScreen(
-    config: CallConfig, audioDetail: String?, canConfigure: Boolean, canVerify: Boolean,
-    onMode: (CallAudioMode) -> Unit, onVerify: (Boolean) -> Unit, onBack: () -> Unit,
+    config: CallConfig, audioDetail: String?, canConfigure: Boolean,
+    onMode: (CallAudioMode) -> Unit, onBack: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val context = LocalContext.current
+    val audioNote = listOfNotNull(audioDetail, CallAudioConflicts.hint(context)).joinToString("\n")
     PageScaffold(stringResource(R.string.calls_audio_title), onBack, Modifier.testTag("call-audio")) {
         PageIntro(stringResource(R.string.calls_audio_lead))
         GroupLabel(stringResource(R.string.calls_audio_route))
-        GroupCard {
+        GroupCard(note = audioNote) {
             CallAudioMode.entries.forEachIndexed { i, mode ->
                 RadioRow(
                     stringResource(if (mode == CallAudioMode.DIRECT) R.string.calls_audio_direct else R.string.calls_audio_redirect),
@@ -288,27 +286,11 @@ internal fun CallAudioScreen(
                 )
             }
         }
-        GroupLabel(stringResource(R.string.calls_audio_check))
-        val context = LocalContext.current
-        val audioNote = listOfNotNull(audioDetail, stringResource(R.string.calls_audio_footer), CallAudioConflicts.hint(context)).joinToString("\n")
-        GroupCard(note = audioNote) {
-            Row(
-                Modifier.fillMaxWidth().toggleable(config.audioVerified, enabled = canVerify, role = Role.Checkbox, onValueChange = onVerify)
-                    .padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 48.dp).testTag("call-audio-verified"),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(config.audioVerified, onCheckedChange = null, enabled = canVerify)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.calls_audio_verified), style = MikaType.Body)
-                    Text(stringResource(R.string.calls_verify_note), style = MikaType.Hint, color = c.ink3)
-                }
-            }
-        }
     }
 }
 
-/** The status shown on the audio row. */
+/** The route shown on the audio row. */
 @Composable
 internal fun callAudioSummary(config: CallConfig): String = stringResource(
     if (config.audioMode == CallAudioMode.DIRECT) R.string.calls_audio_direct else R.string.calls_audio_redirect,
-) + " · " + stringResource(if (config.audioVerified) R.string.calls_audio_checked else R.string.calls_audio_unchecked)
+)

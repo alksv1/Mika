@@ -1,6 +1,7 @@
 package com.wangzan101.mika.task.ui
 
 import com.wangzan101.mika.i18n.ClockFormat
+import com.wangzan101.mika.ui.components.MikaTextField
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +34,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -242,7 +242,7 @@ fun PlanEditorDialog(
                         Spacer(Modifier.height(MikaSpace.S12))
                         GroupCard {
                             Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-                                OutlinedTextField(
+                                MikaTextField(
                                     value = draft.content,
                                     onValueChange = { draft = draft.copy(content = it) },
                                     modifier = Modifier.fillMaxWidth().testTag("plan-editor-content").keepsKeyboard(),
@@ -354,7 +354,7 @@ fun PlanEditorDialog(
                                         }
                                     }
                                     Spacer(Modifier.height(10.dp))
-                                    OutlinedTextField(
+                                    MikaTextField(
                                         value = draft.intervalMinutes,
                                         onValueChange = { draft = draft.copy(intervalMinutes = it) },
                                         modifier = Modifier.fillMaxWidth().testTag("plan-editor-interval-minutes").keepsKeyboard(),
@@ -473,7 +473,7 @@ fun PlanEditorDialog(
                                 }
                                 AnimatedVisibility(conditionExpanded) {
                                     Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) {
-                                        OutlinedTextField(
+                                        MikaTextField(
                                             value = draft.condition,
                                             onValueChange = { draft = draft.copy(condition = it) },
                                             modifier = Modifier.fillMaxWidth().testTag("plan-editor-condition").keepsKeyboard(),
@@ -495,7 +495,7 @@ fun PlanEditorDialog(
                                                 tags = listOf("plan-editor-notify-change", "plan-editor-notify-each"),
                                             )
                                             Spacer(Modifier.height(10.dp))
-                                            OutlinedTextField(
+                                            MikaTextField(
                                                 value = draft.cooldownMinutes,
                                                 onValueChange = { draft = draft.copy(cooldownMinutes = it) },
                                                 modifier = Modifier.fillMaxWidth().testTag("plan-editor-cooldown").keepsKeyboard(),
@@ -534,7 +534,7 @@ fun PlanEditorDialog(
                                         }
                                         PlanExecutionWindow.Custom -> {
                                             Spacer(Modifier.height(10.dp))
-                                            OutlinedTextField(
+                                            MikaTextField(
                                                 value = draft.executionZone,
                                                 onValueChange = { draft = draft.copy(executionZone = it) },
                                                 modifier = Modifier.fillMaxWidth().testTag("plan-editor-window-zone").keepsKeyboard(),
@@ -542,7 +542,7 @@ fun PlanEditorDialog(
                                                 singleLine = true,
                                             )
                                             Spacer(Modifier.height(10.dp))
-                                            OutlinedTextField(
+                                            MikaTextField(
                                                 value = draft.windowStart,
                                                 onValueChange = { draft = draft.copy(windowStart = it) },
                                                 modifier = Modifier.fillMaxWidth().testTag("plan-editor-window-start").keepsKeyboard(),
@@ -560,7 +560,7 @@ fun PlanEditorDialog(
                                                 },
                                             )
                                             Spacer(Modifier.height(10.dp))
-                                            OutlinedTextField(
+                                            MikaTextField(
                                                 value = draft.windowEnd,
                                                 onValueChange = { draft = draft.copy(windowEnd = it) },
                                                 modifier = Modifier.fillMaxWidth().testTag("plan-editor-window-end").keepsKeyboard(),

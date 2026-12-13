@@ -106,7 +106,7 @@ abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRunti
     protected open fun onMonitorStart() {}
 
     /** 任务正在等的提问,给渠道的收件规则用。 */
-    protected fun activeAsk(threadId: String): Delivery.Ask? = app.taskState.run(threadId)?.activeAsk
+    protected fun activeAsk(threadId: String): Delivery.Ask? = app.taskState.asking(threadId)?.activeAsk
 
     /** 收件规则要回给主人的提示走发件箱,和任务结果同一条重试路径。 */
     protected suspend fun reportNotice(peer: ChannelPeer, notice: Delivery.Notice) {

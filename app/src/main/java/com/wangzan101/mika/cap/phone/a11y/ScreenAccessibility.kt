@@ -43,7 +43,7 @@ open class ScreenAccessibility : AccessibilityService() {
         splash = MainSplashSkip(this) { pkg ->
             val app = application as? com.wangzan101.mika.MikaApp
             app != null && com.wangzan101.mika.settings.FeatureFlags.get(this).splashSkip() &&
-                app.appAccess.current().denial(pkg) == null && !app.phone.smsLogin.privateLoginActive
+                app.appAccess.current().denial(pkg) == null
         }
         // 配对时读码、引导页打勾都看它;连上和断开各记一句,排查「明明开着却当没开」
         Log.i(TAG, "accessibility service connected")
@@ -100,10 +100,8 @@ open class ScreenAccessibility : AccessibilityService() {
         }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && splash != null && displayOf(event) == Display.DEFAULT_DISPLAY) splash?.onWindowState()
         val app = application as? com.wangzan101.mika.MikaApp
-        // Do not copy local consent fields or privately filled code events into teaching/observers.
-        if (app != null && (app.appAccess.sensitiveUi && event.packageName?.toString() == app.packageName ||
-                app.phone.smsLogin.isPrivate(event.packageName?.toString()) ||
-                app.phone.smsLogin.privateLoginActive && event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED)) return
+        // Do not copy local consent fields into teaching/observers.
+        if (app != null && app.appAccess.sensitiveUi && event.packageName?.toString() == app.packageName) return
         val access = app?.appAccess?.current()
         if (access != null && access.denial(event.packageName?.toString()) != null) return
         app?.runningCalls?.onCallerLabelEvent(this, event)

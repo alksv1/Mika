@@ -41,7 +41,6 @@
     <string name="task_error">작업 오류: %1$s</string>
     <string name="task_app_blocked">“%1$s”이(가) 비활성화되어 있어서 Mika가 읽거나 조작할 수 없어요. 설정 › 앱 접근에서 허용한 뒤 다시 시도하세요.</string>
     <string name="task_app_this_app">이 앱</string>
-    <string name="task_app_access_unavailable">앱 접근 설정을 읽을 수 없어요. 설정 › 앱 접근에서 초기화한 뒤 다시 시도하세요.</string>
     <string name="task_app_protected">이 화면은 직접 처리해야 해요. Mika가 자동으로 할 수 없어요.</string>
     <string name="task_app_unverified">어떤 앱이 앞에 있는지 확인하지 못해서 더 이상 진행하지 않았어요. 다시 시도하거나 대상 앱을 먼저 여세요.</string>
     <string name="task_condition_interrupted">조건 확인이 중단됐어요</string>
@@ -72,19 +71,10 @@
     <string name="task_stopped_body">이 작업을 중지했어요</string>
     <string name="gate_user_on_page">페이지를 사용 중이라 Mika가 멈췄어요</string>
     <string name="task_no_phone_helper_usb">휴대전화 도우미가 멈췄어요(보통 휴대전화를 재부팅한 뒤에 생겨요). Mika를 열고 USB 시작 명령을 다시 실행하세요. “휴대전화 제어 설정”에서 명령을 복사할 수 있어요. 웹과 파일 작업은 영향이 없어요.</string>
-    <string name="drawer_screens">백그라운드 화면</string>
-    <string name="screens_title">백그라운드 화면</string>
-    <string name="screens_empty">지금 실행 중인 작업이 없어요.</string>
-    <string name="screens_note">실행 중인 작업은 각자 백그라운드 화면에서 일해서 내 화면은 자유로워요. 작업을 누르면 그 채팅으로 돌아가요.</string>
-    <string name="screens_using_app">%1$s 사용 중</string>
-    <string name="screens_using_browser">브라우저 사용 중</string>
-    <string name="screens_no_app">아직 앱을 열지 않았어요</string>
-    <string name="screens_app_unknown">지금 어떤 앱이 열려 있는지 알 수 없어요</string>
     <string name="screens_preview">실시간 화면 보기</string>
     <string name="screens_hide_preview">실시간 화면 숨기기</string>
     <string name="screens_waiting">대기 중</string>
     <string name="screens_needs_you">확인 필요</string>
-    <string name="screens_zoom">이 화면 확대</string>
     <string name="task_trigger_time_limit">예약 작업이 %1$d분을 넘겨서 멈췄어요.</string>
     <string name="trigger_failed_streak">예약 작업이 %1$d번 연속 실패했어요</string>
     <string name="trigger_failed_streak_hint">예약 작업 페이지에서 이 계획을 일시 중지하거나 바꿀 수 있어요.</string>

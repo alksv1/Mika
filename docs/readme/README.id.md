@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 301889b90216 -->
+<!-- translated-from: README.md @ eb7eb50f49c5 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -78,7 +78,7 @@ Anda juga bisa mengucapkan:
 - **File**: "Transkripsikan rekaman ini dan jadikan notulen rapat", "Gabungkan tabel di tangkapan layar ini menjadi satu lembar Excel" <sub>(setiap obrolan punya sandbox Linux yang menjalankan Python, Node, dan shell)</sub>
 - **Kreasi**: kirim foto, "ganti latar belakangnya jadi pantai"; "buat video 5 detik dari foto ini" <sub>(gambar dengan OpenAI atau Gemini, video dengan Volcengine Ark Seedance atau OpenAI, semuanya memakai kunci Anda sendiri)</sub>
 - **Panggilan**: "Telepon tukang servis dan tanyakan jam berapa dia bisa datang memperbaiki AC besok"; setelah panggilan, susun pesan tindak lanjut <sub>(mode Standar: pengenalan suara → model chat Anda → sintesis suara, model apa pun bisa; atau Waktu nyata dengan OpenAI Realtime atau Volcengine Ark Doubao)</sub>
-- **Data ponsel**: "Pindahkan rapat besok ke jam 4 dan kirim SMS ke semua yang diundang", "Kode verifikasi barusan berapa?", "Nyalakan Jangan Ganggu dan matikan besok jam 7" <sub>(bertanya dulu sebelum menghapus atau mengirim SMS)</sub>
+- **Data ponsel**: "Pindahkan rapat besok ke jam 4 dan kirim SMS ke semua yang diundang", "Kode verifikasi barusan berapa?", "Nyalakan Jangan Ganggu dan matikan besok jam 7"
 - **Otomatisasi**: "Lakukan check-in harian saya di aplikasi belanja ini, dan mulai sekarang setiap hari jam 8", "Beri tahu saya kalau harga barang ini turun lebih dari Rp500.000"
 - **Aplikasi mini**: "Buatkan pencatat minum air", "Berapa banyak air yang saya minum minggu ini?" <sub>(alat kecil yang dibuat Mika di chat, masing-masing dengan data dan tampilannya sendiri; tugas terjadwal dan pengingat juga bisa mencatat ke dalamnya)</sub>
 
@@ -145,7 +145,7 @@ Anda juga bisa tidak memakai kunci dan masuk dengan akun ChatGPT (Plus / Pro), x
 
 ## Ponsel apa saja
 
-Obrolan, web, dan file berjalan mulai Android 10; mengoperasikan aplikasi butuh Android 12, dan **disarankan Android 14+**. Tidak yakin ponsel Anda mampu? Jalankan Pengaturan › Lanjutan › Pemulihan & perbaikan › **Pemeriksaan kompatibilitas**: butuh sekitar satu menit, dan Anda bisa [mengirimkan hasilnya kepada kami](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) dengan sekali ketuk.
+Obrolan, web, dan file berjalan mulai Android 10; mengoperasikan aplikasi butuh Android 12, dan **disarankan Android 14+**. Tidak yakin ponsel Anda mampu? Jalankan Pengaturan › Lanjutan › **Pemeriksaan kompatibilitas**: butuh sekitar satu menit, dan Anda bisa [mengirimkan hasilnya kepada kami](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) dengan sekali ketuk.
 
 <details>
 <summary>Persyaratan rinci</summary>
@@ -161,8 +161,8 @@ Obrolan, web, dan file berjalan mulai Android 10; mengoperasikan aplikasi butuh 
 
 ## Privasi & keamanan
 
-- **Tidak ada server Mika**: apa yang Anda ucapkan dan apa yang ada di layar hanya dikirim ke penyedia model yang Anda siapkan; kunci API dan memori disimpan terenkripsi di ponsel, obrolan dan catatan jalannya tugas tetap di perangkat, dan pemeriksaan pembaruan hanya menghubungi GitHub (serta mirror pembaruan yang tercantum di Tentang; aktif secara bawaan, bisa Anda ubah atau matikan).
-- Memori hanya menyimpan preferensi dan cara kerja yang sudah Anda sampaikan dengan jelas, dan Anda bisa melihat, mengubah, atau menghapusnya; kata sandi, kode verifikasi, dan nomor kartu tidak pernah disimpan.
+- **Tidak ada server Mika**: apa yang Anda ucapkan dan apa yang ada di layar hanya dikirim ke penyedia model yang Anda siapkan; kunci API disimpan terenkripsi di ponsel; memori, obrolan, dan catatan jalannya tugas tetap di perangkat (cadangan dan transfer Android membawanya ke ponsel baru, tanpa kunci), dan pemeriksaan pembaruan hanya menghubungi GitHub (serta mirror pembaruan yang tercantum di Tentang; aktif secara bawaan, bisa Anda ubah atau matikan).
+- Memori hanya menyimpan preferensi dan cara kerja yang sudah Anda sampaikan dengan jelas, dan Anda bisa melihat, mengubah, atau menghapusnya; kata sandi, kode, dan nomor kartu hanya disimpan jika Anda memintanya untuk diingat.
 - Mengoperasikan aplikasi dan situs web pihak ketiga secara otomatis bisa melanggar ketentuan layanan mereka, jadi gunakan pertimbangan Anda sendiri. Untuk hal penting, gunakan mode Tanya dan periksa hasilnya ([penafian](../disclaimer.en.md)). Aplikasi seperti WeChat punya kontrol risiko sendiri dan bisa menampilkan peringatan keamanan atau membatasi login saat dioperasikan otomatis: jaga frekuensinya dan berhati-hatilah dengan akun penting.
 
 <details>

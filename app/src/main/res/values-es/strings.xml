@@ -167,4 +167,7 @@
     <string name="desk_report_cancelled">Cancelada</string>
     <string name="desk_task_not_started">La tarea no llegó a empezar. Abre Mika e inténtalo de nuevo.</string>
     <string name="sheet_no_matches">No hay coincidencias</string>
+    <string name="drawer_project_new_short">Nuevo</string>
+    <string name="drawer_project_new_desc">Los chats de un proyecto comparten los mismos archivos: lo que un chat descarga o crea, el siguiente lo puede usar enseguida. Útil para tareas que haces en varias sesiones.</string>
+    <string name="drawer_project_name_example">Nombre del proyecto, p. ej. «Presupuesto de casa»</string>
 </resources>

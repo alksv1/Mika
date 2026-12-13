@@ -574,8 +574,10 @@ class DeskChatOpsTest {
             executor = { id, words -> made += "executor:$id"; DeskToolExecutor(port, DeskLedger(), words, { 0L }, id) },
             brain = { _, _ -> brain },
         )
-        val store = ConversationStore(tmp.newFolder())
-        store.setDeskParent("child-1", "c")
+        // 子会话只在所属聊天已经不在时才会单独打开(否则打开的是所属聊天):这里所属聊天从没存下来,重启后子会话自己露出来
+        val dir = tmp.newFolder()
+        ConversationStore(dir).setDeskParent("child-1", "c")
+        val store = ConversationStore(dir)
         val running = MutableStateFlow<TaskState>(TaskState.Running(1, "working"))
         val vm = ChatViewModel(backgroundScope, MutableStateFlow(TaskState.Idle), MutableStateFlow(Takeover.Stage.None), actions, store,
             io = StandardTestDispatcher(testScheduler), desk = deps, sandboxReady = MutableStateFlow(true),

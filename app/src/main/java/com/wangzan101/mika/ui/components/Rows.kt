@@ -87,10 +87,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** 分组小标题:13 / 500,辅助文字色。 */
+/** 分组小标题:13 / 500,辅助文字色。往里缩 16,和卡片里的图标、文字起点对齐(不停在卡片外沿)。 */
 @Composable
 fun GroupLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.padding(top = 8.dp, bottom = 8.dp), style = MikaType.Label, color = MikaTheme.colors.ink3)
+    Text(text, modifier.padding(start = 16.dp, top = 6.dp, bottom = 8.dp), style = MikaType.Label, color = MikaTheme.colors.ink3)
 }
 
 /** 分组下面的说明,和卡片里的文字对齐。 */
@@ -102,14 +102,14 @@ fun FooterNote(text: String, modifier: Modifier = Modifier, color: Color = Color
     )
 }
 
-/** 一行摘要 + 可展开的「详情」:默认只显示 [summary],点「详情」展开 [detail] 全文。间距由调用方用 [modifier] 给。 */
+/** 一行摘要 + 可展开的「详情」:默认只显示 [summary](可以为空,只留「详情」),点「详情」展开 [detail] 全文。间距由调用方用 [modifier] 给。 */
 @Composable
 fun DetailNote(summary: String, detail: String, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
     val reduce = MikaTheme.reduceMotion
     val chevronAngle by animateFloatAsState(if (open) 90f else 0f, MikaMotion.switch(reduce), label = "detail-chevron")
     Column(modifier) {
-        Text(summary, style = MikaType.Hint, color = MikaTheme.colors.ink3)
+        if (summary.isNotBlank()) Text(summary, style = MikaType.Hint, color = MikaTheme.colors.ink3)
         if (detail.isNotBlank()) {
             Row(
                 Modifier.clickable { open = !open }.padding(top = 4.dp),
@@ -118,11 +118,11 @@ fun DetailNote(summary: String, detail: String, modifier: Modifier = Modifier) {
                 DirectionalIcon(
                     MikaIcons.Chevron, null,
                     Modifier.size(MikaSize.SmallIcon).rotate(chevronAngle),
-                    tint = MikaTheme.colors.accent,
+                    tint = MikaTheme.colors.ink2,
                 )
                 Text(
                     tr(R.string.details), Modifier.padding(start = 2.dp),
-                    style = MikaType.Hint.copy(fontWeight = FontWeight.SemiBold), color = MikaTheme.colors.accent,
+                    style = MikaType.Hint.copy(fontWeight = FontWeight.SemiBold), color = MikaTheme.colors.ink2,
                 )
             }
             AnimatedVisibility(
@@ -241,7 +241,7 @@ fun FoldRow(
                         ValueTone.Ok -> if (LocalPlainList.current) c.ink3 else c.ok
                         ValueTone.Warn -> c.warn
                         ValueTone.Bad -> c.bad
-                        ValueTone.Link -> c.accent
+                        ValueTone.Link -> c.ink
                     }
                     Text(
                         trailingText,
@@ -282,13 +282,13 @@ private fun FoldExpandPill(expanded: Boolean, reduceMotion: Boolean) {
     }
 }
 
-/** 图标块的底色和图形色。默认中性;只有状态才上色。 */
+/** 图标块的底色和图形色。默认中性;只有状态才上色。[Accent] 是「添加」这类动作行,也用黑白,不用强调色。 */
 enum class TileTone {
     Neutral, Accent, Ok, Warn, Bad;
 
     fun colors(c: MikaColors): Pair<Color, Color> = when (this) {
         Neutral -> c.neutralSoft to c.ink
-        Accent -> c.accentSoft to c.accent
+        Accent -> c.neutralSoft to c.ink
         Ok -> c.okSoft to c.ok
         Warn -> c.warnSoft to c.warn
         Bad -> c.badSoft to c.bad
@@ -305,7 +305,8 @@ fun IconTile(icon: ImageVector, tone: TileTone = TileTone.Neutral, brandTile: Co
     // 简约列表:图标直接画,不垫底块;占位宽度不变,分隔线和文字仍对齐
     if (brandTile == null && LocalPlainList.current) {
         Box(Modifier.size(MikaSize.Tile), contentAlignment = Alignment.Center) {
-            Icon(icon, null, Modifier.size(22.dp), tint = if (tone == TileTone.Neutral || tone == TileTone.Ok) MikaTheme.colors.ink else fg)
+            // 图标比标题浅一档:先看到字,图标只是帮着认
+            Icon(icon, null, Modifier.size(22.dp), tint = if (tone == TileTone.Neutral || tone == TileTone.Ok) MikaTheme.colors.ink2 else fg)
         }
         return
     }
@@ -433,18 +434,32 @@ fun RowScope.RowValue(text: String, tone: ValueTone = ValueTone.Plain, modifier:
             ValueTone.Ok -> if (LocalPlainList.current) c.ink3 else c.ok
             ValueTone.Warn -> c.warn
             ValueTone.Bad -> c.bad
-            ValueTone.Link -> c.accent
+            ValueTone.Link -> c.ink
         },
         maxLines = 1,
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
     )
 }
 
-/** 行尾的小箭头:点进去还有一页。 */
+/**
+ * 行尾的小箭头:点进去还有一页。比行尾的值再淡一档,一页几十个箭头不抢眼。
+ * 图形只占 16dp 图标中间一小条,左边本来就空着:往左让出 [ChevronTuck] 的位置,值和箭头之间不再空一大截,
+ * 箭头自己的位置不动。
+ */
 @Composable
 fun RowChevron() {
-    DirectionalIcon(MikaIcons.Chevron, null, Modifier.size(MikaSize.SmallIcon), tint = MikaTheme.colors.ink3)
+    DirectionalIcon(
+        MikaIcons.Chevron, null,
+        Modifier.layout { m, c ->
+            val p = m.measure(c)
+            val tuck = ChevronTuck.roundToPx().coerceAtMost(p.width)
+            layout(p.width - tuck, p.height) { p.placeRelative(-tuck, 0) }
+        }.size(MikaSize.SmallIcon),
+        tint = MikaTheme.colors.ink3.copy(alpha = 0.6f),
+    )
 }
+
+private val ChevronTuck = 8.dp
 
 /** 单选行:左边圆圈,选中时实心强调色。分隔线从文字处开始。 */
 @Composable

@@ -55,7 +55,7 @@
     <string name="model_url_unencrypted">این نشانی رمزگذاری نشده است؛ دیگران در شبکه ممکن است کلید API و گفتگوهای شما را ببینند.</string>
     <string name="model_probe_failed">درخواست فراخوانی ابزار آزمایشی از %1$s ناموفق بود: %2$s</string>
     <string name="model_probe_timeout">%1$s ظرف %2$d ثانیه به فراخوانی ابزار آزمایشی پاسخ نداد</string>
-    <string name="model_self_hosted_note">نشانی 127.0.0.1 به همین گوشی اشاره دارد. اگر سرور روی رایانهٔ شما اجرا می‌شود، آن را با نشانی شبکهٔ محلی رایانه جایگزین کنید و سرور را طوری تنظیم کنید که اتصال‌های شبکه را نیز بپذیرد.</string>
+    <string name="model_self_hosted_note">اگر سرور روی رایانهٔ شماست، نشانی شبکهٔ محلی رایانه را بگذارید و بگذارید سرور اتصال‌های شبکه را بپذیرد.</string>
     <string name="preset_custom">سفارشی</string>
     <string name="model_manual_name">نام مدل</string>
     <string name="model_no_catalog_note">ارائه‌دهنده هیچ مدلی برنگرداند. شناسهٔ مدل را وارد کنید، «ذخیره بدون آزمون» را بزنید و نقش آن را در جزئیات ارائه‌دهنده مشخص کنید.</string>
@@ -64,7 +64,7 @@
     <string name="model_manual_catalog_note">شناسهٔ مدل را از مستندات ارائه‌دهنده وارد کنید. پس از ذخیره، نقش آن را در جزئیات ارائه‌دهنده مشخص کنید.</string>
     <string name="model_save_untested">ذخیره بدون آزمون</string>
     <string name="model_save_untested_title">بدون آزمون ذخیره شود؟</string>
-    <string name="model_save_untested_body">میکا این ارائه‌دهنده را با نشانی و کلید واردشده، بدون دریافت فهرست مدل‌ها یا اجرای درخواست آزمایشی ذخیره می‌کند. میکا به مدلی نیاز دارد که بتواند ابزارها را فراخوانی کند؛ مدل آزمایش‌نشده ممکن است متصل نشود یا ابزارها را فراخوانی نکند. می‌توانید بعداً آن را از صفحهٔ ارائه‌دهنده آزمایش کنید.</string>
+    <string name="model_save_untested_body">آزموده نشده: ممکن است این ارائه‌دهنده وصل نشود یا ابزار را صدا نزند. پس از ذخیره می‌توانید در صفحهٔ آن «آزمون دوباره» بزنید.</string>
     <string name="model_save_untested_confirm">با این حال ذخیره کن</string>
     <string name="model_saved_untested">%1$s بدون آزمون ذخیره شد. می‌توانید فهرست مدل‌ها را در صفحهٔ ارائه‌دهنده تازه‌سازی کنید.</string>
     <string name="cap_typed">دستی واردشده</string>

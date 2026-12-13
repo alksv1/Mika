@@ -33,7 +33,7 @@
     <string name="chat_missing">موارد لازم: %1$s</string>
     <string name="chat_go_settings">باز کردن تنظیمات</string>
     <string name="chat_menu">منو</string>
-    <string name="drawer_personal">دستیار شخصی</string>
+    <string name="personal_history_title">دستیار شخصی</string>
     <string name="chat_new">گفتگوی جدید</string>
     <string name="chat_expand_steps">نمایش مراحل</string>
     <string name="chat_view_process">مشاهدهٔ روند کار</string>
@@ -58,8 +58,14 @@
     <string name="drawer_phone_not_ready">کنترل گوشی آماده نیست</string>
     <string name="all_ready">همه‌چیز آماده است</string>
     <string name="drawer_plans">کارهای زمان‌بندی‌شده</string>
-    <string name="memory_and_skills">حافظه و مهارت‌ها</string>
     <string name="drawer_browser">مرورگر</string>
+    <string name="drawer_all_features">بیشتر</string>
+    <string name="drawer_nav_pinned_hint">نمایش در نوار کناری</string>
+    <string name="drawer_nav_more_hint">در بیشتر</string>
+    <string name="drawer_nav_move_up">انتقال به بالا</string>
+    <string name="drawer_nav_move_down">انتقال به پایین</string>
+    <string name="drawer_nav_pin">نمایش در نوار کناری</string>
+    <string name="drawer_nav_unpin">حذف از نوار کناری</string>
     <string name="drawer_recent">اخیر</string>
     <string name="drawer_delete_title">این گفتگو حذف شود؟</string>
     <string name="drawer_delete_body">«%1$s» و فایل‌های داخل آن حذف می‌شوند.</string>
@@ -257,7 +263,7 @@
     <string name="recommendations_save_failed">ذخیره ممکن نشد. دوباره تلاش کنید.</string>
     <string name="recommendations_title">کارهای ذخیره‌شده</string>
     <string name="recommendations_drag">برای تغییر ترتیب بکشید</string>
-    <string name="recommendations_drag_hint">دستگیره را بکشید تا ترتیب نمایش تغییر کند.</string>
+    <string name="recommendations_drag_hint">برای جابه‌جایی، دستگیرهٔ سمت راست را بکشید؛ برای حذف، روی منفیِ سمت چپ بزنید.</string>
     <string name="recommendations_move_up">انتقال به بالا</string>
     <string name="recommendations_move_down">انتقال به پایین</string>
     <string name="recommendations_title_label">عنوان</string>
@@ -342,4 +348,8 @@
     <string name="chat_edited_resend">ارسال دوباره</string>
     <string name="chat_resend_edited_title">ارسال دوباره پیام ویرایش‌شده</string>
     <string name="chat_hide_edits">پنهان کردن ویرایش‌ها</string>
+    <string name="recommendations_home_group">صفحهٔ آغاز گفتگوی تازه</string>
+    <string name="recommendations_edit_list">ویرایش</string>
+    <string name="drawer_nav_drag_hint">برای مرتب‌سازی نگه دارید</string>
+    <string name="drawer_update">به‌روزرسانی</string>
 </resources>

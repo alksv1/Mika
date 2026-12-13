@@ -10,10 +10,12 @@
 - **标准电话的出声和思考**:朗读服务支持流式 PCM、语速是默认时,一句回复的第一块边合成边播,后面几块在后台先合成(`CascadeVoiceSession.speakStream`、`prepareSpeech`);开场白在拿静音、开音频的同时就开始合成。电话里的思考档位压到 low 以下(`phoneEffortCap`,模型仍是「通话方式 › 想」选的那个)。
 - **AI 电话的入口**(`core/calls/PhoneCallsCapability.kt`):任务里的 `phone_call_state`、`phone_call_dial`、`phone_call_answer`、`phone_call_hangup`、`phone_call_takeover`;只拨用户明确要求的号码,结果不明时先查状态、不重拨。安卓实现是 `app/calls/AndroidPhoneCallPort.kt`。
 - **通话运行时**(`app/calls/CallRuntime.kt`):同一时刻只有一次 AI 通话;运营商通话本身仍归系统拨号器,Mika 经 `MikaInCallService` 拿通话状态和音频。来电待命是前台服务 `CallStandbyService`,开了自动接听时接起来电。
+- **自动接听的前提**:AI 电话准备好(权限、电话伴侣、内置助手、通知)、通话语音配好凭据、接听范围有可接的号码就能打开,不要求先打测试电话、也不要求先测连接;实时语音的连接测试只是语音服务页上的状态。接听范围默认陌生号码(`CallConfig.incomingScope = STRANGERS`,要通讯录权限,打开开关时顺带申请);存过设置的沿用原来的范围(`CallSettings.read`)。
+- **双方声音的确认**(`app/calls/CallAudioCheck.kt`):第一通 AI 接打的电话(`Work.aiActive`)结束后,在通话结束通知的频道里发一条「双方声音正常吗？」,带「正常」「不正常」两个按钮(`CallNotifications.audioCheck`,回到 `CallNotificationAction`)。每次安装只问一次(`CallSettings.claimAudioCheck`);「不正常」关掉自动接听,后台待命随设置一起停。
 - **手机通话音频的两种走法**(`app/cap/phone/shell/ShellCallAudio.kt`,内置助手里跑):直连(`USAGE_VOICE_COMMUNICATION` 指定电话上行设备)和重定向(安卓 13 起的 PSTN 通话转接)。设置里选的那种先试,走不通(上行路由不上、开场写入被系统作废等)时同一次接通里接着试另一种(`ShellCallAudio.candidates`),两种都失败才把通话交还系统,报错里两种各带一句和当时的收发设备。准备清单的「就绪」也按「两种里有一种给得出」算。接通后下行录音一直没声音(有的机型录音会悄悄停在静音上),助手重建录音,一通电话最多 4 次(`CaptureLivenessPolicy`);播放端的重建仍有次数上限,用完照旧交还系统。
 - **AI 通话时静音手机麦克风**:通用做法是请 Telecom 静音手机麦克风,免得手机周围的声音进上行,助手全程核对静音还在。有的机型静音会把整条上行静掉,连注入的 AI 音频也发不出去,这些机型登记在 `VendorFamily.callMuteSilencesInjectedUplink`(目前只有华为系 EMUI / HarmonyOS),App(`TelecomMuteLease`)和助手(`ShellCallAudio`)按同一判断不静音、不核对静音;代价是手机周围的声音对方可能听到。荣耀 MagicOS 待真机确认。
 - **通话音频被占**(`app/calls/CallAudioConflicts.kt`):手机自带的通话自动录音、AI 通话助手会先占住通话音频(安卓同一时刻一般只让一方录通话),Mika 只通一个方向,自己又读不到是谁占着。
-  所以只提示用户关掉:「手机通话音频」页常驻一句;通话记录疑似单向(音频桥中途断了记成 `CallRecord.audioFailed`,或 `audioReport` 里 Mika 说了话却没检测到对方说话、Mika 的声音电话一个字节没收)时在结果下面说一句;`mika_call_state` 在音频还没确认时多带一条提示(字段 audio_conflict_hint)。
+  所以只提示用户关掉:「手机通话音频」页常驻一句;通话记录疑似单向(音频桥中途断了记成 `CallRecord.audioFailed`,或 `audioReport` 里 Mika 说了话却没检测到对方说话、Mika 的声音电话一个字节没收)时在结果下面说一句;`mika_call_state` 也带这条提示(字段 audio_conflict_hint)。
   按 `Build.MANUFACTURER`/`BRAND` 认出小米、红米、POCO 时再点名系统电话里的「通话录音」自动录音和「小爱通话」,认不出的只给通用说法。
 - **电话里的前台**(`app/calls/PhoneDesk.kt`):只有 `ask_owner`(请示主人),没有派活、取消和查询;问题写进这通电话所属的对话,同时发一条能直接回复的通知(`OwnerQuestions`),先到的回答算数。主人的回复和任务状态只交给模型转述,不原样念给对方。
 - **通话模板**(`app/calls/templates/CallTemplateStore.kt`,页面 `CallTemplatesScreen`):用户把常打的那类电话各存一份任务,可带类别(core 的 `PhoneCallScene`,英文 id)和预存号码,和通话交代一样加密存在本机;没有内置模板。外拨页目标下面一行选模板,任务填进目标再改;号码旁可从系统联系人选择器选号码(不要通讯录权限)。Agent 那边,用户存了模板时拨号工具的说明里列出来(`PhoneCallsCapability.templatesSection`),一个都没有就不出这一段;拨号任务的 `scene` 只认 `PhoneCallScene` 里的 id。带类别的任务在通话提示词里多一行「这类电话对方常问什么」(`CallScenes`,中英两份),不改授权边界。

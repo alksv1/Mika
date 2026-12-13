@@ -11,14 +11,14 @@ data class CallSim(val id: String, val label: String, val isDefault: Boolean)
 data class CallConfig(
     val enabled: Boolean = false,
     val autoAnswer: Boolean = false,
-    val incomingScope: IncomingScope = IncomingScope.LIST,
+    /** 默认接陌生号码;名单仍可在「接哪些来电」里选。已保存过设置的沿用原来的选择(见 [CallSettings])。 */
+    val incomingScope: IncomingScope = IncomingScope.STRANGERS,
     val allowedIncomingNumbers: Set<String> = emptySet(),
     val maxCallSeconds: Int = CallPolicy.DEFAULT_SECONDS,
     val audioMode: CallAudioMode = CallAudioMode.DIRECT,
-    val audioVerified: Boolean = false,
     val credentialsConfigured: Boolean = false,
     /** Explicit consent: a post-call transcript will be sent to the currently selected main model. */
-    val summaryEnabled: Boolean = false,
+    val summaryEnabled: Boolean = true,
     /** 本地双向通话录音(#820):默认关,只存在本机。 */
     val recordAudio: Boolean = false,
     val greeting: String = CallPolicy.DEFAULT_GREETING,
@@ -46,7 +46,7 @@ data class CallConfig(
     override fun toString(): String =
         "CallConfig(enabled=$enabled, autoAnswer=$autoAnswer, incomingScope=$incomingScope, " +
             "allowlistSize=${allowedIncomingNumbers.size}, maxCallSeconds=$maxCallSeconds, " +
-            "audioMode=$audioMode, audioVerified=$audioVerified, credentialsConfigured=$credentialsConfigured)"
+            "audioMode=$audioMode, credentialsConfigured=$credentialsConfigured)"
 }
 
 internal object CallPolicy {
@@ -118,7 +118,7 @@ internal object CallPolicy {
 
     fun callerAllowed(config: CallConfig, number: String?, nowMs: Long = System.currentTimeMillis(),
                       type: IncomingCallType? = null, isStranger: Boolean = false): Boolean {
-        if (!config.enabled || !config.autoAnswer || !config.credentialsConfigured || !config.audioVerified) return false
+        if (!config.enabled || !config.autoAnswer || !config.credentialsConfigured) return false
         if (autoAnswerPauseRemainingMs(config, nowMs) > 0L || isBypassed(config, number)) return false
         if (number == null) return config.incomingScope == IncomingScope.ALL
         val key = incomingMatchKey(number) ?: return false

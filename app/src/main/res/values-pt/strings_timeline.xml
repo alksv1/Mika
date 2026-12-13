@@ -44,7 +44,6 @@
     <string name="err_double_click">Toque duplo não é compatível</string>
     <string name="err_app_blocked">O app está desativado</string>
     <string name="err_app_unverified">Não foi possível identificar o app</string>
-    <string name="err_app_unavailable">Configurações de acesso a apps indisponíveis</string>
     <string name="err_app_protected">App protegido não pode ser automatizado</string>
     <string name="verify_passed">Verificação aprovada</string>
     <string name="verify_unverified">Não foi possível verificar</string>

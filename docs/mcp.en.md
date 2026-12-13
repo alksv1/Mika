@@ -53,7 +53,7 @@ adb shell cat /sdcard/Android/data/com.wangzan101.mika/files/mcp-usb.json
 
 Once it's on:
 
-- A "Computer access is on" notification stays in the shade, and it stays on while Mika is in the background. On the phone, Settings › Advanced › Connect a computer initially shows "Waiting for a computer"; only after a request arrives does it show "Request received from a computer" and the request time.
+- A "Computer access is on" notification stays in the shade, and it stays on while Mika is in the background. On the phone, Settings › Connect a computer initially shows "No computer connected yet" ("Waiting for a computer" once a computer has started tasks); only after a request arrives does it show "Computer connected" and the request time.
 - **After you unplug and replug the cable** (or adb on the computer restarts), run `adb forward tcp:8765 tcp:8765` again. The token stays the same.
 - Running the command in step 1 again while it's on keeps the token, so clients you already set up keep working.
 - **It turns off when the phone restarts.** Run the command in step 1 again; the token is new then, so update it in your client config.
@@ -64,7 +64,7 @@ To turn it off (any of these; the old token stops working at once and the connec
 adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh off
 ```
 
-Or switch off "Connect through USB" in Settings › Advanced › Connect a computer › Advanced settings on the phone, or tap "Turn off" on the notification (which also turns off the Wi-Fi mode if it's on).
+Or switch off "Connect through USB" under "Allow computers" in Settings › Connect a computer on the phone, or tap "Turn off" on the notification (which also turns off the Wi-Fi mode if it's on).
 
 What the script does can also be done with plain commands (after turning it on, the connection info file takes a second or two to appear):
 
@@ -78,14 +78,14 @@ adb shell am start-foreground-service -n com.wangzan101.mika/.mcp.McpService -a 
 
 ### Turning it on
 
-1. In Mika, open Settings › Advanced › Connect a computer, select "MCP" › "Wi-Fi / VPN", then tap "Enable network access". Network access is off by default; selecting a guide does not enable it.
+1. In Mika, open Settings › Connect a computer and turn on "Connect through Wi-Fi" under "Allow computers"; or tap "Set up manually", pick "MCP client" and "Same Wi-Fi", then tap "Enable network access". Network access is off by default; viewing the steps does not enable it.
 2. While it is on, a "Computer access is on" notification stays in the shade to show Mika is listening in the background; its "Turn off" button switches it off right there.
-3. Select an address reachable from the computer, then tap "Copy config" and add it to your MCP client. The copied config contains the address and token. "Preview" is collapsed by default and only displays a token placeholder when expanded.
-4. Connect or refresh tools in the client, then check that the page shows "Request received from a computer" and the request time.
+3. In "Set up manually" (with "MCP client" and "Same Wi-Fi"), select an address reachable from the computer, then tap "Copy config" and add it to your MCP client. The copied config contains the address and token. "Preview" is collapsed by default and only displays a token placeholder when expanded.
+4. Connect or refresh tools in the client, then check that the top of the Connect a computer page shows "Computer connected" and the request time.
 
-Access switches, token copying and replacement, and remote wake/unlock are under "Advanced settings", collapsed by default. "CLI / Skill" and "MCP" share the USB / Wi-Fi / VPN connection selector. "CLI / Skill" has two steps: install and connect; connect verifies the connection. Network mode uses the HTTP origin and a token file, without MCP configuration.
+"Copy for your computer's AI" at the top copies instructions; the AI on the computer follows them, picks the Skill, CLI or MCP itself and connects. The access switches (USB, Wi-Fi), history viewing and remote wake/unlock sit under "Allow computers"; token copying and replacement, the listening port, the connection notification and the remote gateway are under "More". "Set up manually" first asks whether you use "Terminal commands or a Skill" or an "MCP client", then whether you connect by USB cable, the same Wi-Fi or an internet gateway; the terminal route has two steps: install and connect; connect verifies the connection. Network mode uses the HTTP origin and a token file, without MCP configuration.
 
-The token is stored encrypted on the phone, the same way as provider API keys. Turning the switch off closes the port (if USB mode is still on, only the listener on the phone itself stays). If the default port 8765 is taken by another service on the phone, change it under Advanced settings › Listening port (1024–65535); it applies immediately, and `connect` and `adb forward` on the computer follow the port shown on the phone.
+The token is stored encrypted on the phone, the same way as provider API keys. Turning the switch off closes the port (if USB mode is still on, only the listener on the phone itself stays). If the default port 8765 is taken by another service on the phone, change it under More › Listening port (1024–65535); it applies immediately, and `connect` and `adb forward` on the computer follow the port shown on the phone.
 
 ### Connecting from a computer
 
@@ -156,7 +156,7 @@ After steering, use `mika_task_status` to find the `message_id` in `steers`: `re
 
 ## Remote wake and unlock
 
-On the phone, open Settings › Advanced › Connect a computer › Advanced settings and turn on “Allow remote wake and unlock” (off by default). Clients connecting through a self-hosted gateway also need “Allow wake and unlock through the gateway” on the Remote page (off by default); otherwise these three tools are not offered to them. Swipe/no-credential locks need no saved credential. Configure the current PIN or password twice on that page; the computer cannot set or read it.
+On the phone, open Settings › Connect a computer and turn on “Remote wake and unlock” under “Allow computers” (off by default). Clients connecting through a self-hosted gateway also need “Allow wake and unlock through the gateway” under More › Remote gateway (off by default); otherwise these three tools are not offered to them. Swipe/no-credential locks need no saved credential. Once it is on, “Lock screen credential” appears below it; enter the current PIN or password there twice; the computer cannot set or read it.
 
 | Tool | Arguments | Purpose |
 | --- | --- | --- |
@@ -208,7 +208,7 @@ These tools are listed over USB and Wi-Fi / private networks; through a self-hos
 - **Private networks only**: both ends must be on a LAN, a private VPN network, or the phone itself; connections from public addresses are dropped immediately.
 - **It really calls and installs**: `mika_call_dial` really places a call, which may cost money; `mika_miniapp_import` installs a package sent from the computer on the phone, and `mika_miniapp_save` and `mika_miniapp_run` change mini apps and their data.
 - **Spending and confirmations stay on the phone**: in tasks handed over from a computer, payments and actions that need your approval are never carried out, whether or not "Autonomous mode" is on; a step handed over for you to do yourself can only be done on the phone. `mika_answer` answers questions only and cannot approve any of these.
-- **Only the computer's own tasks**: a computer can't stop tasks you started on the phone, and the conversations it opens use a fixed prefix, so it can't join your conversations on the phone. By default it can't see your phone conversations either; once "Allow computers to view history" is on under Advanced settings, the [task desk](computer.en.md#task-desk-mika-ui) connected over USB or a private network can view saved phone conversations and run records read-only (not offered through MCP tools or the self-hosted gateway).
+- **Only the computer's own tasks**: a computer can't stop tasks you started on the phone, and the conversations it opens use a fixed prefix, so it can't join your conversations on the phone. By default it can't see your phone conversations either; once "View history" is on under "Allow computers", the [task desk](computer.en.md#task-desk-mika-ui) connected over USB or a private network can view saved phone conversations and run records read-only (not offered through MCP tools or the self-hosted gateway).
 - Every run record notes that the run was started by a computer (MCP).
 - The transport is plain HTTP, so use it only on networks you trust. Don't share the token; if you think it leaked, use "New token".
 

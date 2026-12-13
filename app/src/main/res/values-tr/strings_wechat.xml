@@ -20,8 +20,6 @@
     <string name="wechat_state_rebind_detail">Bu oturum artık geçerli değil. Yeniden bağlanmak için yeni bir QR kodu tarayın</string>
     <string name="wechat_state_waiting_detail">WeChat\'te yetkilendirmeyi onaylayın</string>
     <string name="wechat_state_preparing_detail">QR kodu isteniyor…</string>
-    <string name="wechat_how">Nasıl çalışır</string>
-    <string name="wechat_how_body">WeChat\'te metin veya görüntü gönderin, Mika bu telefonda işi halleder, sonra metin ve görüntü sonuçlarını geri gönderir. Bilgisayar veya ayrı sunucu gerekmez.</string>
     <string name="wechat_bind">Bağlanmak için QR kodu tarayın</string>
     <string name="wechat_bind_retry">Yeni QR kodu al</string>
     <string name="wechat_login_failed">WeChat bağlaması başlatılamadı. Ağınızı kontrol edip tekrar deneyin.</string>

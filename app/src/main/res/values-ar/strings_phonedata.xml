@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="phone_data_group">بيانات الهاتف</string>
-    <string name="phone_data_grant">منح الكل مرة واحدة</string>
-    <string name="phone_data_grant_sub">%1$d من %2$d مجموعات بيانات جاهزة</string>
-    <string name="phone_data_grant_done">تم منح الكل</string>
-    <string name="phone_data_grant_missing">لم يُمنح: %1$s</string>
-    <string name="phone_data_footer">يتيح لـ Mika قراءة الرسائل وسجل المكالمات وجهات الاتصال والتقويم والصحة والملفات والموقع والاستخدام والإعدادات وتغييرها مباشرة. يمنح المساعد المدمج الأذونات مرة واحدة؛ وبدونها يواصل Mika العمل عبر شاشات التطبيقات.</string>
+    <string name="phone_data_access_sms">الرسائل القصيرة</string>
+    <string name="phone_data_access_calllog">سجل المكالمات</string>
+    <string name="phone_data_access_contacts">جهات الاتصال</string>
+    <string name="phone_data_access_calendar">التقويم</string>
+    <string name="phone_data_access_media">الصور والملفات</string>
+    <string name="phone_data_access_location">الموقع</string>
+    <string name="phone_data_access_usage">مدة الاستخدام</string>
+    <string name="phone_data_access_apps">التطبيقات المثبتة</string>
+    <string name="phone_data_access_phone">حالة الهاتف</string>
+    <string name="phone_data_access_settings">إعدادات النظام</string>
+    <string name="phone_data_access_health">الصحة</string>
+    <string name="phone_data_list_separator">"، "</string>
+    <string name="phone_ops_group_how">كيف يشغّل Mika هاتفك</string>
+    <string name="phone_ops_group_online">البقاء متصلاً</string>
+    <string name="phone_data_summary">%1$s وغيرها · %2$d أنواع</string>
+    <string name="phone_data_ready">قراءة مباشرة</string>
+    <string name="phone_data_needs_helper">صِل المساعد المدمج أولًا للقراءة مباشرة</string>
 </resources>

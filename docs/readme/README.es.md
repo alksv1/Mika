@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 301889b90216 -->
+<!-- translated-from: README.md @ eb7eb50f49c5 -->
 
 <div align="center">
 
@@ -79,7 +79,7 @@ También puedes decir:
 - **Archivos**: «Transcribe esta grabación y conviértela en un acta de la reunión», «Junta en una sola hoja de Excel las tablas de estas capturas» <sub>(cada conversación tiene un sandbox de Linux que ejecuta Python, Node y shell)</sub>
 - **Crear**: envías una foto, «cambia el fondo por una playa»; «haz un vídeo de 5 segundos con esta foto» <sub>(imágenes con OpenAI o Gemini, vídeos con Volcengine Ark Seedance o OpenAI, todo con tu propia clave)</sub>
 - **Llamadas**: «Llama al técnico y pregúntale a qué hora puede venir mañana a arreglar el aire acondicionado»; después de una llamada, redacta un mensaje de seguimiento <sub>(modo Estándar: reconocimiento de voz → tu modelo de chat → síntesis de voz, con cualquier modelo; o Tiempo real con OpenAI Realtime o Volcengine Ark Doubao)</sub>
-- **Datos del móvil**: «Pasa la reunión de mañana a las 4 y avisa por SMS a todos los invitados», «¿Cuál era el código de verificación de hace un momento?», «Activa No molestar y desactívalo mañana a las 7» <sub>(te pregunta antes de borrar algo o enviar un SMS)</sub>
+- **Datos del móvil**: «Pasa la reunión de mañana a las 4 y avisa por SMS a todos los invitados», «¿Cuál era el código de verificación de hace un momento?», «Activa No molestar y desactívalo mañana a las 7»
 - **Automatización**: «Haz mis check-ins diarios en estas apps de compras, y a partir de ahora cada día a las 8», «Avísame cuando esto baje más de 50 dólares»
 - **Miniaplicaciones**: «Hazme un registro de cuánta agua bebo», «¿Cuánta agua he bebido esta semana?» <sub>(pequeñas herramientas que Mika crea en el chat, cada una con sus propios datos y pantalla; las tareas programadas y los recordatorios también pueden anotar en ellas)</sub>
 
@@ -146,7 +146,7 @@ También puedes prescindir de la clave e iniciar sesión con una cuenta de ChatG
 
 ## En qué móviles funciona
 
-El chat, la web y los archivos funcionan desde Android 10; manejar apps requiere Android 12, y **se recomienda Android 14+**. ¿No sabes si tu móvil da la talla? Ejecuta Ajustes › Avanzado › Recuperación y reparación › **Autocomprobación de compatibilidad**: tarda alrededor de un minuto, y puedes [enviarnos el resultado](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) con un toque.
+El chat, la web y los archivos funcionan desde Android 10; manejar apps requiere Android 12, y **se recomienda Android 14+**. ¿No sabes si tu móvil da la talla? Ejecuta Ajustes › Avanzado › **Autocomprobación de compatibilidad**: tarda alrededor de un minuto, y puedes [enviarnos el resultado](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) con un toque.
 
 <details>
 <summary>Requisitos detallados</summary>
@@ -162,8 +162,8 @@ El chat, la web y los archivos funcionan desde Android 10; manejar apps requiere
 
 ## Privacidad y seguridad
 
-- **No hay ningún servidor de Mika**: lo que dices y lo que hay en tu pantalla solo se envía al proveedor de modelos que tú configuras; las claves de API y los recuerdos se guardan cifrados en el móvil, las conversaciones y los registros de ejecución se quedan en el dispositivo, y para buscar actualizaciones solo se contacta con GitHub (y con los espejos de actualización que aparecen en Acerca de; activados por defecto, puedes editarlos o desactivarlos).
-- La memoria solo guarda las preferencias y formas de hacer las cosas que le has indicado claramente, y puedes verlas, editarlas o borrarlas; nunca guarda contraseñas, códigos de verificación ni números de tarjeta.
+- **No hay ningún servidor de Mika**: lo que dices y lo que hay en tu pantalla solo se envía al proveedor de modelos que tú configuras; las claves de API se guardan cifradas en el móvil; los recuerdos, las conversaciones y los registros de ejecución se quedan en el dispositivo (la copia de seguridad y la transferencia de Android los llevan a un móvil nuevo, sin las claves), y para buscar actualizaciones solo se contacta con GitHub (y con los espejos de actualización que aparecen en Acerca de; activados por defecto, puedes editarlos o desactivarlos).
+- La memoria solo guarda las preferencias y formas de hacer las cosas que le has indicado claramente, y puedes verlas, editarlas o borrarlas; solo guarda contraseñas, códigos o números de tarjeta cuando le pides que los recuerde.
 - Manejar automáticamente apps y sitios web de terceros puede ir en contra de sus condiciones de uso, así que decide tú. Para lo importante, usa el modo Preguntar y revisa los resultados ([aviso legal](../disclaimer.en.md)). Apps como WeChat tienen sus propios controles de riesgo y pueden mostrar un aviso de seguridad o limitar el inicio de sesión cuando se manejan de forma automática: ve con calma y ten cuidado con las cuentas importantes.
 
 <details>

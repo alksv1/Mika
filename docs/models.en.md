@@ -24,7 +24,7 @@ Subscribe to [OpenDesign Go](https://go.open-design.ai/) and create a workspace 
 
 ## Check task cost
 
-When using the official DeepSeek API, turn on **Show task cost** under **Settings › Preferences › Task running**. After a new task ends, the estimate appears in Chinese yuan next to the token count. Mika uses the official price table and the usage recorded for the task. It shows a range during possible weekday peak hours and marks estimates as partial when some requests cannot be priced. Check your DeepSeek bill for the final charge.
+When using the official DeepSeek API, turn on **Show task cost** under **Settings › Preferences › Task running › Usage and limits**. After a new task ends, the estimate appears in Chinese yuan next to the token count. Mika uses the official price table and the usage recorded for the task. It shows a range during possible weekday peak hours and marks estimates as partial when some requests cannot be priced. Check your DeepSeek bill for the final charge.
 
 ## Jev decision model (optional)
 

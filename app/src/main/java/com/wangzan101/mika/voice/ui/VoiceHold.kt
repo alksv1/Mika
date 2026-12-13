@@ -1,6 +1,7 @@
 package com.wangzan101.mika.voice.ui
 
 import android.Manifest
+import com.wangzan101.mika.ui.components.MikaSheet
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -41,9 +42,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -801,11 +800,8 @@ internal fun VoiceSheetHost(
             }
         }
     }
-    ModalBottomSheet(
+    MikaSheet(
         onDismissRequest = { vh.sheet = null },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = c.surface,
-        shape = MikaShapes.SheetTop,
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 18.dp).testTag("voice-sheet")) {
             Text(title, style = MikaType.Title, color = c.ink)

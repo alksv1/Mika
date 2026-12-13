@@ -319,6 +319,7 @@ internal suspend fun CallRuntime.runWork(w: Work) {
                         records.append(record)
                         if (answeredByAi) notifications.completed(w.id, record.number, w.direction,
                             summaryPending = summaryRequested)
+                        if (w.aiActive) askAudioCheckOnce(w.id)
                         if (summaryRequested) summarizeCall(w.id, record.transcript)
                     }
                 }

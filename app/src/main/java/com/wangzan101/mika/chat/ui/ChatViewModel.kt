@@ -103,6 +103,8 @@ class ChatViewModel(
     internal val runState: (String) -> StateFlow<TaskState>? = { null },
     /** 该对话正在跑的任务自己的接管进度;主聊天的问题卡替正在办的一件事画接管按钮时用。 */
     internal val runStage: (String) -> StateFlow<Takeover.Stage>? = { null },
+    /** 该对话正在跑的任务实际做过的事(运行过程页同一份);前台派出的任务卡片按它列步骤。 */
+    internal val runActivities: (String) -> StateFlow<List<RunEvent.Activity>>? = { null },
     /** 任务结束后补上的记忆与技能提示,按运行编号。 */
     internal val runNotes: StateFlow<Map<String, RunNotes>> = MutableStateFlow(emptyMap()),
     internal val learning: LearningActions? = null,
@@ -358,9 +360,17 @@ class ChatViewModel(
     val deleted: StateFlow<Set<String>> = _deleted.asStateFlow()
     val branchCopy: StateFlow<BranchCopyResult?> = _branchCopy.asStateFlow()
 
+    /**
+     * 有任务在跑或排队的、给用户看的对话 → 在它名下跑的任务所在的对话。前台派出去的子对话算在它所属的那条聊天名下,
+     * 子对话本身不出现在侧栏和顶部提示里(见 [ConversationStore.shownConversation])。
+     */
+    val runningByShown: StateFlow<Map<String, List<String>>> = activeConversations.map { active ->
+        active.groupBy(store::shownConversation)
+    }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
+
     /** 屏上这个对话以外、有任务在跑或排队的对话(顶部「另 n 个任务进行中」)。 */
-    val otherRunning: StateFlow<List<String>> = combine(activeConversations, _ui.map { it.conversationId }.distinctUntilChanged()) { active, current ->
-        active.filter { it != current }
+    val otherRunning: StateFlow<List<String>> = combine(runningByShown, _ui.map { it.conversationId }.distinctUntilChanged()) { byShown, current ->
+        byShown.keys.filter { it != current }
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     init {
@@ -444,7 +454,6 @@ class ChatViewModel(
     // ChatConversationOps
     fun switchTo(conversationId: String) = chats.switchTo(conversationId)
     fun openWorkflowConversation(conversationId: String) = chats.openWorkflowConversation(conversationId)
-    fun openPersonalTask(conversationId: String) = chats.openPersonalTask(conversationId)
     fun openConversationAt(id: String, target: ChatTarget) = chats.openConversationAt(id, target)
 
     /** 这个对话的语音通话记录(聊天页画通话起止线用);没有对话为空。 */

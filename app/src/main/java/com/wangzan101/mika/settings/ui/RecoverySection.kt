@@ -32,6 +32,7 @@ import com.wangzan101.mika.cap.phone.setup.ShellGrantHints
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 import com.wangzan101.mika.ui.components.GroupCard
+import androidx.compose.foundation.layout.Column
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.focusHighlightTarget
@@ -140,7 +141,7 @@ object RecoveryCopy {
 
 /** 接上真实状态的几个开关:选择存在 [com.wangzan101.mika.settings.RecoverySettings],执行走已配对的连接。 */
 @Composable
-fun RecoverySwitches() {
+fun RecoverySwitches(extraRows: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     val phone = remember { PhoneServices.of(context) }
     val settings = phone.recoverySettings
@@ -162,6 +163,7 @@ fun RecoverySwitches() {
     RecoverySection(
         consent = consent, busy = busy, notes = notes, lastRestore = lastRestore, restartNote = RecoveryCopy.restarted(repaired),
         autoOnNote = RecoveryCopy.autoOnBlocked(autoOnBlocked, phone.shellManager.wirelessAutoOn.refusal),
+        extraRows = extraRows,
         onToggle = { cap, on ->
             busy = cap
             message = null
@@ -190,6 +192,8 @@ fun RecoverySection(
     onToggle: (RecoveryCapability, Boolean) -> Unit,
     restartNote: String? = null,
     autoOnNote: String? = null,
+    /** 接在几个开关后面、「了解这几项」前面的行(手机操作页放从最近任务中隐藏)。 */
+    extraRows: @Composable () -> Unit = {},
 ) {
     var showExplain by remember { mutableStateOf(false) }
     GroupCard {
@@ -210,6 +214,7 @@ fun RecoverySection(
             }
             if (cap == RecoveryCapability.AutoWirelessDebugging && consent.wants(cap)) autoOnNote?.let { Note(it, MikaTheme.colors.warn) }
         }
+        extraRows()
         ListRow(MikaIcons.Info, RecoveryCopy.LEARN, onClick = { showExplain = !showExplain }) {
             RowChevron()
         }
@@ -219,17 +224,17 @@ fun RecoverySection(
     }
 }
 
-/** Recents visibility uses the same below-row error presentation as the recovery switches. */
+/** 从最近任务中隐藏:一行,和上面几个开关一样,没改成时在下面写一行红字。 */
 @Composable
-fun RecentsExclusionSection(excluded: Boolean, onSet: (Boolean) -> Boolean) {
+fun RecentsExclusionRow(excluded: Boolean, onSet: (Boolean) -> Boolean, first: Boolean = false) {
     var current by remember(excluded) { mutableStateOf(excluded) }
     var failed by remember { mutableStateOf(false) }
-    GroupCard {
+    Column {
         ListRow(
             MikaIcons.EyeOff,
             tr(R.string.rec_exclude_recents),
-            tr(R.string.rec_exclude_recents_sub),
-            first = true,
+            null,
+            first = first,
             modifier = Modifier.focusHighlightTarget(SettingsFocusKey.RECENTS_EXCLUSION),
         ) {
             MikaSwitch(
@@ -250,10 +255,10 @@ fun RecentsExclusionSection(excluded: Boolean, onSet: (Boolean) -> Boolean) {
 }
 
 private fun iconOf(c: RecoveryCapability): ImageVector = when (c) {
-    RecoveryCapability.Accessibility -> MikaIcons.Hand
+    RecoveryCapability.Accessibility -> MikaIcons.Refresh
     RecoveryCapability.BatteryWhitelist -> MikaIcons.Sun
-    RecoveryCapability.RestoreAfterReboot -> MikaIcons.Wrench
-    RecoveryCapability.AutoWirelessDebugging -> MikaIcons.Refresh
+    RecoveryCapability.RestoreAfterReboot -> MikaIcons.Power
+    RecoveryCapability.AutoWirelessDebugging -> MikaIcons.Wifi
 }
 
 private fun focusKeyOf(c: RecoveryCapability): String = when (c) {

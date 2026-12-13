@@ -43,7 +43,6 @@
     <string name="task_error">خطای کار: %1$s</string>
     <string name="task_app_blocked">«%1$s» غیرفعال است، بنابراین میکا نمی‌تواند آن را بخواند یا کنترل کند. آن را در تنظیمات › دسترسی به برنامه‌ها مجاز کنید و دوباره تلاش کنید.</string>
     <string name="task_app_this_app">این برنامه</string>
-    <string name="task_app_access_unavailable">خواندن تنظیمات دسترسی به برنامه‌ها ممکن نیست. آن‌ها را در تنظیمات › دسترسی به برنامه‌ها بازنشانی کنید و دوباره تلاش کنید.</string>
     <string name="task_app_protected">این صفحه باید توسط خودتان انجام شود؛ میکا نمی‌تواند آن را خودکار کند.</string>
     <string name="task_app_unverified">تشخیص اینکه کدام برنامه روی صفحه است ممکن نشد، بنابراین اقدام دیگری انجام نشد. دوباره تلاش کنید یا ابتدا برنامهٔ موردنظر را باز کنید.</string>
     <string name="task_condition_interrupted">بررسی شرط قطع شد</string>
@@ -76,19 +75,10 @@
     <string name="task_stopped_body">شما این کار را متوقف کردید</string>
     <string name="gate_user_on_page">شما در حال استفاده از صفحه هستید، بنابراین میکا موقتاً متوقف شد</string>
     <string name="task_no_phone_helper_usb">برنامهٔ کمکی گوشی متوقف شده است (معمولاً پس از راه‌اندازی مجدد گوشی). میکا را باز کنید و دستور شروع USB را دوباره اجرا کنید؛ می‌توانید آن را در «راه‌اندازی کنترل گوشی» کپی کنید. کارهای وب و فایل تغییری نمی‌کنند.</string>
-    <string name="drawer_screens">صفحه‌های پس‌زمینه</string>
-    <string name="screens_title">صفحه‌های پس‌زمینه</string>
-    <string name="screens_empty">در حال حاضر کاری در حال اجرا نیست.</string>
-    <string name="screens_note">هر کار در حال اجرا در صفحهٔ پس‌زمینهٔ خود انجام می‌شود تا صفحهٔ شما آزاد بماند. برای بازگشت به گفتگوی کار، روی آن بزنید.</string>
-    <string name="screens_using_app">در حال استفاده از %1$s</string>
-    <string name="screens_using_browser">در حال استفاده از مرورگر</string>
-    <string name="screens_no_app">هنوز برنامه‌ای باز نشده است</string>
-    <string name="screens_app_unknown">تشخیص برنامهٔ باز در حال حاضر ممکن نیست</string>
     <string name="screens_preview">نمایش زندهٔ صفحه</string>
     <string name="screens_hide_preview">پنهان کردن نمای زندهٔ صفحه</string>
     <string name="screens_waiting">در انتظار</string>
     <string name="screens_needs_you">به توجه شما نیاز دارد</string>
-    <string name="screens_zoom">بزرگ کردن این صفحه</string>
     <string name="task_trigger_time_limit">کار زمان‌بندی‌شده بیش از %1$d دقیقه طول کشید و متوقف شد.</string>
     <string name="trigger_failed_streak">کار زمان‌بندی‌شده %1$d بار پشت سر هم ناموفق بود</string>
     <string name="trigger_failed_streak_hint">می‌توانید این برنامه را در صفحهٔ کارهای زمان‌بندی‌شده متوقف یا تغییر دهید.</string>

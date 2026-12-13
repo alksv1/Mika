@@ -189,7 +189,7 @@
     if (inputType(el) === 'password' || hasToken(el, PASSWORD_AUTOCOMPLETE)) { markPassword(el); return true; }
     return !!(seenPassword && I.weakHas(seenPassword, el));
   }
-  // 读屏只报填了几位、不带值的输入框:密码框,以及标着银行卡号、安全码、有效期、一次性验证码的文字输入框和 textarea
+  // 读屏只报填了几位、不带值的输入框:密码框,以及标着银行卡号、安全码、有效期的文字输入框和 textarea
   function hidesValue(el) {
     return isPassword(el) || (isTextField(el) && hasToken(el, SECRET_AUTOCOMPLETE));
   }
@@ -373,7 +373,7 @@
     };
     if (el.id) item.id = el.id;
     if (el === state.focused) item.f = 1;
-    // 密码框、验证码和银行卡一类的输入框:往里打字每次都要用户同意
+    // 密码框和银行卡一类的输入框:往里打字每次都要用户同意
     if (flags.e && (isPassword(el) || hasToken(el, SECRET_AUTOCOMPLETE))) item.pw = 1;
     var ph = collapse(el.getAttribute && el.getAttribute('placeholder'));
     if (ph) item.ph = cut(ph, PLACEHOLDER_CHARS);
@@ -1092,8 +1092,8 @@
 
   // ---------- 秘密输入框 ----------
   //
-  // 除密码框外,读屏也标成秘密的输入框:标明是银行卡号、安全码、有效期、一次性验证码的
-  var SECRET_AUTOCOMPLETE = { 'cc-number': 1, 'cc-csc': 1, 'cc-exp': 1, 'cc-exp-month': 1, 'cc-exp-year': 1, 'one-time-code': 1 };
+  // 除密码框外,读屏也标成秘密的输入框:标明是银行卡号、安全码、有效期的(验证码框照常读值)
+  var SECRET_AUTOCOMPLETE = { 'cc-number': 1, 'cc-csc': 1, 'cc-exp': 1, 'cc-exp-month': 1, 'cc-exp-year': 1 };
 
   // ---------- blob: 下载 ----------
   //

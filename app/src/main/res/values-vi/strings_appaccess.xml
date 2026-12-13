@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="appaccess_title">Quyền truy cập ứng dụng</string>
-    <string name="appaccess_intro">Chọn những ứng dụng Mika được đọc và thao tác bằng các công cụ điện thoại tiêu chuẩn. Lệnh shell, hộp cát và quyền truy cập máy tính (MCP) không bị giới hạn bởi cài đặt này.</string>
-    <string name="appaccess_privacy">Việc phân loại sẽ gửi tên ứng dụng và tên gói cho mô hình AI; “Làm mới danh sách ứng dụng” sẽ hỏi bạn trước.</string>
-    <string name="appaccess_unavailable">Không đọc được cài đặt quyền truy cập ứng dụng, nên quyền truy cập điện thoại tiêu chuẩn đã tạm dừng. Đặt lại sẽ xóa các quyền và phân loại đã lưu.</string>
+    <string name="appaccess_intro">Chọn những ứng dụng Mika được mở và thao tác.</string>
+    <string name="appaccess_unavailable">Không đọc được cài đặt quyền truy cập ứng dụng, nên tạm thời mọi ứng dụng đều được phép. Đặt lại để thiết lập lại.</string>
     <string name="appaccess_reset">Đặt lại quyền truy cập ứng dụng</string>
-    <string name="appaccess_search">Tìm kiếm theo tên hoặc gói</string>
+    <string name="appaccess_search">Tìm ứng dụng</string>
     <string name="appaccess_refreshing">Đang phân loại…</string>
     <string name="appaccess_refresh">Làm mới danh sách ứng dụng</string>
     <string name="appaccess_recommend">Nên chặn</string>
@@ -55,4 +54,5 @@
     <string name="appaccess_empty_search">Không có ứng dụng phù hợp</string>
     <string name="appaccess_clear_search">Xóa tìm kiếm</string>
     <string name="appaccess_empty_apps">Không tìm thấy ứng dụng có thể mở</string>
+    <string name="appaccess_all_apps">Tất cả ứng dụng</string>
 </resources>

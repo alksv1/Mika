@@ -152,6 +152,19 @@ internal data class SearchOutcome(
 )
 
 /** 当前对话在侧栏里的样子:有没有任务在跑、标题、副标题(在做什么)。 */
+/**
+ * 前台派出去、在这条聊天 [id] 名下跑的事,侧栏行下面那句:一件写它在办什么,几件写「n 件在办」;没有为 null。
+ * [byShown] 见 [ChatViewModel.runningByShown],[goal] 给出某个任务对话正在办的事。
+ */
+fun deskWorkLine(id: String?, byShown: Map<String, List<String>>, goal: (String) -> String?): String? {
+    val kids = id?.let(byShown::get)?.filter { it != id }.orEmpty()
+    return when (kids.size) {
+        0 -> null
+        1 -> goal(kids[0])?.let(ChatCopy::plainTitle)?.ifBlank { null }
+        else -> tr(R.string.desk_pill_many, kids.size)
+    }
+}
+
 data class CurrentConversation(val id: String?, val running: Boolean, val title: String, val subtitle: String)
 
 /**
@@ -167,6 +180,7 @@ fun drawerSections(
     now: Long,
     zone: ZoneId = ZoneId.systemDefault(),
     projects: List<Project> = emptyList(),
+    otherSubtitle: (String) -> String? = { null },
 ): DrawerSections {
     val byId = all.associateBy { it.id }
     val projectNames = projects.associate { it.id to it.name }
@@ -183,7 +197,7 @@ fun drawerSections(
         others.filter { it != current.id }.distinct().forEach { id ->
             val title = (byId[id]?.title ?: otherTitle(id))?.let(ChatCopy::plainTitle)?.ifBlank { null } ?: tr(R.string.drawer_running_task)
             val pid = projectOf(id)
-            add(DrawerConversation(id, title, tr(R.string.drawer_running), running = true, current = false, enabled = true, time = timeOf(id), pinned = pinned(id), site = byId[id]?.page?.host, branch = byId[id]?.branchOf != null, archived = archived(id), saved = saved(id), projectId = pid, projectName = pid?.let(projectNames::get)))
+            add(DrawerConversation(id, title, otherSubtitle(id) ?: tr(R.string.drawer_running), running = true, current = false, enabled = true, time = timeOf(id), pinned = pinned(id), site = byId[id]?.page?.host, branch = byId[id]?.branchOf != null, archived = archived(id), saved = saved(id), projectId = pid, projectName = pid?.let(projectNames::get)))
         }
     }
     val runningIds = running.mapNotNull { it.id }.toSet()

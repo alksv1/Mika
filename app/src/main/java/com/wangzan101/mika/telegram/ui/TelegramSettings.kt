@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
+import com.wangzan101.mika.channel.ui.ChannelDetails
 import com.wangzan101.mika.channel.ui.ChannelGroupMentionSection
 import com.wangzan101.mika.core.cap.telegram.TelegramApi
 import com.wangzan101.mika.core.cap.telegram.TelegramBotInfo
@@ -41,7 +42,6 @@ import com.wangzan101.mika.telegram.TelegramRuntime
 import com.wangzan101.mika.ui.QrCodeImage
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.ButtonSize
-import com.wangzan101.mika.ui.components.CapabilityTag
 import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
@@ -52,7 +52,6 @@ import com.wangzan101.mika.ui.components.MikaButton
 import com.wangzan101.mika.ui.components.MikaCard
 import com.wangzan101.mika.ui.components.MikaDialog
 import com.wangzan101.mika.ui.components.MikaSwitch
-import com.wangzan101.mika.ui.components.PageIntro
 import com.wangzan101.mika.ui.components.PageScaffold
 import com.wangzan101.mika.ui.components.PillTone
 import com.wangzan101.mika.ui.components.RowActions
@@ -209,7 +208,6 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
     val bound = account != null
 
     PageScaffold(stringResource(R.string.telegram_title), onBack, Modifier.imePadding()) {
-        PageIntro(stringResource(R.string.telegram_intro))
 
         val (statusTitle, statusSub, statusIcon, statusTone) = when (val s = state) {
             ChannelConnectionState.Connected -> Quad(
@@ -238,7 +236,7 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
             )
             ChannelConnectionState.NeedsBinding -> Quad(
                 stringResource(R.string.telegram_state_unbound),
-                stringResource(R.string.telegram_state_unbound_sub),
+                "",
                 MikaIcons.Chats,
                 TileTone.Neutral,
             )
@@ -300,7 +298,7 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
             }
         } else if (!bound) {
             GroupLabel(stringResource(R.string.telegram_setup_guide_label))
-            GroupCard(note = stringResource(R.string.telegram_setup_guide_note)) {
+            GroupCard {
                 val openBotFather = {
                     clipboard.setText(AnnotatedString("/newbot"))
                     openUrl("https://t.me/BotFather")
@@ -328,7 +326,7 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
             }
 
             GroupLabel(stringResource(R.string.telegram_token_label))
-            GroupCard(note = stringResource(R.string.telegram_token_privacy_note)) {
+            GroupCard {
                 InputRow(
                     label = stringResource(R.string.telegram_bot_token),
                     value = tokenInput,
@@ -479,21 +477,19 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
             FooterNote(msg, color = if (ok) c.ok else c.bad)
         }
 
-        GroupLabel(stringResource(R.string.telegram_capabilities))
-        GroupCard(note = stringResource(R.string.telegram_footer)) {
-            ListRow(null, stringResource(R.string.telegram_cap_text), first = true) {
-                CapabilityTag(stringResource(R.string.telegram_supported))
-            }
-            ListRow(null, stringResource(R.string.telegram_cap_images)) {
-                CapabilityTag(stringResource(R.string.telegram_supported))
-            }
-            ListRow(null, stringResource(R.string.telegram_cap_long_replies)) {
-                CapabilityTag(stringResource(R.string.telegram_supported))
-            }
-            ListRow(null, stringResource(R.string.telegram_cap_phone)) {
-                CapabilityTag(stringResource(R.string.telegram_supported))
-            }
-        }
+        val supported = stringResource(R.string.telegram_supported)
+        ChannelDetails(
+            listOf(
+                stringResource(R.string.telegram_setup_guide_note),
+                stringResource(R.string.telegram_token_privacy_note),
+                stringResource(R.string.telegram_footer),
+                stringResource(R.string.telegram_group_admin_alt),
+            ),
+            stringResource(R.string.telegram_capabilities),
+            listOf(
+                R.string.telegram_cap_text, R.string.telegram_cap_images, R.string.telegram_cap_long_replies, R.string.telegram_cap_phone,
+            ).map { stringResource(it) to supported },
+        )
     }
 
     if (confirmUnbind) {

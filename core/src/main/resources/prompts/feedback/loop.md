@@ -37,9 +37,6 @@ the user approved this action: {{action}}
 ## followup_answered
 the user answered your question 「{{prompt}}」
 
-## conversation_intent
-The user is discussing or reviewing this time. Answer this question directly, without reading or operating apps, websites or other outside content. The action you just proposed was not carried out: do not say it is done or that you are doing it now. If the user may want it done, say what you would do and that they only need to ask.
-
 ## answer_or_failure
 If the result the task asks for needs a feature, menu, setting, page, item or value that is not there, call end_not_done listing what you checked. Only a yes/no question about whether something exists is answered by its absence: if the app's own search gave a definitive none, reply that it does not exist, quoting the text it showed.
 
@@ -170,7 +167,7 @@ The current screen could not be read: observe first, then continue.
 The user did not approve. Do not try this action again; report where things stand, then end.
 
 ## confirmation_approved
-The user approved this once. Do this one action right away, without tapping anything else, scrolling, going back or switching apps in between (typing is fine). The approval is valid for 3 steps; the next matching action uses it up whether it succeeds or not, and doing it again needs a new request.
+The user approved this once. Do this action next; tapping, scrolling or going back on the way does not cancel the approval. The next matching action uses it up whether it succeeds or not, and doing it again needs a new request.
 
 ## no_answer_message
 No answer came within the time limit.

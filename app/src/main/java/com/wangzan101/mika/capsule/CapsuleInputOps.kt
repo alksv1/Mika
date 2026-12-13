@@ -178,8 +178,9 @@ internal suspend fun CapsuleController.takeFreshShot(keepHidden: Boolean): Fresh
         withTimeoutOrNull(IME_GONE_MS) { while (imeTop != null) delay(IME_POLL_MS) }
     }
     val store = (context.applicationContext as MikaApp).appAccess
-    val sources = MainScreenCapture.sourcePackages(service) ?: return null
-    if (context.packageName in sources || !store.current().available) return null
+    val strict = store.current().blocked.isNotEmpty()
+    val sources = MainScreenCapture.sourcePackages(service, strict) ?: return null
+    if (context.packageName in sources) return null
     for (pkg in sources) {
         if (!store.current().canShare(pkg) && !com.wangzan101.mika.cap.phone.a11y.requestScreenShare(service, store, pkg, appLabel(pkg))) return null
     }
@@ -189,9 +190,11 @@ internal suspend fun CapsuleController.takeFreshShot(keepHidden: Boolean): Fresh
         // 扇形刚收起时可能还在屏幕上;conceal 把还显示的窗口藏起来后,等它们真的下去再截
         awaitOverlaysGone(listOf(arcWindow, window, cardWindow, panelWindow))
         service.overlays().awaitFrames()
-        if (MainScreenCapture.sourcePackages(service) != sources || sources.any { !store.current().canShare(it) }) return null
+        // 禁用了 App 时,截之前、截之后各核对一次窗口没换、仍然可以分享;没禁用就不用核对
+        fun changed() = strict && (MainScreenCapture.sourcePackages(service, true) != sources || sources.any { !store.current().canShare(it) })
+        if (changed()) return null
         val (shot, read) = MainScreenCapture.shoot(service)
-        if (MainScreenCapture.sourcePackages(service) != sources || sources.any { !store.current().canShare(it) }) {
+        if (changed()) {
             (shot as? ScreenAccessibility.MainShot.Ok)?.bitmap?.recycle()
             return null
         }
@@ -217,7 +220,8 @@ internal suspend fun CapsuleController.captureScreen(): CapturedScreen? {
         val area = fresh.area
         val r = MainScreenCapture.build(service, fresh.shot, fresh.read, area.insetTop, area.insetBottom) { ConfirmationNotifier.appLabel(context, it) }
         val store = (context.applicationContext as MikaApp).appAccess
-        if (fresh.sources.any { !store.current().canShare(it) } || MainScreenCapture.sourcePackages(service) != fresh.sources) return null
+        if (store.current().blocked.isNotEmpty() &&
+            (fresh.sources.any { !store.current().canShare(it) } || MainScreenCapture.sourcePackages(service, true) != fresh.sources)) return null
         val captured = (r as? MainScreenCapture.Result.Captured)?.shot ?: return null
         return CapturedScreen(captured.jpeg, captured.screen, fresh.sources)
     } finally {

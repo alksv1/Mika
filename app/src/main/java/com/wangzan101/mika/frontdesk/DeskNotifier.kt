@@ -75,12 +75,15 @@ class DeskNotifier(
         private const val TAG = "MikaDesk"
 
         /**
-         * 收尾的汇报写回会话的那一行:办好了是完整结果原文(结果为空时退回「这件:办好了」),没办成、取消是「这件:…」一句;
+         * 收尾的汇报写回会话的那一行:办好了是完整结果原文(结果为空时退回「这件:办好了」),停下的是补写的交代原文,没办成是「这件:…」一句再接上已做完的进度;
          * 开始、排队、进度、要你处理不写行,为 null。
          */
         fun rowText(report: DeskReport): String? = when (val event = report.event) {
             is DeskEvent.Succeeded -> event.answer.trim().ifBlank { tr(R.string.desk_report_line, report.title, line(event)) }
-            is DeskEvent.Failed, is DeskEvent.Cancelled -> tr(R.string.desk_report_line, report.title, line(event))
+            // 停下的:有交代就写交代原文(停下前做到了哪)
+            is DeskEvent.Cancelled -> event.note ?: tr(R.string.desk_report_line, report.title, line(event))
+            // 没办成:那一句后面接上失败前已确认做完的进度
+            is DeskEvent.Failed -> listOfNotNull(tr(R.string.desk_report_line, report.title, line(event)), event.progress).joinToString("\n")
             else -> null
         }
 

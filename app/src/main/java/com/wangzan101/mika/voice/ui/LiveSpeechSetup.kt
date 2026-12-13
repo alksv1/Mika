@@ -215,7 +215,7 @@ private fun LocalFunAsr(savedUrl: String?, savedLanguage: AsrLanguage, probe: Li
         tr(R.string.speech_funasr_deploy_guide),
         Modifier.clip(MikaShapes.Pill).clickable { runCatching { com.wangzan101.mika.ui.openInBrowser(context, FunAsrProtocol.DEPLOY_GUIDE) } }
             .padding(vertical = 6.dp).testTag("speech-funasr-guide"),
-        style = MikaType.Body, color = c.accent,
+        style = MikaType.Body, color = c.ink,
     )
     GroupLabel(tr(R.string.speech_funasr_server))
     val serverNote = when {

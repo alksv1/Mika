@@ -44,7 +44,6 @@
     <string name="err_double_click">Двойное нажатие не поддерживается</string>
     <string name="err_app_blocked">Приложение отключено</string>
     <string name="err_app_unverified">Не удалось определить приложение</string>
-    <string name="err_app_unavailable">Настройки доступа к приложениям недоступны</string>
     <string name="err_app_protected">Защищённое приложение нельзя автоматизировать</string>
     <string name="verify_passed">Проверка пройдена</string>
     <string name="verify_unverified">Проверить не удалось</string>

@@ -21,7 +21,7 @@ Read the owner-key file privately. It is the administrator credential, not an MC
 
 Open the gateway's HTTPS address in a browser, enter the owner key and choose **Create pairing code**. The code expires in five minutes and works once. An existing phone must be revoked before pairing another one.
 
-In Mika, open **Settings → Advanced → Connect a computer**, select **Remote**, enter the gateway origin and code, and tap **Pair gateway**. Pairing leaves access off. Explicitly enable **Allow remote access**. Allow appropriate background operation and keep Mika's progress notification available.
+In Mika, open **Settings → Connect a computer**, select **Remote**, enter the gateway origin and code, and tap **Pair gateway**. Pairing leaves access off. Explicitly enable **Allow remote access**. Allow appropriate background operation and keep Mika's progress notification available.
 
 ### Existing Nginx server
 
@@ -45,7 +45,7 @@ Use the same project name and -f argument for subsequent Compose commands. For r
 
 The **phone** authenticates every forwarded request using its existing LAN access token (`McpSettings`). The gateway does not generate, validate, hash, synchronize or persist that access token. It forwards the Authorization header to `RemoteAccess` on the phone. Turning LAN access off does not disable an explicitly enabled remote connection. The USB-only temporary token remains limited to loopback and is not accepted remotely. Failed-token cooldowns are kept per caller: the gateway sends the caller's address (IPv4, or the IPv6 /64) with each request, and the phone counts failures per gateway caller, separately from local addresses. A caller that keeps guessing only locks itself out, and while locked out even the right token is refused, so the cooldown never confirms a correct guess. Behind a reverse proxy every connection comes from the proxy, so run the gateway with `-trust-proxy`: it then takes the caller from the last X-Forwarded-For entry, which the proxy appends, and only when the direct peer is a loopback or private address. Both Compose files pass it; the Nginx example overwrites the header with `$remote_addr`. The gateway's own owner-key, pairing and forwarding limits use the same caller identity.
 
-For MCP, open **Settings → Advanced → Connect a computer** in Mika, select **MCP → Remote** and copy the config into a client that supports custom Authorization headers. The endpoint is `https://mika.example.com/mcp`. For CLI, select **CLI / Skill → Remote**, copy the phone token into a private file on the computer, and use:
+For MCP, open **Settings → Connect a computer** in Mika, select **MCP → Remote** and copy the config into a client that supports custom Authorization headers. The endpoint is `https://mika.example.com/mcp`. For CLI, select **CLI / Skill → Remote**, copy the phone token into a private file on the computer, and use:
 
 ```sh
 chmod 600 /path/to/token

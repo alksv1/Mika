@@ -175,7 +175,7 @@ class RunTimelineViewModelTest {
         assertEquals(1, look.screenshotId)
         assertTrue(store.screen(id, 1)!!.isFile)
         assertEquals("没变化", tap.result)
-        assertEquals("出错:界面已经变了,要重新看屏幕", stale.result)
+        assertEquals("出错：界面已经变了，要重新看屏幕", stale.result)
         assertNull(launch.screenshotId)
 
         val h = ui.header
@@ -201,7 +201,7 @@ class RunTimelineViewModelTest {
     /** 这一步出错的说明按单元截到 240 个（不带省略号）:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
     @Test fun anErrorMessageIsNotCutInsideAnEmoji() {
         val message = "字".repeat(239) + "🎉还有"
-        assertEquals("出错:" + "字".repeat(239), RunTimelineViewModel.failureLabel("""{"ok":false,"error":"odd_code","message":"$message"}"""))
+        assertEquals("出错：" + "字".repeat(239), RunTimelineViewModel.failureLabel("""{"ok":false,"error":"odd_code","message":"$message"}"""))
     }
 
     @Test fun rejectedLightReplyCountsAsCallButNotStep() {
@@ -320,7 +320,7 @@ class RunTimelineViewModelTest {
         assertEquals("出错了", ui.steps.single { it.step == 5 }.result)
         // 按规矩没收的不算出错:不带「出错」(界面按这个前缀把一步标成失败),说没收和原因;工具用界面上的名字
         val declined = ui.steps.single { it.step == 6 }
-        assertEquals("不是你亲口说的,没有写入", declined.result)
+        assertEquals("不是你亲口说的，没有写入", declined.result)
         assertEquals("写入记忆", declined.tool)
         // 同一个错误码,结果里没写不计入失败的(存技能)照旧算出错
         assertEquals("出错了", ui.steps.single { it.step == 7 }.result)

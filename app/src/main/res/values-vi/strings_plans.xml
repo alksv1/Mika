@@ -6,7 +6,7 @@
     <string name="trigger_not_started">Tác vụ theo lịch chưa bắt đầu</string>
     <string name="trigger_interrupted_body">Một tác vụ theo lịch bị gián đoạn và không thể xác nhận kết quả. Hãy kiểm tra trước xem thực tế đã xảy ra điều gì; Mika sẽ không tự động lặp lại.</string>
     <string name="trigger_unconfirmed">Kết quả tác vụ theo lịch cần kiểm tra</string>
-    <string name="trigger_unlock_failed">Tác vụ theo lịch không thể đánh thức hoặc mở khóa điện thoại. Hãy mở khóa trước lần chạy tiếp theo, hoặc kiểm tra mục “Cho phép đánh thức và mở khóa từ xa” cùng thông tin khóa màn hình đã lưu trong Cài đặt › Nâng cao › Kết nối máy tính.</string>
+    <string name="trigger_unlock_failed">Tác vụ theo lịch không thể đánh thức hoặc mở khóa điện thoại. Hãy mở khóa trước lần chạy tiếp theo, hoặc kiểm tra mục “Cho phép đánh thức và mở khóa từ xa” cùng thông tin khóa màn hình đã lưu trong Cài đặt › Kết nối máy tính.</string>
     <string name="trigger_alarm_title">Tác vụ theo lịch cần quyền “Báo thức &amp; nhắc nhở”</string>
     <string name="trigger_alarm_body">Không có quyền này, tác vụ theo lịch có thể chạy muộn hoặc không chạy. Nhấn vào đây để bật.</string>
     <string name="op_failed">Đã xảy ra lỗi</string>
@@ -101,7 +101,7 @@
     <string name="plans_screen_off_title">Chạy khi tắt màn hình</string>
     <string name="plans_screen_off_ready">Đánh thức và mở khóa điện thoại khi kế hoạch cần</string>
     <string name="plans_screen_off_needs_setup">Hãy lưu mã PIN hoặc mật khẩu khóa màn hình trước</string>
-    <string name="plans_screen_off_disabled">Đang tắt. Các bước trên điện thoại sẽ đợi bạn mở khóa</string>
+    <string name="plans_screen_off_disabled">Các bước trên điện thoại sẽ chờ bạn mở khóa</string>
     <string name="plans_screen_off_blocked">Đã dừng sau một lần mở khóa thất bại. Nhấn để kiểm tra mã PIN hoặc mật khẩu đã lưu</string>
     <string name="plans_smart_condition">Điều kiện thông minh</string>
     <string name="plans_smart_condition_sub">Chỉ chạy khi kiểm tra chỉ đọc đạt điều kiện</string>
@@ -135,7 +135,7 @@
     <string name="plans_completed_n">Xong %1$d</string>
     <string name="plans_none_completed">Chưa có nhiệm vụ một lần nào hoàn thành</string>
     <string name="plans_exit_after_title">Thoát Mika sau khi tác vụ hẹn giờ xong</string>
-    <string name="plans_exit_after_sub">Khi một tác vụ hẹn giờ xong và không còn tác vụ nào khác đang chạy, Mika sẽ thoát và dừng các dịch vụ nền, kể cả kết nối máy tính và WeChat. Tác vụ hẹn giờ tiếp theo vẫn chạy đúng giờ; mở Mika để khôi phục tất cả.</string>
+    <string name="plans_exit_after_sub">Tự thoát khi không còn việc gì chạy. Tác vụ hẹn giờ tiếp theo vẫn chạy đúng giờ.</string>
     <string name="plans_screen_off_unsupported">Điện thoại này không thể tự chạy khi đang khóa (dưới Android 13). Các bước trên điện thoại sẽ chờ bạn mở khóa</string>
     <string name="plans_screen_off_unsupported_value">Không hỗ trợ</string>
 </resources>

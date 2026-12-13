@@ -167,4 +167,7 @@
     <string name="desk_report_cancelled">أُلغيت</string>
     <string name="desk_task_not_started">لم تبدأ المهمة. افتح Mika وحاول مرة أخرى.</string>
     <string name="sheet_no_matches">لا توجد نتائج مطابقة</string>
+    <string name="drawer_project_new_short">جديد</string>
+    <string name="drawer_project_new_desc">المحادثات داخل المشروع تتشارك الملفات نفسها: ما تنزّله محادثة أو تنشئه يمكن للمحادثة التالية استخدامه مباشرة. مناسب للأعمال التي تُنجز على عدة مرات.</string>
+    <string name="drawer_project_name_example">اسم المشروع، مثل «ميزانية البيت»</string>
 </resources>
