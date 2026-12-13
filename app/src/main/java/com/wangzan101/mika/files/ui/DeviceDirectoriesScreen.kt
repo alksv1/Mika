@@ -9,9 +9,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -30,6 +32,7 @@ import com.wangzan101.mika.cap.phone.shell.HelperHub
 import com.wangzan101.mika.cap.sandbox.GrantedFolderFiles
 import com.wangzan101.mika.core.cap.sandbox.FolderFiles
 import com.wangzan101.mika.settings.DeviceDirectoryStore
+import com.wangzan101.mika.settings.DeviceDirectoryStore.WriteAccess
 import com.wangzan101.mika.ui.components.*
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
@@ -52,10 +55,11 @@ internal class FolderGrantPicker(write: Boolean) : ActivityResultContract<Unit, 
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeviceDirectoriesScreen(store: DeviceDirectoryStore, hub: HelperHub, onBack: () -> Unit) {
     val context = LocalContext.current
-    val folders = remember(context) { GrantedFolderFiles(context.applicationContext) }
+    val folders = remember(context, store) { GrantedFolderFiles(context.applicationContext, store) }
     val scope = rememberCoroutineScope()
     val lock = remember { Mutex() }
     val shell by hub.shell.collectAsState()
@@ -65,7 +69,7 @@ fun DeviceDirectoriesScreen(store: DeviceDirectoryStore, hub: HelperHub, onBack:
     var descriptions by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var busy by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<Int?>(null) }
-    var selected by remember { mutableStateOf<GrantedFolderFiles.Grant?>(null) }
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var removing by remember { mutableStateOf<GrantedFolderFiles.Grant?>(null) }
     var replacing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -79,14 +83,23 @@ fun DeviceDirectoriesScreen(store: DeviceDirectoryStore, hub: HelperHub, onBack:
                         error = null
                         withContext(Dispatchers.IO) { action() }
                     }
-                    if (reloadGrants) loaded = withContext(Dispatchers.IO) { folders.grants() }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: IllegalStateException) {
                     error = R.string.device_dirs_write_failed
                 } catch (_: Exception) {
                     error = R.string.folder_grant_error
+                }
+                // Refresh even if a save failed: the provider or the effective write policy may have changed.
+                try {
+                    if (reloadGrants) loaded = withContext(Dispatchers.IO) { folders.grants() }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    loaded = null
+                    error = R.string.folder_grant_error
                 } finally {
+                    if (error != null) selected = null
                     busy = false
                 }
             }
@@ -135,7 +148,7 @@ fun DeviceDirectoriesScreen(store: DeviceDirectoryStore, hub: HelperHub, onBack:
                     MikaIcons.Folder, grant.name, folderLabel(grant.displayLocation, grant.name),
                     first = index == 0, titleMaxLines = 2,
                     detail = descriptions[grant.path]?.preview(),
-                    onClick = if (busy) null else ({ selected = grant }),
+                    onClick = if (busy) null else ({ selected = grant.path }),
                 ) {
                     RowValue(stringResource(status), if (grant.available) ValueTone.Plain else ValueTone.Bad)
                     RowChevron()
@@ -172,16 +185,39 @@ fun DeviceDirectoriesScreen(store: DeviceDirectoryStore, hub: HelperHub, onBack:
             }
         }
     }
-    selected?.let { grant ->
-        ActionSheet(
-            title = "${grant.name}\n${folderLabel(grant.displayLocation, grant.name)}",
-            actions = listOf(
-                SheetAction(stringResource(R.string.device_dirs_description), MikaIcons.Edit) { editing = grant.path },
-                SheetAction(stringResource(R.string.device_dirs_repick), MikaIcons.Folder) { pick(grant.path) },
-                SheetAction(stringResource(R.string.device_dirs_remove), MikaIcons.Trash, destructive = true) { removing = grant },
-            ),
-            onDismiss = { selected = null },
-        )
+    grants.find { it.path == selected }?.let { grant ->
+        MikaSheet(onDismissRequest = { selected = null }) {
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
+                Text(grant.name, Modifier.padding(horizontal = 16.dp), style = MikaType.BodyStrong, color = c.ink,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(folderLabel(grant.displayLocation, grant.name), Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
+                    style = MikaType.Caption, color = c.ink3)
+                if (grant.available) {
+                    val label = stringResource(R.string.device_dirs_allow_write)
+                    val supported = grant.access != WriteAccess.ProviderReadOnly
+                    val change: (Boolean) -> Unit = { enabled -> refresh { folders.setWriteEnabled(grant.path, enabled) } }
+                    ListRow(
+                        MikaIcons.Shield, label, first = true,
+                        subtitle = if (supported) null else stringResource(R.string.device_dirs_provider_read_only),
+                        onClick = if (supported && !busy) ({ change(!grant.writable) }) else null,
+                    ) {
+                        MikaSwitch(grant.writable, change, Modifier.semantics { contentDescription = label }, enabled = supported && !busy)
+                    }
+                }
+                ListRow(MikaIcons.Edit, stringResource(R.string.device_dirs_description), first = !grant.available, onClick = {
+                    selected = null
+                    editing = grant.path
+                })
+                ListRow(MikaIcons.Folder, stringResource(R.string.device_dirs_repick), onClick = {
+                    selected = null
+                    pick(grant.path)
+                })
+                ListRow(MikaIcons.Trash, stringResource(R.string.device_dirs_remove), titleColor = c.bad, onClick = {
+                    selected = null
+                    removing = grant
+                })
+            }
+        }
     }
     removing?.let { grant ->
         MikaDialog(

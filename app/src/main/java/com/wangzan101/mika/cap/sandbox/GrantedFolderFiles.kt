@@ -15,6 +15,8 @@ import com.wangzan101.mika.core.workspace.DeviceFileSearchResult
 import com.wangzan101.mika.core.workspace.DeviceFilePage
 import com.wangzan101.mika.core.cap.sandbox.FolderFiles
 import com.wangzan101.mika.core.workspace.SandboxError
+import com.wangzan101.mika.settings.DeviceDirectoryStore
+import com.wangzan101.mika.settings.DeviceDirectoryStore.WriteAccess
 import java.io.IOException
 import java.io.InputStream
 import java.nio.ByteBuffer
@@ -52,10 +54,16 @@ internal fun folderPage(entries: Sequence<DeviceFileEntry?>, cursor: String?, li
 }
 
 /** SAF grants are the authority. Display locations are never used for access. */
-class GrantedFolderFiles(private val context: Context) : FolderFiles {
+class GrantedFolderFiles(
+    private val context: Context,
+    private val store: DeviceDirectoryStore = DeviceDirectoryStore.get(context),
+) : FolderFiles {
     private val resolver get() = context.contentResolver
-    data class Grant(val uri: Uri, val path: String, val name: String, val writable: Boolean, val available: Boolean,
-                     val displayLocation: String)
+    data class Grant(val uri: Uri, val path: String, val name: String, val access: WriteAccess, val available: Boolean,
+                     val displayLocation: String) {
+        val writable get() = access.writable
+    }
+    private data class Tree(val uri: Uri, val parts: List<String>, val root: Doc, val access: WriteAccess)
     private data class Doc(val id: String, val name: String, val mime: String, val flags: Int, val size: Long?, val modified: Long?) {
         val directory get() = mime == Docs.Document.MIME_TYPE_DIR
         val writable get() = flags and (if (directory) Docs.Document.FLAG_DIR_SUPPORTS_CREATE else Docs.Document.FLAG_SUPPORTS_WRITE) != 0
@@ -72,14 +80,24 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
             val path = rootPath(uri)
             val id = Docs.getTreeDocumentId(uri)
             val doc = try { metadata(document(uri, id)) } catch (_: Exception) { null }
-            Grant(uri, path, doc?.name ?: id.substringAfterLast('/'), permission.isWritePermission && doc?.writable == true,
+            Grant(uri, path, doc?.name ?: id.substringAfterLast('/'), access(path, permission.isWritePermission, doc),
                 doc?.directory == true, folderLocation(uri.authority, id, path))
         }
     }
 
+    private fun access(root: String, writeGranted: Boolean, doc: Doc?) =
+        store.writeAccess(root, writeGranted, doc?.directory == true && doc.writable)
+
+    /** Write policy changes and writes share the same process-wide lock, including across task instances. */
+    fun setWriteEnabled(path: String, enabled: Boolean) = synchronized(lock) {
+        if (enabled && guarded { resolveGrant(path).access } == WriteAccess.ProviderReadOnly)
+            fail("folder_access_denied", "The provider only allows read access to this folder.")
+        store.setWriteEnabled(path, enabled)
+    }
+
     fun requireRoot(path: String) = guarded {
-        val (tree, parts) = resolveGrant(path)
-        if (parts.isNotEmpty() || !descend(tree, parts).directory) fail("invalid_folder", "Choose a listed root folder.")
+        val tree = resolveGrant(path)
+        if (tree.parts.isNotEmpty() || !tree.root.directory) fail("invalid_folder", "Choose a listed root folder.")
     }
 
     fun authorize(uri: Uri, flags: Int) = guarded {
@@ -101,17 +119,16 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
     }
 
     fun list(path: String, cursor: String? = null, limit: Int = 200): DeviceFilePage = guarded {
-        val (tree, parts) = resolveGrant(path)
-        val parent = descend(tree, parts)
+        val tree = resolveGrant(path)
+        val parent = descend(tree)
         if (!parent.directory) fail("not_a_directory", "The selected path is not a folder.")
-        val canWrite = permissions().any { it.uri == tree && it.isWritePermission }
-        val uri = Docs.buildChildDocumentsUriUsingTree(tree, parent.id)
+        val uri = Docs.buildChildDocumentsUriUsingTree(tree.uri, parent.id)
         resolver.query(uri, columns, null, null, null)?.use { rows ->
             val children = sequence {
                 while (rows.moveToNext()) {
                     val doc = row(rows)
                     yield(childPath(path, doc.name)?.let { child ->
-                        DeviceFileEntry(doc.name, child, doc.directory, doc.size, doc.modified, canWrite && doc.writable)
+                        DeviceFileEntry(doc.name, child, doc.directory, doc.size, doc.modified, tree.access.writable && doc.writable)
                     })
                 }
             }
@@ -122,19 +139,19 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
     }
 
     override fun read(path: String): ByteArray = guarded {
-        val (tree, parts) = resolveGrant(path)
-        val doc = descend(tree, parts)
-        readText(document(tree, doc.id), doc)
+        val tree = resolveGrant(path)
+        val doc = descend(tree)
+        readText(document(tree.uri, doc.id), doc)
     }
 
     /** Open under the live grant lock. The importer owns the stream and may copy binary files of any supported MIME type. */
     fun openForImport(path: String): InputStream = guarded {
-        val (tree, parts) = resolveGrant(path)
-        val doc = descend(tree, parts)
+        val tree = resolveGrant(path)
+        val doc = descend(tree)
         if (doc.directory) fail("not_a_file", "Choose a file inside the granted folder.")
         if (doc.flags and Docs.Document.FLAG_VIRTUAL_DOCUMENT != 0)
             fail("virtual_document", "This document has no original byte stream. Export it as a file first.")
-        resolver.openInputStream(document(tree, doc.id)) ?: throw IOException("Cannot open document")
+        resolver.openInputStream(document(tree.uri, doc.id)) ?: throw IOException("Cannot open document")
     }
 
     suspend fun search(query: DeviceFileSearchQuery): DeviceFileSearchResult = withContext(Dispatchers.IO) {
@@ -171,8 +188,8 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
         try {
             checkTime()
             val root = requireNotNull(query.path)
-            val (tree, parts) = resolveGrant(root)
-            val base = descend(tree, parts, signal)
+            val tree = resolveGrant(root, signal)
+            val base = descend(tree, signal = signal)
             if (!base.directory) fail("not_a_directory", "Choose a directory to search.")
             val pending = ArrayDeque<SearchDirectory>()
             pending.add(SearchDirectory(base.id, root, 0))
@@ -180,7 +197,7 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
             while (pending.isNotEmpty()) {
                 checkTime()
                 val dir = pending.removeFirst()
-                val uri = Docs.buildChildDocumentsUriUsingTree(tree, dir.id)
+                val uri = Docs.buildChildDocumentsUriUsingTree(tree.uri, dir.id)
                 resolver.query(uri, columns, null, null, null, signal)?.use { cursor ->
                     if (cursor.extras.getBoolean(Docs.EXTRA_LOADING)) reason = "provider_loading"
                     val siblingNames = mutableSetOf<String>()
@@ -205,7 +222,7 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
                                 reason = "modified_time_unavailable"
                             } else if (child.modified == null || child.modified in from..until) {
                                 entries += DeviceFileEntry(child.name, path, child.directory, child.size, child.modified,
-                                    identity = "${tree.authority}:${child.id}")
+                                    writable = tree.access.writable && child.writable, identity = "${tree.uri.authority}:${child.id}")
                                 if (entries.size >= query.maxResults) return result("max_results")
                             }
                         }
@@ -245,15 +262,16 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
 
     override fun write(path: String, content: ByteArray, expectedHash: String?, append: Boolean): ByteArray = guarded {
         checkText(content)
-        val (tree, parts) = resolveGrant(path, write = true)
-        if (parts.isEmpty()) fail("not_a_file", "Choose a file inside the granted folder.")
-        val parent = descend(tree, parts.dropLast(1))
+        val tree = resolveGrant(path)
+        tree.access.requireWritable()
+        if (tree.parts.isEmpty()) fail("not_a_file", "Choose a file inside the granted folder.")
+        val parent = descend(tree, tree.parts.dropLast(1))
         if (!parent.directory) fail("not_a_directory", "The parent must be an existing folder.")
-        val name = parts.last()
-        val existing = find(tree, parent.id, name)
+        val name = tree.parts.last()
+        val existing = find(tree.uri, parent.id, name)
         val old = existing?.let {
             if (!it.writable || it.directory) fail("folder_access_denied", "This file cannot be changed.")
-            readText(document(tree, it.id), it)
+            readText(document(tree.uri, it.id), it)
         }
         if (old != null && (expectedHash == null || FolderFiles.hash(old) != expectedHash))
             fail("file_changed", "Read the current file and use its sha256 before updating it. Nothing was written.")
@@ -263,9 +281,9 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
         checkText(bytes)
         if (existing == null && !parent.writable) fail("folder_access_denied", "This folder cannot create files.")
         // Resolve the live grant again immediately before mutation. Revocation and Mika writes share this lock.
-        resolveGrant(path, write = true)
-        val uri = existing?.let { document(tree, it.id) } ?: Docs.createDocument(resolver,
-            document(tree, parent.id), if (name.endsWith(".md", true)) "text/markdown" else "text/plain", name)
+        resolveGrant(path).access.requireWritable()
+        val uri = existing?.let { document(tree.uri, it.id) } ?: Docs.createDocument(resolver,
+            document(tree.uri, parent.id), if (name.endsWith(".md", true)) "text/markdown" else "text/plain", name)
             ?: fail("folder_write_failed", "The file could not be created.")
         try {
             if (metadata(uri).name != name) fail("folder_name_changed", "The provider changed the requested file name.")
@@ -313,20 +331,21 @@ class GrantedFolderFiles(private val context: Context) : FolderFiles {
         catch (_: java.nio.charset.CharacterCodingException) { fail("not_text", "Only UTF-8 text files are supported in granted folders.") }
     }
 
-    private fun resolveGrant(path: String, write: Boolean = false): Pair<Uri, List<String>> {
+    private fun resolveGrant(path: String, signal: CancellationSignal? = null): Tree {
         val parts = FolderFiles.parts(path)
-        val permission = permissions().firstOrNull { rootPath(it.uri) == "/folders/${parts.first()}" }
+        val root = "/folders/${parts.first()}"
+        val permission = permissions().firstOrNull { rootPath(it.uri) == root }
             ?: fail("folder_access_denied", "Folder access was removed. Ask the user to choose the folder again in Mika settings.")
-        if (!permission.isReadPermission || (write && !permission.isWritePermission))
-            fail("folder_access_denied", "The folder is not authorized for this operation.")
-        return permission.uri to parts.drop(1)
+        val uri = permission.uri
+        val doc = metadata(document(uri, Docs.getTreeDocumentId(uri)), signal)
+        return Tree(uri, parts.drop(1), doc, access(root, permission.isWritePermission, doc))
     }
 
-    private fun descend(tree: Uri, parts: List<String>, signal: CancellationSignal? = null): Doc {
-        var doc = metadata(document(tree, Docs.getTreeDocumentId(tree)), signal)
+    private fun descend(tree: Tree, parts: List<String> = tree.parts, signal: CancellationSignal? = null): Doc {
+        var doc = tree.root
         for (part in parts) {
             if (!doc.directory) fail("not_a_directory", "A path segment is not a folder.")
-            doc = find(tree, doc.id, part, signal) ?: fail("file_not_found", "The file or folder does not exist.")
+            doc = find(tree.uri, doc.id, part, signal) ?: fail("file_not_found", "The file or folder does not exist.")
         }
         return doc
     }

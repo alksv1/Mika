@@ -135,7 +135,11 @@ private object SearchDeviceFiles : DeviceFileTool {
             put("skipped", JsonObject(result.skipped.mapValues { JsonPrimitive(it.value) }))
             put("failed", JsonObject(result.failed.mapValues { JsonPrimitive(it.value) }))
             result.reason?.let { put("reason", it) }
-            put("entries", JsonArray(result.entries.map { buildJsonObject { put("name", it.name); put("path", it.path) } }))
+            put("entries", JsonArray(result.entries.map { entry -> buildJsonObject {
+                put("name", entry.name)
+                put("path", entry.path)
+                put("writable", entry.writable)
+            } }))
         })
     }
 }

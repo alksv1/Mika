@@ -3,6 +3,7 @@ package com.wangzan101.mika.settings
 import android.content.Context
 import android.content.SharedPreferences
 import com.wangzan101.mika.core.cap.sandbox.FolderFiles
+import com.wangzan101.mika.core.workspace.SandboxError
 import java.util.WeakHashMap
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
@@ -10,6 +11,32 @@ import kotlinx.coroutines.flow.callbackFlow
 /** Only the system owns tree grants. Legacy path-based settings are deliberately ignored. */
 class DeviceDirectoryStore(private val prefs: SharedPreferences) {
     data class DownloadPolicy(val enabled: Boolean, val revision: Long)
+
+    enum class WriteAccess {
+        ProviderReadOnly, ReadOnly, ReadWrite;
+
+        val writable get() = this == ReadWrite
+
+        fun requireWritable() {
+            if (!writable) throw SandboxError("folder_access_denied", "This folder is read-only. Work on a workspace copy.", true)
+        }
+    }
+
+    // Only persist restrictions. The live system grant and directory flags always set the upper bound.
+    internal fun writeAccess(path: String, writeGranted: Boolean, supportsCreate: Boolean): WriteAccess = synchronized(lock) {
+        val root = "/folders/${FolderFiles.parts(path).first()}"
+        when {
+            root == FolderFiles.DOWNLOAD || !writeGranted || !supportsCreate -> WriteAccess.ProviderReadOnly
+            prefs in failed || prefs.contains("$root/readOnly") -> WriteAccess.ReadOnly
+            else -> WriteAccess.ReadWrite
+        }
+    }
+
+    internal fun setWriteEnabled(root: String, enabled: Boolean) = synchronized(lock) {
+        require(root != FolderFiles.DOWNLOAD && FolderFiles.parts(root).size == 1)
+        val key = "$root/readOnly"
+        save(if (enabled) prefs.edit().remove(key) else prefs.edit().putBoolean(key, true))
+    }
 
     fun download(): DownloadPolicy = synchronized(lock) {
         DownloadPolicy(prefs !in failed && prefs.getBoolean("download", false), prefs.getLong("revision", 0))

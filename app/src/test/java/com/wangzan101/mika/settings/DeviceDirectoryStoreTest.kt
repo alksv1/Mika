@@ -1,9 +1,49 @@
 package com.wangzan101.mika.settings
 
+import com.wangzan101.mika.core.cap.sandbox.FolderFiles
+import com.wangzan101.mika.core.workspace.SandboxError
+import com.wangzan101.mika.settings.DeviceDirectoryStore.WriteAccess
 import org.junit.Assert.*
 import org.junit.Test
 
 class DeviceDirectoryStoreTest {
+    @Test fun folderWriteSwitchAppliesImmediatelyToExistingTasksAndOnlyThatGrant() {
+        val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
+        val settings = DeviceDirectoryStore(prefs)
+        val task = DeviceDirectoryStore(prefs)
+        val root = "/folders/docs"
+        fun access() = task.writeAccess("$root/sub/notes.md", writeGranted = true, supportsCreate = true)
+
+        assertTrue(access().writable)
+        settings.setWriteEnabled(root, false)
+        assertEquals(WriteAccess.ReadOnly, access())
+        assertEquals("folder_access_denied", assertThrows(SandboxError::class.java) { access().requireWritable() }.code)
+        assertTrue(task.writeAccess("/folders/docs2", true, true).writable)
+        assertFalse(DeviceDirectoryStore(prefs).writeAccess(root, true, true).writable)
+
+        settings.setWriteEnabled(root, true)
+        assertTrue(access().writable)
+        access().requireWritable()
+    }
+
+    @Test fun restoringWriteAccessCannotOverrideTheProviderOrDownload() {
+        val store = DeviceDirectoryStore(FeatureFlagsCapsuleTest.MemoryPrefs())
+        val root = "/folders/cloud"
+        store.setWriteEnabled(root, false)
+        store.setWriteEnabled(root, true)
+        for (access in listOf(
+            store.writeAccess(root, writeGranted = false, supportsCreate = true),
+            store.writeAccess(root, writeGranted = true, supportsCreate = false),
+            store.writeAccess(FolderFiles.DOWNLOAD, true, true),
+        )) {
+            assertEquals(WriteAccess.ProviderReadOnly, access)
+            assertFalse(access.writable)
+            assertThrows(SandboxError::class.java) { access.requireWritable() }
+        }
+        assertThrows(IllegalArgumentException::class.java) { store.setWriteEnabled(FolderFiles.DOWNLOAD, true) }
+        assertThrows(IllegalArgumentException::class.java) { store.setWriteEnabled("$root/child", true) }
+    }
+
     @Test fun descriptionsAreSharedByStableIdentifierAndSurviveDownloadToggle() {
         val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
         val task = DeviceDirectoryStore(prefs)
@@ -45,5 +85,6 @@ class DeviceDirectoryStoreTest {
         val store = DeviceDirectoryStore(prefs)
         assertThrows(IllegalStateException::class.java) { store.setDownload(true) }
         assertFalse(DeviceDirectoryStore(prefs).download().enabled)
+        assertFalse(store.writeAccess("/folders/docs", true, true).writable)
     }
 }

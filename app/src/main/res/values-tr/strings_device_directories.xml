@@ -18,4 +18,6 @@
     <string name="device_dirs_write_failed">Klasör ayarları kaydedilemedi. Uygulamayı yeniden başlatın ve tekrar deneyin.</string>
     <string name="device_dirs_internal">Dahili depolama</string>
     <string name="device_dirs_remove_hint">Mika’nın bu klasöre erişimi kaldırılsın mı? İçe aktarılan dosyalar kullanılabilir durumda kalır.</string>
+    <string name="device_dirs_allow_write">Yazmaya izin ver</string>
+    <string name="device_dirs_provider_read_only">Sistem bu klasör için yalnızca okumaya izin veriyor.</string>
 </resources>

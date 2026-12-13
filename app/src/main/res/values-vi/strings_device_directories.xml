@@ -18,4 +18,6 @@
     <string name="device_dirs_write_failed">Không thể lưu cài đặt thư mục. Khởi động lại ứng dụng và thử lại.</string>
     <string name="device_dirs_internal">Bộ nhớ trong</string>
     <string name="device_dirs_remove_hint">Xóa quyền truy cập của Mika vào thư mục này? Các tệp đã nhập vẫn dùng được.</string>
+    <string name="device_dirs_allow_write">Cho phép ghi</string>
+    <string name="device_dirs_provider_read_only">Hệ thống chỉ cho phép đọc thư mục này.</string>
 </resources>

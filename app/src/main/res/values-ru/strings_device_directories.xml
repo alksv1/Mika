@@ -18,4 +18,6 @@
     <string name="device_dirs_write_failed">Не удалось сохранить настройки папок. Перезапустите приложение и повторите попытку.</string>
     <string name="device_dirs_internal">Внутренняя память</string>
     <string name="device_dirs_remove_hint">Закрыть Mika доступ к этой папке? Импортированные файлы останутся доступны.</string>
+    <string name="device_dirs_allow_write">Разрешить запись</string>
+    <string name="device_dirs_provider_read_only">Система разрешает только чтение этой папки.</string>
 </resources>

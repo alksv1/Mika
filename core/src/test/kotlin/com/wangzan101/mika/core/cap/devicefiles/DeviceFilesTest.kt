@@ -89,7 +89,9 @@ class DeviceFilesTest {
         assertEquals(DeviceFileSearchQuery("/folders/docs", "report", "pdf", 1700000000000, null, 2, 12, 500), port.query)
         assertEquals("true", response.getValue("truncated").jsonPrimitive.content)
         assertEquals("max_entries", response.getValue("reason").jsonPrimitive.content)
-        assertEquals("/folders/docs/a.txt", response.getValue("entries").jsonArray.single().jsonObject.getValue("path").jsonPrimitive.content)
+        val match = response.getValue("entries").jsonArray.single().jsonObject
+        assertEquals("/folders/docs/a.txt", match.getValue("path").jsonPrimitive.content)
+        assertEquals("false", match.getValue("writable").jsonPrimitive.content)
     }
 
     @Test fun searchAcceptsMultipleFoldersOrAllAndDescriptionCanBeCleared() = runTest {

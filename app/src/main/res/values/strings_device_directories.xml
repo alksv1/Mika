@@ -18,4 +18,6 @@
     <string name="device_dirs_write_failed">Could not save folder settings. Restart the app and try again.</string>
     <string name="device_dirs_internal">Internal storage</string>
     <string name="device_dirs_remove_hint">Remove Mika’s access to this folder? Files you already imported will still be available.</string>
+    <string name="device_dirs_allow_write">Allow writing</string>
+    <string name="device_dirs_provider_read_only">The system only allows read access to this folder.</string>
 </resources>

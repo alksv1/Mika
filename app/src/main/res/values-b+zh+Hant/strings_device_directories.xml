@@ -18,4 +18,6 @@
     <string name="device_dirs_write_failed">無法儲存目錄設定，請重新啟動應用程式後再試。</string>
     <string name="device_dirs_internal">內部儲存空間</string>
     <string name="device_dirs_remove_hint">移除後，Mika 將失去這個資料夾的存取權。已匯入的檔案仍可使用。</string>
+    <string name="device_dirs_allow_write">允許寫入</string>
+    <string name="device_dirs_provider_read_only">系統只允許讀取這個資料夾。</string>
 </resources>
