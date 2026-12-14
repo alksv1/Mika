@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.cap.sandbox
 
+import com.wangzan101.mika.core.workspace.DEVICE_DOWNLOAD_ROOT
 import com.wangzan101.mika.core.workspace.SandboxError
 import java.security.MessageDigest
 
@@ -10,7 +11,7 @@ interface FolderFiles {
     fun write(path: String, content: ByteArray, expectedHash: String?, append: Boolean): ByteArray
 
     companion object {
-        const val DOWNLOAD = "/folders/download"
+        const val DOWNLOAD = DEVICE_DOWNLOAD_ROOT
         const val MAX_BYTES = 1_048_576
         fun owns(path: String) = path == "/folders" || path.startsWith("/folders/")
         fun hash(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }

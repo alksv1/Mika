@@ -7,6 +7,25 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DeviceDirectoryStoreTest {
+    @Test fun forgettingOneGrantClearsItsDescriptionAndRestrictionTogether() {
+        val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
+        val store = DeviceDirectoryStore(prefs)
+        val removed = "/folders/docs"
+        val kept = "/folders/docs2"
+        for (path in listOf(removed, kept)) {
+            store.updateDescription(path, "Notes")
+            store.setWriteEnabled(path, false)
+        }
+        prefs.registerOnSharedPreferenceChangeListener { _, _ ->
+            assertEquals("", store.description(removed))
+            assertTrue(store.writeAccess(removed, true, true).writable)
+        }
+        store.forgetFolder(removed)
+        assertEquals(setOf(kept, "$kept/readOnly"), prefs.getAll().keys)
+        assertEquals("Notes", store.description(kept))
+        assertFalse(store.writeAccess(kept, true, true).writable)
+    }
+
     @Test fun folderWriteSwitchAppliesImmediatelyToExistingTasksAndOnlyThatGrant() {
         val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
         val settings = DeviceDirectoryStore(prefs)

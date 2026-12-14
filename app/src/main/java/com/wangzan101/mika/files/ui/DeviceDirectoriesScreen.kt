@@ -107,19 +107,8 @@ fun DeviceDirectoriesScreen(store: DeviceDirectoryStore, hub: HelperHub, onBack:
     }
     val picker = rememberLauncherForActivityResult(remember { FolderGrantPicker(write = true) }) { result ->
         val oldPath = replacing
-        val old = grants.find { it.path == oldPath }
         replacing = null
-        if (result != null) refresh {
-            folders.authorize(result.first, result.second)
-            if (oldPath != null) {
-                // The activity may have been recreated while the system picker was open.
-                val previous = old ?: folders.grants().find { it.path == oldPath }
-                if (previous != null && previous.uri != result.first) {
-                    folders.revoke(previous.uri)
-                    store.updateDescription(previous.path, "")
-                }
-            }
-        }
+        if (result != null) refresh { folders.authorize(result.first, result.second, replacing = oldPath) }
     }
     fun pick(path: String? = null) {
         replacing = path
@@ -232,10 +221,7 @@ fun DeviceDirectoriesScreen(store: DeviceDirectoryStore, hub: HelperHub, onBack:
             confirmButton = {
                 TextButton({
                     removing = null
-                    refresh {
-                        folders.revoke(grant.uri)
-                        store.updateDescription(grant.path, "")
-                    }
+                    refresh { folders.revoke(grant.uri) }
                 }) { Text(stringResource(R.string.device_dirs_remove), color = c.bad) }
             },
             dismissButton = { TextButton({ removing = null }) { Text(stringResource(R.string.device_dirs_cancel)) } },
@@ -243,7 +229,10 @@ fun DeviceDirectoriesScreen(store: DeviceDirectoryStore, hub: HelperHub, onBack:
     }
     val path = editing ?: return
     val grant = grants.find { it.path == path }
-    if (grant == null && !(path == FolderFiles.DOWNLOAD && download)) return
+    if (grant == null && !(path == FolderFiles.DOWNLOAD && download)) {
+        if (loaded != null) LaunchedEffect(path) { editing = null }
+        return
+    }
     var description by rememberSaveable(path) { mutableStateOf(store.description(path)) }
     MikaDialog(
         onDismissRequest = { editing = null },

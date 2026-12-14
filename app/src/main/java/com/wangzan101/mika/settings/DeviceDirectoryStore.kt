@@ -38,6 +38,11 @@ class DeviceDirectoryStore(private val prefs: SharedPreferences) {
         save(if (enabled) prefs.edit().remove(key) else prefs.edit().putBoolean(key, true))
     }
 
+    internal fun forgetFolder(root: String) = synchronized(lock) {
+        require(root != FolderFiles.DOWNLOAD && FolderFiles.parts(root).size == 1)
+        save(prefs.edit().remove(root).remove("$root/readOnly"))
+    }
+
     fun download(): DownloadPolicy = synchronized(lock) {
         DownloadPolicy(prefs !in failed && prefs.getBoolean("download", false), prefs.getLong("revision", 0))
     }

@@ -315,6 +315,8 @@ private val MOVED: Map<String, List<String>> = mapOf(
     "user_takeover" to listOf("hand_to_user"),
     "recall_screenshot" to listOf("view_past_screens"),
     "wechat_send_owner" to listOf("channel_send_owner"),
+    "list_folder_files" to listOf("list_device_files"),
+    "list_device_directory_hints" to listOf("list_device_files"),
 ) + SCREEN_VERBS_MOVED.flatMap { (old, now) -> listOf(PHONE, WEB).map { "${it}_$old" to listOf("${it}_$now") } }
 
 /** 去掉了、没有替代工具的(以前的名字 → 现在怎么做):以前用工具交结果,现在不带调用的回复就是回答。 */

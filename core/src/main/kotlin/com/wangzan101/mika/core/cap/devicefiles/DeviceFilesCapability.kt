@@ -6,6 +6,8 @@ import com.wangzan101.mika.core.capability.CapabilityStatus
 import com.wangzan101.mika.core.capability.PromptEnv
 import com.wangzan101.mika.core.prompt.Prompts
 import com.wangzan101.mika.core.tool.*
+import com.wangzan101.mika.core.workspace.DEVICE_DOWNLOAD_ROOT
+import com.wangzan101.mika.core.workspace.DeviceFileEntry
 import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
 import com.wangzan101.mika.core.workspace.SandboxError
 import kotlinx.serialization.json.*
@@ -34,6 +36,13 @@ private suspend fun guardDeviceFiles(block: suspend () -> ToolExecution): ToolEx
 catch (e: SandboxError) { fail(e.code, e.message ?: e.code, e.recoverable) }
 catch (e: SecurityException) { fail("device_access_denied", "Device file access was denied.") }
 catch (e: IOException) { fail("device_file_io", "Could not access or copy the file.") }
+
+// An empty granted folder is still a destination. Download files need importing first.
+private fun fileFollowUps(entries: List<DeviceFileEntry>, scopes: List<String>): List<Verb> {
+    fun granted(path: String) = path.startsWith("/folders/") &&
+        path != DEVICE_DOWNLOAD_ROOT && !path.startsWith("$DEVICE_DOWNLOAD_ROOT/")
+    return if (scopes.any(::granted) || entries.any { granted(it.path) }) listOf(Verb.ReadFile) else emptyList()
+}
 
 private object ListDeviceFiles : DeviceFileTool {
     override val verb = Verb.ListDeviceFiles
@@ -64,7 +73,7 @@ private object ListDeviceFiles : DeviceFileTool {
             } }))
             put("truncated", page.truncated)
             page.nextCursor?.let { put("nextCursor", it) }
-        })
+        }, followUpTools = fileFollowUps(page.entries, listOfNotNull(path)))
     }
 }
 
@@ -140,7 +149,7 @@ private object SearchDeviceFiles : DeviceFileTool {
                 put("path", entry.path)
                 put("writable", entry.writable)
             } }))
-        })
+        }, followUpTools = fileFollowUps(result.entries, result.searched))
     }
 }
 

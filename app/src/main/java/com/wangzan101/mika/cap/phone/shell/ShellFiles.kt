@@ -5,6 +5,7 @@ import android.os.ParcelFileDescriptor
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
+import java.io.File
 import java.io.IOException
 import java.nio.file.AccessDeniedException
 import java.nio.file.DirectoryIteratorException
@@ -18,16 +19,20 @@ internal object ShellFiles {
     private fun result(status: String) = Bundle().apply { putString("status", status) }
     private val flags = OsConstants.O_RDONLY or OsConstants.O_NONBLOCK or OsConstants.O_CLOEXEC or OsConstants.O_NOFOLLOW
 
-    private inline fun access(path: String, directory: Boolean, policy: DeviceFilePolicy, block: (ParcelFileDescriptor) -> Bundle): Bundle {
+    private inline fun access(policy: DeviceFilePolicy, name: String? = null, block: (ParcelFileDescriptor) -> Bundle): Bundle {
         if (!policy.enabled) return result("denied")
         return try {
+            // Resolve the storage alias without following a link supplied as a filename.
+            val root = File(policy.root).canonicalFile
+            val expected = if (name == null) root else File(root, name)
+            val path = if (name == null) policy.root else "${policy.root}/$name"
             val fd = Os.open(path, flags, 0)
             try {
                 val mode = Os.fstat(fd).st_mode
-                if (directory && !OsConstants.S_ISDIR(mode)) return result("not_directory")
-                if (!directory && !OsConstants.S_ISREG(mode)) return result("not_file")
+                if (name == null && !OsConstants.S_ISDIR(mode)) return result("not_directory")
+                if (name != null && !OsConstants.S_ISREG(mode)) return result("not_file")
                 ParcelFileDescriptor.dup(fd).use { copy ->
-                    if (java.io.File("/proc/self/fd/${copy.fd}").canonicalPath != path) return result("denied")
+                    if (File("/proc/self/fd/${copy.fd}").canonicalFile != expected) return result("denied")
                     block(copy)
                 }
             } finally { Os.close(fd) }
@@ -37,7 +42,8 @@ internal object ShellFiles {
     private data class Item(val name: String, val size: Long, val modified: Long)
 
     private fun entry(path: java.nio.file.Path, policy: DeviceFilePolicy): Item? {
-        val stat = Os.lstat(path.toString())
+        // A temporary download may be renamed between readdir and lstat.
+        val stat = try { Os.lstat(path.toString()) } catch (_: ErrnoException) { return null }
         val name = path.fileName.toString()
         if (!policy.allows(name, OsConstants.S_ISREG(stat.st_mode))) return null
         return Item(name, stat.st_size, stat.st_mtime * 1000)
@@ -51,7 +57,7 @@ internal object ShellFiles {
 
     fun list(afterName: String?, limit: Int, policy: DeviceFilePolicy): Bundle {
         if (limit !in 1..128 || (afterName != null && !policy.allows(afterName, true))) return result("invalid")
-        return access(policy.root, true, policy) { dir ->
+        return access(policy) { dir ->
             // Filter before selecting the page so neither names nor cursors can reveal subfolders.
             val selected = java.util.TreeMap<String, Item>()
             Files.newDirectoryStream(Paths.get("/proc/self/fd/${dir.fd}")).use { stream ->
@@ -77,7 +83,7 @@ internal object ShellFiles {
         val matches = mutableListOf<Item>()
         var visited = 0
         var reason: String? = null
-        val reply = access(policy.root, true, policy) { dir ->
+        val reply = access(policy) { dir ->
             Files.newDirectoryStream(Paths.get("/proc/self/fd/${dir.fd}")).use { stream ->
                 for (path in stream) {
                     if (android.os.SystemClock.elapsedRealtime() >= deadline) { reason = "timeout"; break }
@@ -98,7 +104,7 @@ internal object ShellFiles {
 
     fun open(name: String?, policy: DeviceFilePolicy): Bundle {
         if (name == null || !policy.allows(name, true)) return result("denied")
-        return access("${policy.root}/$name", false, policy) { file ->
+        return access(policy, name) { file ->
             result("ok").apply { putParcelable("fd", ParcelFileDescriptor.dup(file.fileDescriptor)) }
         }
     }

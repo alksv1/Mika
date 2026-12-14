@@ -100,7 +100,12 @@ class GrantedFolderFiles(
         if (tree.parts.isNotEmpty() || !tree.root.directory) fail("invalid_folder", "Choose a listed root folder.")
     }
 
-    fun authorize(uri: Uri, flags: Int) = guarded {
+    fun authorize(uri: Uri, flags: Int, replacing: String? = null) = synchronized(lock) {
+        guarded { authorizeTree(uri, flags) }
+        if (replacing != null && replacing != rootPath(uri)) revokeRoot(replacing)
+    }
+
+    private fun authorizeTree(uri: Uri, flags: Int) {
         if (!Docs.isTreeUri(uri)) fail("invalid_folder", "Choose a folder using the system picker.")
         val modes = flags and accessFlags
         if (modes and Intent.FLAG_GRANT_READ_URI_PERMISSION == 0) fail("folder_access_denied", "The provider did not grant read access.")
@@ -111,11 +116,15 @@ class GrantedFolderFiles(
             resolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
     }
 
-    fun revoke(uri: Uri) = synchronized(lock) {
-        val permission = permissions().firstOrNull { it.uri == uri } ?: return@synchronized
-        val flags = (if (permission.isReadPermission) Intent.FLAG_GRANT_READ_URI_PERMISSION else 0) or
-            (if (permission.isWritePermission) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)
-        resolver.releasePersistableUriPermission(uri, flags)
+    fun revoke(uri: Uri) = synchronized(lock) { revokeRoot(rootPath(uri)) }
+
+    private fun revokeRoot(root: String) {
+        permissions().firstOrNull { rootPath(it.uri) == root }?.let { permission ->
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                (if (permission.isWritePermission) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)
+            resolver.releasePersistableUriPermission(permission.uri, flags)
+        }
+        store.forgetFolder(root)
     }
 
     fun list(path: String, cursor: String? = null, limit: Int = 200): DeviceFilePage = guarded {
@@ -133,8 +142,7 @@ class GrantedFolderFiles(
                 }
             }
             val page = folderPage(children, cursor, limit)
-            if (rows.extras.getBoolean(Docs.EXTRA_LOADING)) fail("provider_loading", "The folder is still loading. Try again.")
-            page
+            if (rows.extras.getBoolean(Docs.EXTRA_LOADING)) page.copy(truncated = true) else page
         } ?: throw IOException("Cannot list folder")
     }
 

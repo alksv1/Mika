@@ -6,6 +6,8 @@ import com.wangzan101.mika.core.workspace.DeviceFileImport
 import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
 import com.wangzan101.mika.core.workspace.DeviceFileSearchResult
 import com.wangzan101.mika.core.assembly.toolDispatcher
+import com.wangzan101.mika.core.cap.sandbox.FakeSandbox
+import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.run.*
 import com.wangzan101.mika.core.tool.ActionPass
@@ -63,11 +65,50 @@ class DeviceFilesTest {
         assertFalse(child.definitions().any { it.name == "list_device_files" })
     }
 
+    @Test fun discoveringGrantedFoldersOpensFileToolsAndInstructionsForTheNextTurn() = runTest {
+        val docs = DeviceFileEntry("Docs", "/folders/docs", true)
+        val download = DeviceFileEntry("Download", "/folders/download", true)
+        val port = object : DeviceFilesPort by Port() {
+            override suspend fun list(path: String?, cursor: String?, limit: Int) = DeviceFilePage(
+                when (path) {
+                    null -> listOf(download, docs)
+                    "/folders" -> listOf(download)
+                    docs.path -> emptyList()
+                    else -> listOf(DeviceFileEntry("a.txt", "${download.path}/a.txt", false))
+                },
+            )
+
+            override suspend fun search(query: DeviceFileSearchQuery) = if (query.path == null) {
+                DeviceFileSearchResult(listOf(DeviceFileEntry("a.txt", "${docs.path}/a.txt", false)), 1, false)
+            } else {
+                DeviceFileSearchResult(emptyList(), 0, false, searched = listOfNotNull(query.path))
+            }
+        }
+        val fileTools = setOf("read_file", "write_file", "edit_file", "share_file")
+        suspend fun checkTurn(request: Part.ToolCall, opens: Boolean, sandbox: FakeSandbox = FakeSandbox()) {
+            val tools = toolDispatcher(FakeScreen(), sandbox = sandbox, deviceFiles = port, runSpec = spec())
+            tools.preload("查看手机文件夹", emptyList())
+            assertTrue(tools.offeredNow().none { it.name in fileTools })
+            val result = tools.execute(request, ActionPass())
+            assertEquals("true", result.content.getValue("ok").jsonPrimitive.content)
+            val next = tools.offeredNow()
+            assertEquals(opens, "sandbox" in tools.expanded)
+            assertEquals(if (opens) fileTools else emptySet<String>(), next.map { it.name }.intersect(fileTools))
+            assertEquals(opens, tools.promptSections(next).any { "share_file with folderPath" in it })
+        }
+        checkTurn(call("list_device_files", "{}"), true)
+        checkTurn(call("list_device_files", """{"path":"/folders/docs"}"""), true)
+        checkTurn(call("search_device_files", "{}"), true)
+        checkTurn(call("search_device_files", """{"path":"/folders/docs"}"""), true)
+        checkTurn(call("list_device_files", """{"path":"/folders"}"""), false)
+        checkTurn(call("list_device_files", """{"path":"/folders/download"}"""), false)
+        checkTurn(call("search_device_files", """{"path":"/folders/download"}"""), false)
+        checkTurn(call("list_device_files", "{}"), false, FakeSandbox(SandboxStatus.Unsupported("unsupported")))
+    }
+
     @Test fun downloadOnlyToolsFollowConnectionWithoutASandbox() = runTest {
         val port = Port()
-        val sandbox = com.wangzan101.mika.core.cap.sandbox.FakeSandbox().apply {
-            status = com.wangzan101.mika.core.cap.sandbox.SandboxStatus.Unsupported("unsupported")
-        }
+        val sandbox = FakeSandbox(SandboxStatus.Unsupported("unsupported"))
         val tools = toolDispatcher(FakeScreen(), deviceFiles = port, sandbox = sandbox)
         val names = setOf("list_device_files", "search_device_files", "copy_device_file", "update_device_directory_description")
         assertTrue(tools.definitions().map { it.name }.containsAll(names))

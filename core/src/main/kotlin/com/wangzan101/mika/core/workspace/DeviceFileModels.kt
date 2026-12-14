@@ -1,5 +1,7 @@
 package com.wangzan101.mika.core.workspace
 
+const val DEVICE_DOWNLOAD_ROOT = "/folders/download"
+
 /** A device-visible entry. [path] is an opaque identifier understood by this port. */
 data class DeviceFileEntry(
     val name: String, val path: String, val isDirectory: Boolean,
