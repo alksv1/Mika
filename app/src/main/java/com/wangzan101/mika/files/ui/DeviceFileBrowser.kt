@@ -1,6 +1,7 @@
 package com.wangzan101.mika.files.ui
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -35,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,7 +98,12 @@ import java.util.Date
 
 internal data class DeviceBreadcrumb(val name: String, val path: String)
 
-private data class FolderSearch(val scope: List<DeviceBreadcrumb>, val query: String, val openedPath: String)
+private data class BrowserLocation(val crumbs: List<DeviceBreadcrumb> = emptyList(), val search: String? = null) {
+    val path get() = crumbs.lastOrNull()?.path
+    val atRoot get() = crumbs.isEmpty() && search == null
+}
+
+private data class FolderSearch(val location: BrowserLocation, val openedPath: String)
 
 private fun String.rootPath(): String = "/folders/" + substringAfter("/folders/").substringBefore('/')
 
@@ -176,8 +181,7 @@ internal fun DeviceFileBrowserDialog(
     onAddSelected: (List<String>) -> Unit,
     onClose: () -> Unit,
 ) {
-    var backSignal by remember { mutableIntStateOf(0) }
-    ActivitySizedDialog(onDismiss = { backSignal++ }, dismissOnClickOutside = false) { safeArea ->
+    ActivitySizedDialog(onDismiss = {}, dismissOnClickOutside = false, dismissOnBackPress = false) { safeArea ->
         KeyboardDismissArea {
             DeviceFileBrowserScreen(
                 files = files,
@@ -185,7 +189,6 @@ internal fun DeviceFileBrowserDialog(
                 selectionLimit = selectionLimit,
                 manageFolders = manageFolders,
                 records = records,
-                backSignal = backSignal,
                 safeAreaModifier = safeArea,
                 onAddSelected = onAddSelected,
                 onClose = onClose,
@@ -201,15 +204,14 @@ internal fun DeviceFileBrowserScreen(
     selectionLimit: Int = AttachTray.LIMIT,
     manageFolders: (@Composable (() -> Unit) -> Unit)? = null,
     records: List<DeviceImportRecord> = emptyList(),
-    backSignal: Int = 0,
     safeAreaModifier: Modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars).imePadding(),
     onAddSelected: (List<String>) -> Unit,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
     val focus = LocalFocusManager.current
-    var crumbs by remember { mutableStateOf<List<DeviceBreadcrumb>>(emptyList()) }
-    val path = crumbs.lastOrNull()?.path
+    // Read the same observable location in callbacks, page content and lazy rows.
+    var location by remember { mutableStateOf(BrowserLocation()) }
     var entries by remember { mutableStateOf<List<DeviceFileEntry>>(emptyList()) }
     var cursor by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -221,19 +223,18 @@ internal fun DeviceFileBrowserScreen(
     var showHistory by remember { mutableStateOf(false) }
     var managing by rememberSaveable { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    var activeQuery by remember { mutableStateOf<String?>(null) }
     var previousSearch by remember { mutableStateOf<FolderSearch?>(null) }
     var notice by remember { mutableStateOf<Int?>(null) }
     val dateFormatter = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
-    val listState = key(path, activeQuery) { rememberLazyListState() }
+    val listState = rememberLazyListState()
 
-    fun navigateTo(nextCrumbs: List<DeviceBreadcrumb>, search: String? = null) {
+    fun navigateTo(next: BrowserLocation) {
         focus.clearFocus()
-        if (nextCrumbs.none { it.path == previousSearch?.openedPath }) previousSearch = null
+        listState.requestScrollToItem(0)
+        if (next.crumbs.none { it.path == previousSearch?.openedPath }) previousSearch = null
         loading = true
-        activeQuery = search
-        query = search.orEmpty()
-        crumbs = nextCrumbs
+        query = next.search.orEmpty()
+        location = next
         entries = emptyList()
         cursor = null
         append = false
@@ -243,12 +244,12 @@ internal fun DeviceFileBrowserScreen(
 
     fun clearSearch() {
         query = ""
-        if (activeQuery != null) navigateTo(crumbs)
+        if (location.search != null) navigateTo(location.copy(search = null))
     }
 
     fun triggerSearch() {
         val trimmed = query.trim()
-        if (trimmed.isNotEmpty() && !loading) navigateTo(crumbs, trimmed)
+        if (trimmed.isNotEmpty() && !loading) navigateTo(location.copy(search = trimmed))
     }
 
     fun toggleSelection(file: String) {
@@ -261,13 +262,12 @@ internal fun DeviceFileBrowserScreen(
 
     val folderName = stringResource(R.string.device_dirs_entry)
     fun openFolder(entry: DeviceFileEntry) {
-        val search = activeQuery
-        if (search != null) previousSearch = FolderSearch(crumbs, search, entry.path)
-        val base = if (path == null && search != null) {
+        if (location.search != null) previousSearch = FolderSearch(location, entry.path)
+        val base = if (location.path == null && location.search != null) {
             val root = entry.path.rootPath()
             listOf(DeviceBreadcrumb(roots[root]?.name ?: folderName, root))
-        } else crumbs
-        navigateTo(crumbsIntoDirectory(base, base.lastOrNull()?.path, entry))
+        } else location.crumbs
+        navigateTo(BrowserLocation(crumbsIntoDirectory(base, base.lastOrNull()?.path, entry)))
     }
 
     fun handleBack() {
@@ -275,26 +275,25 @@ internal fun DeviceFileBrowserScreen(
         when {
             managing -> {
                 managing = false
-                navigateTo(emptyList())
+                navigateTo(BrowserLocation())
             }
             showHistory -> showHistory = false
-            activeQuery != null || query.isNotEmpty() -> clearSearch()
-            previous != null && path == previous.openedPath -> navigateTo(previous.scope, previous.query)
-            crumbs.isNotEmpty() -> navigateTo(crumbs.dropLast(1))
+            location.search != null || query.isNotEmpty() -> clearSearch()
+            previous != null && location.path == previous.openedPath -> navigateTo(previous.location)
+            location.crumbs.isNotEmpty() -> navigateTo(BrowserLocation(location.crumbs.dropLast(1)))
             else -> onClose()
         }
     }
 
-    LaunchedEffect(backSignal) {
-        if (backSignal > 0) handleBack()
-    }
+    // Keep the dialog's back callback installed while management or history is visible.
+    BackHandler(onBack = ::handleBack)
 
     LaunchedEffect(downloadAvailable) {
         if (!downloadAvailable) {
             selected = selected.filterNot { it.startsWith("${FolderFiles.DOWNLOAD}/") }.toSet()
-            if (path == FolderFiles.DOWNLOAD) navigateTo(emptyList())
+            if (location.path == FolderFiles.DOWNLOAD) navigateTo(BrowserLocation())
         }
-        if (path == null) append = false
+        if (location.path == null) append = false
     }
     if (managing && manageFolders != null) {
         PlainListTheme {
@@ -306,12 +305,13 @@ internal fun DeviceFileBrowserScreen(
         }
         return
     }
-    LaunchedEffect(path, request, path == null && downloadAvailable) {
+    LaunchedEffect(location, request, location.path == null && downloadAvailable) {
         loading = true
         error = false
         notice = null
         try {
-            val search = activeQuery
+            val path = location.path
+            val search = location.search
             if (search != null) {
                 val result = files.search(
                     DeviceFileSearchQuery(
@@ -379,26 +379,25 @@ internal fun DeviceFileBrowserScreen(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
             } else {
-                val atRoot = path == null && activeQuery == null
-                val noFolders = atRoot && !loading && !error && entries.isEmpty() && cursor == null
-                if (crumbs.isNotEmpty()) {
+                val noFolders = location.atRoot && !loading && !error && entries.isEmpty() && cursor == null
+                if (location.crumbs.isNotEmpty()) {
                     DeviceBreadcrumbBar(
-                        crumbs = crumbs,
-                        onSelectRoot = { navigateTo(emptyList()) },
-                        onSelectIndex = { navigateTo(crumbs.take(it + 1)) },
+                        crumbs = location.crumbs,
+                        onSelectRoot = { navigateTo(BrowserLocation()) },
+                        onSelectIndex = { navigateTo(BrowserLocation(location.crumbs.take(it + 1))) },
                     )
                 }
-                if (!noFolders && (!atRoot || roots.isNotEmpty())) {
+                if (!noFolders && (!location.atRoot || roots.isNotEmpty())) {
                     DeviceSearchBar(
                         query = query,
-                        activeQuery = activeQuery,
+                        activeQuery = location.search,
                         loading = loading,
                         onQueryChange = { if (it.isEmpty()) clearSearch() else query = it.take(255) },
                         onSearch = ::triggerSearch,
                         onClear = ::clearSearch,
                     )
                 }
-                if (atRoot && !noFolders && (!loading || entries.isNotEmpty())) {
+                if (location.atRoot && !noFolders && (!loading || entries.isNotEmpty())) {
                     Row(
                         Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -441,7 +440,7 @@ internal fun DeviceFileBrowserScreen(
                             }
                         }
                         entries.isEmpty() && cursor == null -> EmptyNote(
-                            stringResource(if (activeQuery != null) R.string.file_library_empty else R.string.device_browser_empty),
+                            stringResource(if (location.search != null) R.string.file_library_empty else R.string.device_browser_empty),
                         )
                         else -> {
                             LazyColumn(
@@ -451,7 +450,7 @@ internal fun DeviceFileBrowserScreen(
                             ) {
                                 itemsIndexed(entries, key = { _, item -> item.path }) { index, entry ->
                                     val isSelected = !entry.isDirectory && entry.path in selected
-                                    val subtitle = if (atRoot) entry.description else {
+                                    val subtitle = if (location.atRoot) entry.description else {
                                         val size = entry.size?.takeUnless { entry.isDirectory }?.let { ChatViewModel.sizeLabel(it) }
                                         val time = entry.modifiedAt?.let { dateFormatter.format(Date(it)) }
                                         listOfNotNull(size, time).joinToString(" · ")
@@ -459,10 +458,10 @@ internal fun DeviceFileBrowserScreen(
                                     val rootPath = entry.path.rootPath()
                                     val root = roots[rootPath]
                                     val locationHint = when {
-                                        atRoot && entry.path == FolderFiles.DOWNLOAD -> stringResource(R.string.device_browser_download)
-                                        atRoot -> entry.displayLocation?.let { folderLabel(it, entry.name) }
-                                        activeQuery == null -> null
-                                        path != null -> relativeSubdir(entry.path, path)
+                                        location.atRoot && entry.path == FolderFiles.DOWNLOAD -> stringResource(R.string.device_browser_download)
+                                        location.atRoot -> entry.displayLocation?.let { folderLabel(it, entry.name) }
+                                        location.search == null -> null
+                                        location.path != null -> relativeSubdir(entry.path, location.path)
                                         else -> listOfNotNull(
                                             root?.displayLocation?.let { folderLabel(it) } ?: root?.name ?: folderName,
                                             relativeSubdir(entry.path, rootPath),
