@@ -111,6 +111,15 @@ class SettingsSearchIndexTest {
         assertTrue(entries.none { it.id == "autonomous" || it.id == "pocket_guard" })
     }
 
+    /** 系统权限搜到后都落到权限页那一行,不再落到手机操作、各功能页。 */
+    @Test
+    fun permissionsLiveInPermissionsPage() {
+        for (key in listOf(
+            SettingsFocusKey.ACCESSIBILITY, SettingsFocusKey.PERM_NOTIFICATIONS, SettingsFocusKey.SCREEN_OFF_BATTERY,
+            SettingsFocusKey.SCREEN_OFF_ALARM, SettingsFocusKey.PERM_NOTIFICATION_ACCESS, SettingsFocusKey.PERM_PHONE, SettingsFocusKey.PERM_CONTACTS,
+        )) assertEquals(key, SettingsDestination.Page(SettingsPage.Permissions, key), entries.single { it.id == key }.destination)
+    }
+
     /** 侧栏格子里的功能不在设置里;搜索照样找得到,位置写「侧栏」,不写一个设置里找不到的分组。 */
     @Test
     fun sidebarFeaturesAreFoundUnderTheSidebar() {

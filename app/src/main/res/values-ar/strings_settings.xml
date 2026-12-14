@@ -13,7 +13,7 @@
     <string name="settings_phone_ops">التحكم بالهاتف</string>
     <string name="settings_saved_data">البيانات المحفوظة</string>
     <string name="settings_advanced">متقدم</string>
-    <string name="settings_sandbox">الملفات وبيئة الحوسبة</string>
+    <string name="settings_sandbox">بيئة التشغيل</string>
     <string name="settings_developer">خيارات المطوّر</string>
     <string name="settings_about">حول Mika</string>
     <string name="pill_unsupported">غير مدعوم</string>
@@ -233,4 +233,6 @@
     <string name="mcp_servers_added">المضافة · %1$d</string>
     <string name="mcp_catalog_section">دليل الخدمات · %1$d</string>
     <string name="mcp_catalog_added">مضاف</string>
+    <string name="settings_sandbox_sub">حيث يعالج Mika الملفات ويشغّل النصوص البرمجية</string>
+    <string name="settings_sandbox_aliases">بيئة معزولة بيئة الحوسبة</string>
 </resources>

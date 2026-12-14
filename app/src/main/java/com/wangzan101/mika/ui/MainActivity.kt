@@ -983,7 +983,8 @@ private fun MikaRoot(
         )
         Route.Calls -> CallSettingsScreen(app.calls, onBack = back, initialHistoryCallId = focusedCallHistoryId,
             openStandbyChecklist = requestedCallStandby, onStandbyChecklistOpened = onCallStandbyOpened,
-            onOpenVoiceCatalog = { nav.push(Route.VoiceServices) })
+            onOpenVoiceCatalog = { nav.push(Route.VoiceServices) },
+            onOpenPermission = { settingsOpen = SettingsPage.Permissions; settingsFocus = it; nav.push(Route.Settings) })
     }
     }
     }

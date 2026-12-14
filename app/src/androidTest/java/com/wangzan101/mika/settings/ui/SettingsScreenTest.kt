@@ -66,7 +66,7 @@ class SettingsScreenTest {
                 status = status, androidRelease = "14", mainModel = mainModel, onBack = {}, onProblem = onProblem,
                 onOpenModels = { opened += "models" }, onOpenPhoneOps = { opened += "phone" },
                 onOpenMessagingChannels = { opened += "messaging" }, onOpenProactive = { opened += "proactive" },
-                capsuleMode = CapsuleMode.DuringTasks, onOpenCapsule = { opened += "capsule" }, onOpenNotifications = { opened += "notifications" },
+                capsuleMode = CapsuleMode.DuringTasks, onOpenCapsule = { opened += "capsule" },
                 onOpenLanguage = { opened += "language" },
                 computerAccess = false, onOpenComputerAccess = { opened += "computer" },
                 mcpServersCount = 0, onOpenMcpServers = { opened += "mcp" },
@@ -95,8 +95,8 @@ class SettingsScreenTest {
         // 首页不写组名(「模型」只剩那一行本身),也没有自动归档和保存操作截图
         compose.onAllNodesWithText("模型").assertCountEquals(1)
         for (gone in listOf("能力", "远程", "偏好", "系统", "数据与隐私", "自动归档对话", "保存操作截图")) compose.onAllNodesWithText(gone).assertCountEquals(0)
-        // 首页只显示模型、手机操作、通知和版本等常用状态。
-        for (v in listOf("DeepSeek", "可用", "正常", "0.1.0")) {
+        // 首页只显示模型、手机操作、权限和版本等常用状态;通知开没开在权限页
+        for (v in listOf("DeepSeek", "可用", "0.1.0")) {
             scrollTo(v)
             compose.onNodeWithText(v).assertIsDisplayed()
         }
@@ -108,7 +108,7 @@ class SettingsScreenTest {
             SettingsContent(
                 status = ready, androidRelease = "14", mainModel = "DeepSeek", onBack = {}, onProblem = {}, onOpenModels = {},
                 onOpenCalls = {}, onOpenMessagingChannels = {}, onOpenProactive = {},
-                capsuleMode = CapsuleMode.Always, onOpenCapsule = {}, onOpenNotifications = {},
+                capsuleMode = CapsuleMode.Always, onOpenCapsule = {},
                 onOpenBackup = {}, onOpenPersonas = {}, onOpenAdvanced = {},
                 versionName = "0.1.0", onOpenAbout = {},
             )
@@ -132,7 +132,7 @@ class SettingsScreenTest {
             "扩展、网络、运行环境与维护",
         )
         for (text in staticCopy) compose.onAllNodesWithText(text).assertCountEquals(0)
-        for (value in listOf("DeepSeek", "可用", "正常", "0.1.0")) {
+        for (value in listOf("DeepSeek", "可用", "0.1.0")) {
             scrollTo(value)
             compose.onNodeWithText(value).assertIsDisplayed()
         }
@@ -143,11 +143,12 @@ class SettingsScreenTest {
         val opened = mutableListOf<String>()
         home(opened = opened)
         // 首页:能力、远程、偏好、系统;定时任务、文件这些打开来做事的在侧栏
-        // 技能在「能力」末尾(MCP 服务器后面),记忆在「偏好」里人格下面、通知上面;连接电脑在「远程」里接在消息渠道后面
-        for (t in listOf("模型", "手机操作", "读取通知", "MCP 服务器", "技能", "消息渠道", "连接电脑", "悬浮胶囊", "语言与外观", "记忆", "通知", "高级", "关于 Mika")) {
+        // 技能在「能力」末尾(MCP 服务器后面),记忆在「偏好」里人格下面;连接电脑在「远程」里接在消息渠道后面;通知在权限页,首页没有这一行
+        for (t in listOf("模型", "手机操作", "读取通知", "MCP 服务器", "技能", "消息渠道", "连接电脑", "悬浮胶囊", "语言与外观", "记忆", "高级", "关于 Mika")) {
             homeRow(t).performClick()
         }
-        assertEquals(listOf("models", "phone", "proactive", "mcp", "skills", "messaging", "computer", "capsule", "language", "memory", "notifications", "advanced", "about"), opened)
+        assertEquals(listOf("models", "phone", "proactive", "mcp", "skills", "messaging", "computer", "capsule", "language", "memory", "advanced", "about"), opened)
+        compose.onAllNodesWithTag("settings-notifications").assertCountEquals(0)
         // 技能写有几个,记忆写有几条
         compose.onNodeWithText("3 个").assertExists()
         compose.onNodeWithText("12 条").assertExists()
@@ -155,7 +156,7 @@ class SettingsScreenTest {
         for (t in listOf("定时任务", "文件", "小应用", "记忆与技能", "常用任务", "应用访问", "任务运行")) compose.onAllNodesWithText(t).assertCountEquals(0)
     }
 
-    /** 高级只留两组:扩展(插件、文件与计算环境)和其他(网络代理、开发者选项),各行打开原来的子页;兼容性自检和脚本建定时任务不在这里。 */
+    /** 高级只留两组:扩展(插件、运行环境)和其他(网络代理、开发者选项),各行打开原来的子页;兼容性自检和脚本建定时任务不在这里。 */
     @Test
     fun advancedRowsOpenTheirPages() {
         val opened = mutableListOf<String>()
@@ -168,7 +169,7 @@ class SettingsScreenTest {
             )
         }
         for (t in listOf("恢复与修复", "环境变量", "网页搜索", "手机目录", "兼容性自检", "允许脚本创建定时任务")) compose.onAllNodesWithText(t).assertCountEquals(0)
-        for (t in listOf("插件", "文件与计算环境", "网络代理", "开发者选项")) {
+        for (t in listOf("插件", "运行环境", "网络代理", "开发者选项")) {
             scrollTo(t)
             compose.onNodeWithText(t).performClick()
         }
@@ -427,6 +428,8 @@ class SettingsScreenTest {
         compose.onNodeWithTag("helper-start-usb").performScrollTo().performClick()
         compose.onNodeWithText("adb shell sh /x").assertExists()
         compose.onNodeWithText("自动跳过开屏广告").performScrollTo().assertExists()
+        // 文件夹访问在「做事时」一组(和应用访问一起),写选了几个
+        compose.onNodeWithText("1 个").performScrollTo().assertExists()
         compose.onNodeWithTag("phone-folders").performScrollTo().performClick()
         // 应用访问在「做事时」一组,写禁用了几个,点了打开应用访问页
         compose.onNodeWithText("已禁用 2 个").performScrollTo().assertExists()
@@ -444,6 +447,15 @@ class SettingsScreenTest {
         status = ready.copy(accessibility = AccessibilityState.Off)
         compose.onAllNodesWithText("可以操作这台手机").assertCountEquals(0)
         compose.onNodeWithTag("phone-ops-status").performScrollTo().assertIsDisplayed()
+    }
+
+    /** 权限页列出干活要用的和功能用到时的权限,每项一行。 */
+    @Test
+    fun permissionsPageListsBothGroups() {
+        compose.setContent { PermissionsScreen(ready, onBack = {}) }
+        for (tag in listOf("perm-notifications", "perm-battery", "perm-exactalarm", "perm-notificationaccess", "perm-phone", "perm-contacts")) {
+            compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
+        }
     }
 
     /** 内置助手没连上时连接方式默认展开,有 root 的手机列出 root。 */

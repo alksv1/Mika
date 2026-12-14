@@ -103,13 +103,9 @@
     <string name="plans_when_idle_sub">Delay if you’re already running a task</string>
     <string name="plans_quick_in">In %1$s</string>
     <string name="plans_screen_off_alarm">Exact alarms</string>
-    <string name="plans_screen_off_battery">Battery use</string>
-    <string name="plans_screen_off_battery_unrestricted">Unrestricted</string>
     <string name="plans_screen_off_battery_optimized">Optimized</string>
     <string name="plans_screen_off_battery_restricted">Restricted</string>
-    <string name="plans_screen_off_battery_restricted_sub">Plans may not run on time. Tap and allow background use.</string>
     <string name="plans_screen_off_foot">Reminders, web and sandbox steps run with the screen off without unlocking. Pattern locks can\'t be unlocked automatically.</string>
-    <string name="plans_screen_off_open_failed">Couldn\'t open that settings page. Find Mika in system Settings.</string>
     <string name="plans_preauth_call_title">Allow calling one number directly</string>
     <string name="plans_preauth_call_sub">When this task needs to call, it won’t ask you again. Only this number.</string>
     <string name="plans_preauth_call_number">Approved number</string>
@@ -119,5 +115,33 @@
     <plurals name="plans_screen_off_pending">
         <item quantity="one">%1$d item to fix</item>
         <item quantity="other">%1$d items to fix</item>
+    </plurals>
+    <string name="settings_permissions">Permissions</string>
+    <string name="perm_intro">System permissions Mika keeps using. While the built-in helper is connected, Mika turns on what it can by itself.</string>
+    <string name="perm_group_work">Mika needs these to work</string>
+    <string name="perm_group_features">Used by features</string>
+    <string name="perm_a11y_sub">See the screen and tap to operate this phone</string>
+    <string name="perm_notifications">Notifications</string>
+    <string name="perm_notifications_sub">Show task progress and results</string>
+    <string name="perm_battery">Unrestricted battery</string>
+    <string name="perm_battery_sub">Keep working after the screen turns off</string>
+    <string name="perm_alarm_sub">Start scheduled tasks on time</string>
+    <string name="perm_listener">Notification access</string>
+    <string name="perm_listener_sub">Read notifications</string>
+    <string name="perm_phone">Phone</string>
+    <string name="perm_phone_sub">AI calls answer and place calls</string>
+    <string name="perm_contacts">Contacts</string>
+    <string name="perm_contacts_sub">AI calls recognize who is calling</string>
+    <string name="perm_unused">Not in use</string>
+    <string name="perm_unused_foot">“Not in use” means the feature that needs it is off; it doesn\'t count as missing. Turn it on when you turn on that feature.</string>
+    <string name="perm_all_on">All on</string>
+    <string name="perm_go">Turn on</string>
+    <plurals name="perm_missing">
+        <item quantity="one">%1$d to fix</item>
+        <item quantity="other">%1$d to fix</item>
+    </plurals>
+    <plurals name="perm_screen_off_hint">
+        <item quantity="one">%1$d permission is off, so tasks may stop with the screen off</item>
+        <item quantity="other">%1$d permissions are off, so tasks may stop with the screen off</item>
     </plurals>
 </resources>

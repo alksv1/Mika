@@ -125,10 +125,10 @@ When adding a provider choose "Custom" (自定义); the base URL may start with 
 
 If you need a proxy to reach a model service but don't want a system-wide VPN, enter an address in **Settings › Advanced › Network proxy**: `http://host:port` or `socks5://host:port` (`socks5h` works too; host names are resolved by the proxy). For a proxy that needs a login, write `http://user:password@host:port`. The address is stored encrypted on the phone; the screen only shows the scheme, host and port.
 
-- Goes through the proxy: model requests (chat, speech to text, connection tests), model lists, provider allowance checks, token exchange when you sign in with an account, in-app update downloads, the in-app browser, and commands in Files & computing environment (while network access is on there).
+- Goes through the proxy: model requests (chat, speech to text, connection tests), model lists, provider allowance checks, token exchange when you sign in with an account, in-app update downloads, the in-app browser, and commands in Runtime (while network access is on there).
 - Always direct: addresses on this phone or your LAN (localhost, 127.x, 10.x, 172.16–31.x, 192.168.x, 100.64–127.x, names ending in `.local` or `.lan`, and single-word machine names), so local models such as Ollama or LM Studio keep working.
 - If the proxy can't be reached or rejects the user name or password, Mika says so instead of blaming your key or model.
-- `https://` proxies (an encrypted connection to the proxy itself) are only used by commands in Files & computing environment; Mika's own connections stay direct. Use `http://` or `socks5://` to cover everything.
+- `https://` proxies (an encrypted connection to the proxy itself) are only used by commands in Runtime; Mika's own connections stay direct. Use `http://` or `socks5://` to cover everything.
 - The in-app browser uses the proxy only if the phone's WebView supports a per-app proxy, and it can't use a SOCKS proxy that needs a login. In those cases the settings row says the browser connects directly.
 
 ## Multiple API keys and rotation

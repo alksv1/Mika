@@ -96,7 +96,7 @@ class SettingsSearchScreenTest {
     fun clearAndBackReturnToTheHomePage() {
         home()
         compose.onNodeWithTag("settings-search-input").performTextInput("通知")
-        compose.onNodeWithTag("settings-search-notifications").assertIsDisplayed()
+        compose.onNodeWithTag("settings-search-perm_notifications").assertIsDisplayed()
         compose.onNodeWithTag("settings-search-clear").performClick()
         compose.onNodeWithText("语言与外观").assertExists()
         assertEquals("", query)

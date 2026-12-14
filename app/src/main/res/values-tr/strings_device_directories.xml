@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_dirs_title">Cihaz klasörleri</string>
+    <string name="device_dirs_title">Klasör erişimi</string>
     <string name="device_dirs_group">Mika\'nın okuyabildiği klasörler</string>
-    <string name="device_dirs_entry">Cihaz klasörleri</string>
+    <string name="device_dirs_entry">Klasör erişimi</string>
+    <string name="device_dirs_folder">Cihaz klasörleri</string>
     <string name="device_dirs_add">Klasör ekle</string>
     <string name="device_dirs_available">Salt okunur</string>
     <string name="device_dirs_description">Klasör açıklaması</string>
@@ -20,4 +21,8 @@
     <string name="device_dirs_remove_hint">Mika’nın bu klasöre erişimi kaldırılsın mı? İçe aktarılan dosyalar kullanılabilir durumda kalır.</string>
     <string name="device_dirs_allow_write">Yazmaya izin ver</string>
     <string name="device_dirs_provider_read_only">Sistem bu klasör için yalnızca okumaya izin veriyor.</string>
+    <plurals name="device_dirs_count">
+        <item quantity="one">%1$d klasör</item>
+        <item quantity="other">%1$d klasör</item>
+    </plurals>
 </resources>

@@ -13,7 +13,7 @@
     <string name="settings_phone_ops">Telefon kontrolü</string>
     <string name="settings_saved_data">Kayıtlı veriler</string>
     <string name="settings_advanced">Gelişmiş</string>
-    <string name="settings_sandbox">Dosyalar ve bilgi işlem ortamı</string>
+    <string name="settings_sandbox">Çalışma zamanı</string>
     <string name="settings_developer">Geliştirici seçenekleri</string>
     <string name="settings_about">Mika hakkında</string>
     <string name="pill_unsupported">Desteklenmiyor</string>
@@ -221,4 +221,6 @@
     <string name="mcp_servers_added">Eklenenler · %1$d</string>
     <string name="mcp_catalog_section">Hizmet dizini · %1$d</string>
     <string name="mcp_catalog_added">Eklendi</string>
+    <string name="settings_sandbox_sub">Mika\'nın dosyaları işleyip betik çalıştırdığı yer</string>
+    <string name="settings_sandbox_aliases">sandbox hesaplama ortamı</string>
 </resources>

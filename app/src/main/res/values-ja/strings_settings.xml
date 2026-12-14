@@ -13,7 +13,7 @@
     <string name="settings_phone_ops">スマホの操作</string>
     <string name="settings_saved_data">保存したデータ</string>
     <string name="settings_advanced">詳細設定</string>
-    <string name="settings_sandbox">ファイルと計算環境</string>
+    <string name="settings_sandbox">ランタイム</string>
     <string name="settings_developer">開発者向けオプション</string>
     <string name="settings_about">Mika について</string>
     <string name="pill_unsupported">非対応</string>
@@ -218,4 +218,6 @@
     <string name="mcp_servers_added">追加済み · %1$d</string>
     <string name="mcp_catalog_section">サービス一覧 · %1$d</string>
     <string name="mcp_catalog_added">追加済み</string>
+    <string name="settings_sandbox_sub">Mika がファイルを処理し、スクリプトを実行する場所</string>
+    <string name="settings_sandbox_aliases">サンドボックス 計算環境</string>
 </resources>

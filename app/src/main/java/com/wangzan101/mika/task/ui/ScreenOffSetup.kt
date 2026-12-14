@@ -37,60 +37,34 @@ import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.RowValue
 import com.wangzan101.mika.ui.components.ValueTone
+import com.wangzan101.mika.ui.components.TileTone
 import com.wangzan101.mika.ui.components.focusHighlightTarget
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 
 /**
- * 设置 › 手机操作里的「熄屏和锁屏时」一组:锁屏时自动解锁(开关和锁屏凭据合一行,见 [DeviceAccessSection])、电池用量、精确闹钟。
- * 管的是熄屏、锁屏时 Mika 还能不能干活,所有任务共用,不只定时任务。电池和闹钟只读状态、跳到系统标准设置页;
- * 它们只在要处理时出现(电池受限、闹钟没开),或从搜索找它们进来时亮出来。
+ * 设置 › 手机操作里的「熄屏和锁屏时」一组:锁屏时自动解锁(开关和锁屏凭据合一行,见 [DeviceAccessSection])。
+ * 管的是熄屏、锁屏时 Mika 还能不能干活,所有任务共用,不只定时任务。电池、精确闹钟是系统权限,在设置 › 权限里开;
+ * 这里只在受限、没开时出一行提示,点了 [onOpenPermission] 跳到权限页那一行。
  * 定时任务页只在有要处理的项时放一行 [ScreenOffSummaryRow],点了跳到这里。
  */
 @Composable
-internal fun ScreenOffGroup(settings: DeviceAccessSettings) {
-    val context = LocalContext.current
+internal fun ScreenOffGroup(settings: DeviceAccessSettings, onOpenPermission: (String) -> Unit) {
     val readiness = rememberScreenOffReadiness(settings)
-    var openFailed by remember { mutableStateOf(false) }
-    fun open(vararg intents: Intent) {
-        openFailed = !openFirst(context, *intents)
+    val missing = buildList {
+        if (readiness.battery == PlanBatteryPolicy.Restricted) add(SettingsFocusKey.SCREEN_OFF_BATTERY)
+        if (!readiness.exactAlarm) add(SettingsFocusKey.SCREEN_OFF_ALARM)
     }
-    val appDetails = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-    val focusId = LocalFocusTarget.current?.current?.id
-    val showBattery = remember { focusId == SettingsFocusKey.SCREEN_OFF_BATTERY } || readiness.battery == PlanBatteryPolicy.Restricted
-    val showAlarm = remember { focusId == SettingsFocusKey.SCREEN_OFF_ALARM } || !readiness.exactAlarm
 
     GroupLabel(tr(R.string.plans_screen_off_title))
-    GroupCard(
-        note = tr(if (openFailed) R.string.plans_screen_off_open_failed else R.string.plans_screen_off_foot),
-        noteColor = if (openFailed) MikaTheme.colors.bad else Color.Unspecified,
-    ) {
+    GroupCard(note = tr(R.string.plans_screen_off_foot)) {
         DeviceAccessSection(settings, localTasks = true)
-        if (showBattery) ListRow(
-            MikaIcons.Leaf, tr(R.string.plans_screen_off_battery),
-            subtitle = if (readiness.battery == PlanBatteryPolicy.Restricted) tr(R.string.plans_screen_off_battery_restricted_sub) else null,
-            // 受限要在应用详情的电池页里改;其余去系统标准的「电池优化」列表
-            onClick = {
-                if (readiness.battery == PlanBatteryPolicy.Restricted) open(appDetails)
-                else open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), appDetails)
-            },
-            modifier = Modifier.testTag("plan-screen-off-battery").focusHighlightTarget(SettingsFocusKey.SCREEN_OFF_BATTERY),
+        if (missing.isNotEmpty()) ListRow(
+            MikaIcons.Exclaim, trPlural(R.plurals.perm_screen_off_hint, missing.size), tone = TileTone.Warn,
+            onClick = { onOpenPermission(missing.first()) },
+            modifier = Modifier.testTag("plan-screen-off-permissions"),
         ) {
-            when (readiness.battery) {
-                PlanBatteryPolicy.Restricted -> RowValue(tr(R.string.plans_screen_off_battery_restricted), ValueTone.Bad)
-                PlanBatteryPolicy.Managed -> RowValue(tr(R.string.plans_screen_off_battery_optimized))
-                PlanBatteryPolicy.Unrestricted -> RowValue(tr(R.string.plans_screen_off_battery_unrestricted), ValueTone.Ok)
-                PlanBatteryPolicy.Unknown -> Unit
-            }
-            RowChevron()
-        }
-        if (showAlarm) ListRow(
-            MikaIcons.Alarm, tr(R.string.plans_screen_off_alarm),
-            onClick = { open(TriggerRuntime.exactAlarmSettings(context), appDetails) },
-            modifier = Modifier.testTag("plan-screen-off-alarm").focusHighlightTarget(SettingsFocusKey.SCREEN_OFF_ALARM),
-        ) {
-            RowValue(tr(if (readiness.exactAlarm) R.string.state_on else R.string.state_off),
-                if (readiness.exactAlarm) ValueTone.Ok else ValueTone.Warn)
+            RowValue(tr(R.string.perm_go), ValueTone.Link)
             RowChevron()
         }
     }
@@ -139,19 +113,4 @@ private fun readSystem(context: Context): SystemState {
     // 读不到就当设了锁屏密码:宁可多提示一句去存凭据,也不误报「已就绪」
     val secure = runCatching { context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure }.getOrNull() ?: true
     return SystemState(TriggerRuntime.canScheduleExactly(context), battery, secure)
-}
-
-/** 依次尝试系统标准设置页,打开一个就停;都打不开返回 false。 */
-private fun openFirst(context: Context, vararg intents: Intent): Boolean {
-    for (intent in intents) {
-        try {
-            context.startActivity(intent)
-            return true
-        } catch (_: ActivityNotFoundException) {
-            // 这个机型没有这一页,试下一页
-        } catch (_: SecurityException) {
-            // 个别系统不让第三方打开这一页,试下一页
-        }
-    }
-    return false
 }

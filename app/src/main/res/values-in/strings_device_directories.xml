@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_dirs_title">Folder perangkat</string>
+    <string name="device_dirs_title">Akses folder</string>
     <string name="device_dirs_group">Folder yang bisa dibaca Mika</string>
-    <string name="device_dirs_entry">Folder perangkat</string>
+    <string name="device_dirs_entry">Akses folder</string>
+    <string name="device_dirs_folder">Folder perangkat</string>
     <string name="device_dirs_add">Tambah folder</string>
     <string name="device_dirs_available">Hanya baca</string>
     <string name="device_dirs_description">Deskripsi folder</string>
@@ -20,4 +21,7 @@
     <string name="device_dirs_remove_hint">Hapus akses Mika ke folder ini? File yang sudah diimpor tetap tersedia.</string>
     <string name="device_dirs_allow_write">Izinkan penulisan</string>
     <string name="device_dirs_provider_read_only">Sistem hanya mengizinkan akses baca ke folder ini.</string>
+    <plurals name="device_dirs_count">
+        <item quantity="other">%1$d folder</item>
+    </plurals>
 </resources>

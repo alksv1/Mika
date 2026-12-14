@@ -88,9 +88,6 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
             resultLowered = channelLowered(TaskService.CHANNEL_RESULT),
             // 先建好频道:配对前就能看出它是不是被关了或调低了,也能直接打开它的设置页
             pairingChannel = PairingNotifier.ensureChannel(app).health,
-            attentionImportance = channelImportance(TaskService.CHANNEL_ATTENTION),
-            resultImportance = channelImportance(TaskService.CHANNEL_RESULT),
-            progressImportance = channelImportance(TaskService.CHANNEL_PROGRESS),
             developerOptions = DeveloperSettings.developerOptions(app.contentResolver),
             wirelessDebugging = DeveloperSettings.wirelessDebugging(app.contentResolver),
             wirelessDebuggingMissing = DeveloperSettings.wirelessDebuggingMissing(app.contentResolver),
@@ -105,9 +102,6 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
             shizukuStart = shell.shizukuStart,
         )
     }
-
-    private fun channelImportance(id: String): Int? =
-        app.getSystemService(NotificationManager::class.java).getNotificationChannel(id)?.importance
 
     /** 频道已建好、但重要程度低于「弹出」(用户或系统调低的,App 改不回来)。 */
     private fun channelLowered(id: String) = app.getSystemService(NotificationManager::class.java).getNotificationChannel(id)

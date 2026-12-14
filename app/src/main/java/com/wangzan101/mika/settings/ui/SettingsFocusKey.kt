@@ -19,6 +19,11 @@ object SettingsFocusKey {
     const val LOCK_SCREEN_CREDENTIAL = "lock_screen_credential"
     const val SCREEN_OFF_BATTERY = "screen_off_battery"
     const val SCREEN_OFF_ALARM = "screen_off_alarm"
+    // 权限
+    const val PERM_NOTIFICATIONS = "perm_notifications"
+    const val PERM_NOTIFICATION_ACCESS = "perm_notification_access"
+    const val PERM_PHONE = "perm_phone"
+    const val PERM_CONTACTS = "perm_contacts"
 
     // 语言与外观
     const val APPEARANCE = "appearance"
@@ -54,6 +59,10 @@ object SettingsFocusKey {
         LOCK_SCREEN_CREDENTIAL,
         SCREEN_OFF_BATTERY,
         SCREEN_OFF_ALARM,
+        PERM_NOTIFICATIONS,
+        PERM_NOTIFICATION_ACCESS,
+        PERM_PHONE,
+        PERM_CONTACTS,
         OPERATING_PACE,
         ACCESSIBILITY,
         SHIZUKU,

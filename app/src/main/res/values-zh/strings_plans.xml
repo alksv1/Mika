@@ -102,13 +102,9 @@
     <string name="plans_when_idle_sub">若正在执行其他任务则延后</string>
     <string name="plans_quick_in">%1$s后</string>
     <string name="plans_screen_off_alarm">精确闹钟</string>
-    <string name="plans_screen_off_battery">电池用量</string>
-    <string name="plans_screen_off_battery_unrestricted">不受限制</string>
     <string name="plans_screen_off_battery_optimized">已优化</string>
     <string name="plans_screen_off_battery_restricted">受限</string>
-    <string name="plans_screen_off_battery_restricted_sub">定时任务可能不会按时运行。点此允许后台使用。</string>
     <string name="plans_screen_off_foot">提醒、网页和沙箱步骤熄屏时直接运行，不用解锁。图案锁无法自动解锁。</string>
-    <string name="plans_screen_off_open_failed">打不开这个设置页，请到系统设置里找到 Mika 处理。</string>
     <string name="plans_preauth_call_title">允许直接拨打一个号码</string>
     <string name="plans_preauth_call_sub">到点要打电话时不再问你，只限这个号码</string>
     <string name="plans_preauth_call_number">授权号码</string>
@@ -117,5 +113,31 @@
     <string name="plans_preauth_call_invalid">请填电话号码：7–15 位数字，可以 + 开头</string>
     <plurals name="plans_screen_off_pending">
         <item quantity="other">%1$d 项要处理</item>
+    </plurals>
+    <string name="settings_permissions">权限</string>
+    <string name="perm_intro">Mika 干活要一直开着的系统权限。内置助手连着时，能开的 Mika 会自己开。</string>
+    <string name="perm_group_work">Mika 干活要用</string>
+    <string name="perm_group_features">功能用到时</string>
+    <string name="perm_a11y_sub">看屏幕、点按，操作这台手机</string>
+    <string name="perm_notifications">通知</string>
+    <string name="perm_notifications_sub">显示任务进度和结果</string>
+    <string name="perm_battery">电池不受限制</string>
+    <string name="perm_battery_sub">熄屏后接着干活</string>
+    <string name="perm_alarm_sub">定时任务准时开始</string>
+    <string name="perm_listener">通知使用权</string>
+    <string name="perm_listener_sub">读取通知</string>
+    <string name="perm_phone">电话</string>
+    <string name="perm_phone_sub">AI 电话接打电话</string>
+    <string name="perm_contacts">通讯录</string>
+    <string name="perm_contacts_sub">AI 电话认出来电是谁</string>
+    <string name="perm_unused">没用到</string>
+    <string name="perm_unused_foot">写「没用到」的是要它的功能没开，不算缺；打开那个功能时再开。</string>
+    <string name="perm_all_on">全部已开启</string>
+    <string name="perm_go">去开启</string>
+    <plurals name="perm_missing">
+        <item quantity="other">%1$d 项要处理</item>
+    </plurals>
+    <plurals name="perm_screen_off_hint">
+        <item quantity="other">熄屏时可能停下：%1$d 项权限没开</item>
     </plurals>
 </resources>

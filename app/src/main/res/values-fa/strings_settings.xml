@@ -24,7 +24,7 @@
     <string name="settings_phone_ops">کنترل گوشی</string>
     <string name="settings_saved_data">داده‌های ذخیره‌شده</string>
     <string name="settings_advanced">پیشرفته</string>
-    <string name="settings_sandbox">محیط فایل‌ها و پردازش</string>
+    <string name="settings_sandbox">محیط اجرا</string>
     <string name="settings_developer">گزینه‌های توسعه‌دهنده</string>
     <string name="settings_about">دربارهٔ میکا</string>
     <string name="pill_unsupported">پشتیبانی نمی‌شود</string>
@@ -232,4 +232,6 @@
     <string name="mcp_servers_added">افزوده‌شده · %1$d</string>
     <string name="mcp_catalog_section">فهرست سرویس‌ها · %1$d</string>
     <string name="mcp_catalog_added">افزوده شد</string>
+    <string name="settings_sandbox_sub">جایی که Mika فایل‌ها را پردازش و اسکریپت اجرا می‌کند</string>
+    <string name="settings_sandbox_aliases">سندباکس محیط محاسبه</string>
 </resources>

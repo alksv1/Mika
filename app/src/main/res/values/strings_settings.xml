@@ -26,7 +26,7 @@
     <string name="settings_phone_ops">Phone control</string>
     <string name="settings_saved_data">Saved data</string>
     <string name="settings_advanced">Advanced</string>
-    <string name="settings_sandbox">Files &amp; computing environment</string>
+    <string name="settings_sandbox">Runtime</string>
     <string name="settings_developer">Developer options</string>
     <string name="settings_about">About Mika</string>
     <string name="pill_unsupported">Not supported</string>
@@ -234,4 +234,6 @@
     <string name="mcp_servers_added">Added · %1$d</string>
     <string name="mcp_catalog_section">Service directory · %1$d</string>
     <string name="mcp_catalog_added">Added</string>
+    <string name="settings_sandbox_sub">Where Mika handles files and runs scripts</string>
+    <string name="settings_sandbox_aliases">sandbox computing environment</string>
 </resources>

@@ -104,13 +104,9 @@
     <string name="plans_when_idle_sub">Posponer si ya hay otra tarea en curso</string>
     <string name="plans_quick_in">En %1$s</string>
     <string name="plans_screen_off_alarm">Alarmas exactas</string>
-    <string name="plans_screen_off_battery">Uso de batería</string>
-    <string name="plans_screen_off_battery_unrestricted">Sin restricciones</string>
     <string name="plans_screen_off_battery_optimized">Optimizado</string>
     <string name="plans_screen_off_battery_restricted">Restringido</string>
-    <string name="plans_screen_off_battery_restricted_sub">Puede que los planes no se ejecuten a tiempo. Toca y permite el uso en segundo plano.</string>
     <string name="plans_screen_off_foot">Los recordatorios y los pasos web y de sandbox se ejecutan con la pantalla apagada sin desbloquear. El bloqueo por patrón no se puede quitar automáticamente.</string>
-    <string name="plans_screen_off_open_failed">No se pudo abrir esa página de ajustes. Busca Mika en los Ajustes del sistema.</string>
     <string name="plans_preauth_call_title">Permitir llamar directamente a un número</string>
     <string name="plans_preauth_call_sub">Cuando esta tarea necesite llamar, no te volverá a preguntar. Solo este número.</string>
     <string name="plans_preauth_call_number">Número aprobado</string>
@@ -121,5 +117,35 @@
         <item quantity="one">%1$d cosa por resolver</item>
         <item quantity="many">%1$d cosas por resolver</item>
         <item quantity="other">%1$d cosas por resolver</item>
+    </plurals>
+    <string name="settings_permissions">Permisos</string>
+    <string name="perm_intro">Permisos del sistema que Mika necesita activos. Con el asistente integrado conectado, Mika activa por sí misma los que puede.</string>
+    <string name="perm_group_work">Mika los necesita para trabajar</string>
+    <string name="perm_group_features">Los usan algunas funciones</string>
+    <string name="perm_a11y_sub">Ver la pantalla y tocar para manejar este teléfono</string>
+    <string name="perm_notifications">Notificaciones</string>
+    <string name="perm_notifications_sub">Mostrar el progreso y los resultados de las tareas</string>
+    <string name="perm_battery">Batería sin restricciones</string>
+    <string name="perm_battery_sub">Seguir trabajando con la pantalla apagada</string>
+    <string name="perm_alarm_sub">Iniciar a tiempo las tareas programadas</string>
+    <string name="perm_listener">Acceso a notificaciones</string>
+    <string name="perm_listener_sub">Leer notificaciones</string>
+    <string name="perm_phone">Teléfono</string>
+    <string name="perm_phone_sub">Las llamadas con IA contestan y hacen llamadas</string>
+    <string name="perm_contacts">Contactos</string>
+    <string name="perm_contacts_sub">Las llamadas con IA reconocen quién llama</string>
+    <string name="perm_unused">Sin uso</string>
+    <string name="perm_unused_foot">“Sin uso” significa que la función que lo necesita está desactivada; no cuenta como pendiente. Actívalo cuando actives esa función.</string>
+    <string name="perm_all_on">Todo activado</string>
+    <string name="perm_go">Activar</string>
+    <plurals name="perm_missing">
+        <item quantity="one">%1$d pendiente</item>
+        <item quantity="many">%1$d pendientes</item>
+        <item quantity="other">%1$d pendientes</item>
+    </plurals>
+    <plurals name="perm_screen_off_hint">
+        <item quantity="one">Puede parar con la pantalla apagada: %1$d permiso desactivado</item>
+        <item quantity="many">Puede parar con la pantalla apagada: %1$d permisos desactivados</item>
+        <item quantity="other">Puede parar con la pantalla apagada: %1$d permisos desactivados</item>
     </plurals>
 </resources>

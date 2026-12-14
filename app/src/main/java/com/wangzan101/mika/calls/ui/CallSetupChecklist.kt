@@ -175,11 +175,6 @@ internal fun CallChecklistPage(
             val bgNote = callBackgroundStandbyNote(state, stringResource(R.string.calls_background_lock_screen_note))
             GroupCard(note = bgNote) {
                 if (config.autoAnswer) CallBackgroundStandbyRow(config, state, canStartStandby, onStartStandby)
-                CallBatterySettingsRow(device, canConfigure)
-                if (checks.callNotificationsAllowed) ListRow(
-                    MikaIcons.Bell, stringResource(R.string.calls_notification_settings),
-                    onClick = device.callChannelAction.takeIf { canConfigure },
-                )
             }
         }
     }

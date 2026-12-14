@@ -13,7 +13,7 @@
     <string name="settings_phone_ops">Kontrol ponsel</string>
     <string name="settings_saved_data">Data tersimpan</string>
     <string name="settings_advanced">Lanjutan</string>
-    <string name="settings_sandbox">Berkas &amp; lingkungan komputasi</string>
+    <string name="settings_sandbox">Runtime</string>
     <string name="settings_developer">Opsi developer</string>
     <string name="settings_about">Tentang Mika</string>
     <string name="pill_unsupported">Tidak didukung</string>
@@ -218,4 +218,6 @@
     <string name="mcp_servers_added">Ditambahkan · %1$d</string>
     <string name="mcp_catalog_section">Direktori layanan · %1$d</string>
     <string name="mcp_catalog_added">Ditambahkan</string>
+    <string name="settings_sandbox_sub">Tempat Mika memproses file dan menjalankan skrip</string>
+    <string name="settings_sandbox_aliases">sandbox lingkungan komputasi</string>
 </resources>

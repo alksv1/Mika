@@ -103,13 +103,9 @@
     <string name="plans_when_idle_sub">تأخیر در اجرا هنگام انجام کار دیگر</string>
     <string name="plans_quick_in">%1$s دیگر</string>
     <string name="plans_screen_off_alarm">هشدارهای دقیق</string>
-    <string name="plans_screen_off_battery">مصرف باتری</string>
-    <string name="plans_screen_off_battery_unrestricted">بدون محدودیت</string>
     <string name="plans_screen_off_battery_optimized">بهینه‌شده</string>
     <string name="plans_screen_off_battery_restricted">محدود</string>
-    <string name="plans_screen_off_battery_restricted_sub">ممکن است برنامه‌ها سر وقت اجرا نشوند. بزنید و استفاده در پس‌زمینه را مجاز کنید.</string>
     <string name="plans_screen_off_foot">یادآورها و مراحل وب و سندباکس با صفحهٔ خاموش و بدون باز کردن قفل اجرا می‌شوند. قفل الگویی را نمی‌توان خودکار باز کرد.</string>
-    <string name="plans_screen_off_open_failed">این صفحهٔ تنظیمات باز نشد. Mika را در تنظیمات سیستم پیدا کنید.</string>
     <string name="plans_preauth_call_title">اجازهٔ تماس مستقیم با یک شماره</string>
     <string name="plans_preauth_call_sub">وقتی این کار باید تماس بگیرد، دوباره از شما نمی‌پرسد. فقط همین شماره.</string>
     <string name="plans_preauth_call_number">شماره تأییدشده</string>
@@ -119,5 +115,33 @@
     <plurals name="plans_screen_off_pending">
         <item quantity="one">%1$d مورد باید رسیدگی شود</item>
         <item quantity="other">%1$d مورد باید رسیدگی شود</item>
+    </plurals>
+    <string name="settings_permissions">مجوزها</string>
+    <string name="perm_intro">مجوزهای سیستمی که Mika باید همیشه روشن داشته باشد. وقتی دستیار داخلی وصل است، Mika هرچه بتواند را خودش روشن می‌کند.</string>
+    <string name="perm_group_work">Mika برای کار لازم دارد</string>
+    <string name="perm_group_features">ویژگی‌ها استفاده می‌کنند</string>
+    <string name="perm_a11y_sub">دیدن صفحه و ضربه زدن برای کار با این گوشی</string>
+    <string name="perm_notifications">اعلان‌ها</string>
+    <string name="perm_notifications_sub">نمایش پیشرفت و نتیجهٔ کارها</string>
+    <string name="perm_battery">باتری بدون محدودیت</string>
+    <string name="perm_battery_sub">ادامهٔ کار پس از خاموش شدن صفحه</string>
+    <string name="perm_alarm_sub">شروع به‌موقع کارهای زمان‌بندی‌شده</string>
+    <string name="perm_listener">دسترسی به اعلان‌ها</string>
+    <string name="perm_listener_sub">خواندن اعلان‌ها</string>
+    <string name="perm_phone">تلفن</string>
+    <string name="perm_phone_sub">تماس‌های هوش مصنوعی پاسخ می‌دهند و تماس می‌گیرند</string>
+    <string name="perm_contacts">مخاطبین</string>
+    <string name="perm_contacts_sub">تماس‌های هوش مصنوعی تماس‌گیرنده را می‌شناسند</string>
+    <string name="perm_unused">استفاده نمی‌شود</string>
+    <string name="perm_unused_foot">«استفاده نمی‌شود» یعنی ویژگی‌ای که به آن نیاز دارد خاموش است و کمبود حساب نمی‌شود. هنگام روشن کردن آن ویژگی روشنش کنید.</string>
+    <string name="perm_all_on">همه روشن</string>
+    <string name="perm_go">روشن کردن</string>
+    <plurals name="perm_missing">
+        <item quantity="one">%1$d مورد نیاز به رسیدگی</item>
+        <item quantity="other">%1$d مورد نیاز به رسیدگی</item>
+    </plurals>
+    <plurals name="perm_screen_off_hint">
+        <item quantity="one">ممکن است با خاموش شدن صفحه متوقف شود: %1$d مجوز خاموش است</item>
+        <item quantity="other">ممکن است با خاموش شدن صفحه متوقف شود: %1$d مجوز خاموش است</item>
     </plurals>
 </resources>

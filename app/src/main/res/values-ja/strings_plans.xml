@@ -102,13 +102,9 @@
     <string name="plans_when_idle_sub">他のタスクを実行中なら待機します</string>
     <string name="plans_quick_in">%1$s後</string>
     <string name="plans_screen_off_alarm">正確なアラーム</string>
-    <string name="plans_screen_off_battery">バッテリー使用</string>
-    <string name="plans_screen_off_battery_unrestricted">制限なし</string>
     <string name="plans_screen_off_battery_optimized">最適化</string>
     <string name="plans_screen_off_battery_restricted">制限</string>
-    <string name="plans_screen_off_battery_restricted_sub">プランが時間どおりに実行されない場合があります。タップしてバックグラウンドでの使用を許可してください。</string>
     <string name="plans_screen_off_foot">リマインダー、ウェブ、サンドボックスの操作は画面オフのままロック解除せずに実行されます。パターンロックは自動で解除できません。</string>
-    <string name="plans_screen_off_open_failed">この設定画面を開けませんでした。システムの設定で Mika を開いてください。</string>
     <string name="plans_preauth_call_title">1 つの番号への発信を許可</string>
     <string name="plans_preauth_call_sub">このタスクが電話するとき、もう確認しません。この番号だけです。</string>
     <string name="plans_preauth_call_number">承認済み番号</string>
@@ -117,5 +113,31 @@
     <string name="plans_preauth_call_invalid">電話番号を入力してください（7～15 桁の数字、先頭に + 可）</string>
     <plurals name="plans_screen_off_pending">
         <item quantity="other">%1$d 件の対応が必要</item>
+    </plurals>
+    <string name="settings_permissions">権限</string>
+    <string name="perm_intro">Mika が動くためにオンにしておくシステム権限です。内蔵ヘルパーが接続中なら、オンにできるものは Mika が自分でオンにします。</string>
+    <string name="perm_group_work">Mika の動作に必要</string>
+    <string name="perm_group_features">機能で使うとき</string>
+    <string name="perm_a11y_sub">画面を見てタップし、このスマホを操作</string>
+    <string name="perm_notifications">通知</string>
+    <string name="perm_notifications_sub">タスクの進行状況と結果を表示</string>
+    <string name="perm_battery">バッテリー制限なし</string>
+    <string name="perm_battery_sub">画面オフ後も作業を続ける</string>
+    <string name="perm_alarm_sub">スケジュールしたタスクを時間どおりに開始</string>
+    <string name="perm_listener">通知へのアクセス</string>
+    <string name="perm_listener_sub">通知を読む</string>
+    <string name="perm_phone">電話</string>
+    <string name="perm_phone_sub">AI 電話が電話に出たりかけたりする</string>
+    <string name="perm_contacts">連絡先</string>
+    <string name="perm_contacts_sub">AI 電話が相手を見分ける</string>
+    <string name="perm_unused">未使用</string>
+    <string name="perm_unused_foot">「未使用」は、それを使う機能がオフという意味で、不足には数えません。その機能をオンにするときにオンにしてください。</string>
+    <string name="perm_all_on">すべてオン</string>
+    <string name="perm_go">オンにする</string>
+    <plurals name="perm_missing">
+        <item quantity="other">%1$d 件の対応が必要</item>
+    </plurals>
+    <plurals name="perm_screen_off_hint">
+        <item quantity="other">画面オフ時に止まるかも：権限 %1$d 件がオフ</item>
     </plurals>
 </resources>

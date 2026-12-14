@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_dirs_title">Thư mục trên thiết bị</string>
+    <string name="device_dirs_title">Quyền truy cập thư mục</string>
     <string name="device_dirs_group">Thư mục Mika đọc được</string>
-    <string name="device_dirs_entry">Thư mục trên thiết bị</string>
+    <string name="device_dirs_entry">Quyền truy cập thư mục</string>
+    <string name="device_dirs_folder">Thư mục trên thiết bị</string>
     <string name="device_dirs_add">Thêm thư mục</string>
     <string name="device_dirs_available">Chỉ đọc</string>
     <string name="device_dirs_description">Mô tả thư mục</string>
@@ -20,4 +21,7 @@
     <string name="device_dirs_remove_hint">Xóa quyền truy cập của Mika vào thư mục này? Các tệp đã nhập vẫn dùng được.</string>
     <string name="device_dirs_allow_write">Cho phép ghi</string>
     <string name="device_dirs_provider_read_only">Hệ thống chỉ cho phép đọc thư mục này.</string>
+    <plurals name="device_dirs_count">
+        <item quantity="other">%1$d thư mục</item>
+    </plurals>
 </resources>

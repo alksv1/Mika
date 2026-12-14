@@ -260,7 +260,7 @@ internal fun DeviceFileBrowserScreen(
         }
     }
 
-    val folderName = stringResource(R.string.device_dirs_entry)
+    val folderName = stringResource(R.string.device_dirs_folder)
     fun openFolder(entry: DeviceFileEntry) {
         if (location.search != null) previousSearch = FolderSearch(location, entry.path)
         val base = if (location.path == null && location.search != null) {

@@ -107,13 +107,9 @@
     <string name="plans_when_idle_sub">تأجيل التشغيل إذا كانت هناك مهمة أخرى قيد التنفيذ</string>
     <string name="plans_quick_in">بعد %1$s</string>
     <string name="plans_screen_off_alarm">المنبهات الدقيقة</string>
-    <string name="plans_screen_off_battery">استخدام البطارية</string>
-    <string name="plans_screen_off_battery_unrestricted">غير مقيد</string>
     <string name="plans_screen_off_battery_optimized">محسَّن</string>
     <string name="plans_screen_off_battery_restricted">مقيد</string>
-    <string name="plans_screen_off_battery_restricted_sub">قد لا تعمل الخطط في موعدها. انقر واسمح بالاستخدام في الخلفية.</string>
     <string name="plans_screen_off_foot">تعمل التذكيرات وخطوات الويب ووضع الحماية والشاشة مطفأة دون فتح القفل. لا يمكن فتح قفل النمط تلقائيًا.</string>
-    <string name="plans_screen_off_open_failed">تعذر فتح صفحة الإعدادات هذه. ابحث عن Mika في إعدادات النظام.</string>
     <string name="plans_preauth_call_title">السماح بالاتصال برقم واحد مباشرة</string>
     <string name="plans_preauth_call_sub">عندما تحتاج المهمة إلى الاتصال لن تسألك مجدداً. هذا الرقم فقط.</string>
     <string name="plans_preauth_call_number">الرقم المفوض</string>
@@ -127,5 +123,41 @@
         <item quantity="few">%1$d عناصر تحتاج إلى معالجة</item>
         <item quantity="many">%1$d عناصر تحتاج إلى معالجة</item>
         <item quantity="other">%1$d عناصر تحتاج إلى معالجة</item>
+    </plurals>
+    <string name="settings_permissions">الأذونات</string>
+    <string name="perm_intro">أذونات النظام التي يحتاج Mika إلى بقائها مفعّلة. عندما يكون المساعد المدمج متصلاً، يفعّل Mika بنفسه ما يستطيع.</string>
+    <string name="perm_group_work">يحتاجها Mika للعمل</string>
+    <string name="perm_group_features">تستخدمها الميزات</string>
+    <string name="perm_a11y_sub">رؤية الشاشة والنقر لتشغيل هذا الهاتف</string>
+    <string name="perm_notifications">الإشعارات</string>
+    <string name="perm_notifications_sub">عرض تقدم المهام ونتائجها</string>
+    <string name="perm_battery">بطارية بلا قيود</string>
+    <string name="perm_battery_sub">مواصلة العمل بعد إطفاء الشاشة</string>
+    <string name="perm_alarm_sub">بدء المهام المجدولة في وقتها</string>
+    <string name="perm_listener">الوصول إلى الإشعارات</string>
+    <string name="perm_listener_sub">قراءة الإشعارات</string>
+    <string name="perm_phone">الهاتف</string>
+    <string name="perm_phone_sub">مكالمات الذكاء الاصطناعي ترد وتتصل</string>
+    <string name="perm_contacts">جهات الاتصال</string>
+    <string name="perm_contacts_sub">مكالمات الذكاء الاصطناعي تتعرف على المتصل</string>
+    <string name="perm_unused">غير مستخدم</string>
+    <string name="perm_unused_foot">«غير مستخدم» يعني أن الميزة التي تحتاجه متوقفة، ولا يُحسب ناقصاً. فعّله عند تشغيل تلك الميزة.</string>
+    <string name="perm_all_on">الكل مفعّل</string>
+    <string name="perm_go">تفعيل</string>
+    <plurals name="perm_missing">
+        <item quantity="zero">%1$d بحاجة إلى معالجة</item>
+        <item quantity="one">%1$d بحاجة إلى معالجة</item>
+        <item quantity="two">%1$d بحاجة إلى معالجة</item>
+        <item quantity="few">%1$d بحاجة إلى معالجة</item>
+        <item quantity="many">%1$d بحاجة إلى معالجة</item>
+        <item quantity="other">%1$d بحاجة إلى معالجة</item>
+    </plurals>
+    <plurals name="perm_screen_off_hint">
+        <item quantity="zero">قد يتوقف عند إطفاء الشاشة: %1$d من الأذونات غير مفعّلة</item>
+        <item quantity="one">قد يتوقف عند إطفاء الشاشة: %1$d من الأذونات غير مفعّلة</item>
+        <item quantity="two">قد يتوقف عند إطفاء الشاشة: %1$d من الأذونات غير مفعّلة</item>
+        <item quantity="few">قد يتوقف عند إطفاء الشاشة: %1$d من الأذونات غير مفعّلة</item>
+        <item quantity="many">قد يتوقف عند إطفاء الشاشة: %1$d من الأذونات غير مفعّلة</item>
+        <item quantity="other">قد يتوقف عند إطفاء الشاشة: %1$d من الأذونات غير مفعّلة</item>
     </plurals>
 </resources>

@@ -12,16 +12,12 @@
     <string name="state_off">未開啟</string>
     <string name="state_not_running">未執行</string>
     <string name="stop_summarizing">正在整理已做的事…</string>
-    <string name="notifications_title">通知</string>
     <string name="channel_progress">任務進度</string>
     <string name="channel_computer">電腦連線</string>
-    <string name="notif_normal">正常</string>
     <plurals name="notif_lowered">
         <item quantity="other">有 %1$d 項不會彈出</item>
     </plurals>
     <string name="state_turned_off">已關閉</string>
-    <string name="notif_app_on">允許 Mika 發通知</string>
-    <string name="notif_app_off">現在不允許 Mika 發通知，進度和提醒都看不到</string>
     <string name="channel_result">任務結果</string>
     <string name="heads_up_action">去開啟</string>
     <string name="heads_up_title">「%1$s」的通知不會彈出</string>

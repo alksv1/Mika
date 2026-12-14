@@ -13,7 +13,7 @@
     <string name="settings_phone_ops">Control del teléfono</string>
     <string name="settings_saved_data">Datos guardados</string>
     <string name="settings_advanced">Avanzado</string>
-    <string name="settings_sandbox">Archivos y entorno de cómputo</string>
+    <string name="settings_sandbox">Entorno de ejecución</string>
     <string name="settings_developer">Opciones de desarrollador</string>
     <string name="settings_about">Acerca de Mika</string>
     <string name="pill_unsupported">No compatible</string>
@@ -224,4 +224,6 @@
     <string name="mcp_servers_added">Añadidos · %1$d</string>
     <string name="mcp_catalog_section">Directorio de servicios · %1$d</string>
     <string name="mcp_catalog_added">Añadido</string>
+    <string name="settings_sandbox_sub">Donde Mika procesa archivos y ejecuta scripts</string>
+    <string name="settings_sandbox_aliases">sandbox entorno de cálculo</string>
 </resources>

@@ -25,10 +25,6 @@ data class SystemStatus(
     val resultLowered: Boolean = false,
     /** 「配对」通知频道:配对码填在这里,被关掉或调成不弹出时引导页要说。 */
     val pairingChannel: PairingChannelHealth = PairingChannelHealth.Ready,
-    /** 三个任务通知频道现在的重要程度;为空表示频道还没建。通知页据此显示。 */
-    val attentionImportance: Int? = null,
-    val resultImportance: Int? = null,
-    val progressImportance: Int? = null,
     /** 系统「开发者选项」开着。 */
     val developerOptions: Boolean = false,
     /** 系统「无线调试」开着。 */
@@ -57,9 +53,6 @@ data class SystemStatus(
     val shizukuStart: Boolean = false,
 )
 
-fun SystemStatus.notificationOverview() = NotificationOverview.of(
-    notificationsAllowed, attentionImportance, resultImportance, progressImportance,
-)
 
 sealed interface Problem {
     /** 安卓 12 以下未启用 Mika 的手机操作能力。 */

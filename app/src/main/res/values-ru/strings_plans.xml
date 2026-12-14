@@ -105,13 +105,9 @@
     <string name="plans_when_idle_sub">Отложить, если уже выполняется другая задача</string>
     <string name="plans_quick_in">Через %1$s</string>
     <string name="plans_screen_off_alarm">Точные будильники</string>
-    <string name="plans_screen_off_battery">Расход батареи</string>
-    <string name="plans_screen_off_battery_unrestricted">Без ограничений</string>
     <string name="plans_screen_off_battery_optimized">Оптимизация</string>
     <string name="plans_screen_off_battery_restricted">Ограничено</string>
-    <string name="plans_screen_off_battery_restricted_sub">Планы могут не запускаться вовремя. Нажмите и разрешите работу в фоне.</string>
     <string name="plans_screen_off_foot">Напоминания, веб-шаги и шаги в песочнице выполняются при выключенном экране без разблокировки. Графический ключ нельзя снять автоматически.</string>
-    <string name="plans_screen_off_open_failed">Не удалось открыть эту страницу настроек. Найдите Mika в системных настройках.</string>
     <string name="plans_preauth_call_title">Разрешить звонить на один номер без вопроса</string>
     <string name="plans_preauth_call_sub">Когда задаче нужно позвонить, она не будет спрашивать. Только этот номер.</string>
     <string name="plans_preauth_call_number">Разрешённый номер</string>
@@ -123,5 +119,37 @@
         <item quantity="few">Нужно исправить: %1$d</item>
         <item quantity="many">Нужно исправить: %1$d</item>
         <item quantity="other">Нужно исправить: %1$d</item>
+    </plurals>
+    <string name="settings_permissions">Разрешения</string>
+    <string name="perm_intro">Системные разрешения, которые Mika нужны постоянно. Когда встроенный помощник подключён, Mika сама включает то, что может.</string>
+    <string name="perm_group_work">Нужны Mika для работы</string>
+    <string name="perm_group_features">Нужны функциям</string>
+    <string name="perm_a11y_sub">Видеть экран и нажимать, чтобы управлять телефоном</string>
+    <string name="perm_notifications">Уведомления</string>
+    <string name="perm_notifications_sub">Показывать ход и результаты задач</string>
+    <string name="perm_battery">Батарея без ограничений</string>
+    <string name="perm_battery_sub">Продолжать работу при выключенном экране</string>
+    <string name="perm_alarm_sub">Запускать запланированные задачи вовремя</string>
+    <string name="perm_listener">Доступ к уведомлениям</string>
+    <string name="perm_listener_sub">Читать уведомления</string>
+    <string name="perm_phone">Телефон</string>
+    <string name="perm_phone_sub">ИИ-звонки принимают и совершают вызовы</string>
+    <string name="perm_contacts">Контакты</string>
+    <string name="perm_contacts_sub">ИИ-звонки узнают, кто звонит</string>
+    <string name="perm_unused">Не используется</string>
+    <string name="perm_unused_foot">«Не используется» значит, что нужная функция выключена; это не считается нехваткой. Включите, когда включите эту функцию.</string>
+    <string name="perm_all_on">Всё включено</string>
+    <string name="perm_go">Включить</string>
+    <plurals name="perm_missing">
+        <item quantity="one">Нужно исправить: %1$d</item>
+        <item quantity="few">Нужно исправить: %1$d</item>
+        <item quantity="many">Нужно исправить: %1$d</item>
+        <item quantity="other">Нужно исправить: %1$d</item>
+    </plurals>
+    <plurals name="perm_screen_off_hint">
+        <item quantity="one">Может остановиться при выключенном экране: выключено разрешений — %1$d</item>
+        <item quantity="few">Может остановиться при выключенном экране: выключено разрешений — %1$d</item>
+        <item quantity="many">Может остановиться при выключенном экране: выключено разрешений — %1$d</item>
+        <item quantity="other">Может остановиться при выключенном экране: выключено разрешений — %1$d</item>
     </plurals>
 </resources>

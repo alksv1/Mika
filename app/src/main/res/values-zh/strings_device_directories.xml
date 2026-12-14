@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_dirs_title">文件夹</string>
+    <string name="device_dirs_title">文件夹访问</string>
     <string name="device_dirs_group">Mika 能读的文件夹</string>
-    <string name="device_dirs_entry">文件夹</string>
+    <string name="device_dirs_entry">文件夹访问</string>
+    <string name="device_dirs_folder">文件夹</string>
     <string name="device_dirs_add">添加文件夹</string>
     <string name="device_dirs_available">只读</string>
     <string name="device_dirs_description">文件夹简介</string>
@@ -20,4 +21,7 @@
     <string name="device_dirs_remove_hint">移除后，Mika 将失去这个文件夹的访问权限。已导入的文件仍可使用。</string>
     <string name="device_dirs_allow_write">允许写入</string>
     <string name="device_dirs_provider_read_only">系统只允许读取这个文件夹。</string>
+    <plurals name="device_dirs_count">
+        <item quantity="other">%1$d 个</item>
+    </plurals>
 </resources>

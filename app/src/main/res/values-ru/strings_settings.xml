@@ -13,7 +13,7 @@
     <string name="settings_phone_ops">Управление телефоном</string>
     <string name="settings_saved_data">Сохранённые данные</string>
     <string name="settings_advanced">Дополнительно</string>
-    <string name="settings_sandbox">Файлы и среда вычислений</string>
+    <string name="settings_sandbox">Среда выполнения</string>
     <string name="settings_developer">Для разработчиков</string>
     <string name="settings_about">О Mika</string>
     <string name="pill_unsupported">Не поддерживается</string>
@@ -227,4 +227,6 @@
     <string name="mcp_servers_added">Добавлено · %1$d</string>
     <string name="mcp_catalog_section">Каталог сервисов · %1$d</string>
     <string name="mcp_catalog_added">Добавлен</string>
+    <string name="settings_sandbox_sub">Где Mika обрабатывает файлы и запускает скрипты</string>
+    <string name="settings_sandbox_aliases">песочница вычислительная среда</string>
 </resources>

@@ -13,7 +13,7 @@
     <string name="settings_phone_ops">휴대전화 제어</string>
     <string name="settings_saved_data">저장된 데이터</string>
     <string name="settings_advanced">고급</string>
-    <string name="settings_sandbox">파일 및 컴퓨팅 환경</string>
+    <string name="settings_sandbox">런타임</string>
     <string name="settings_developer">개발자 옵션</string>
     <string name="settings_about">Mika 정보</string>
     <string name="pill_unsupported">지원 안 함</string>
@@ -218,4 +218,6 @@
     <string name="mcp_servers_added">추가됨 · %1$d</string>
     <string name="mcp_catalog_section">서비스 목록 · %1$d</string>
     <string name="mcp_catalog_added">추가됨</string>
+    <string name="settings_sandbox_sub">Mika가 파일을 처리하고 스크립트를 실행하는 곳</string>
+    <string name="settings_sandbox_aliases">샌드박스 계산 환경</string>
 </resources>

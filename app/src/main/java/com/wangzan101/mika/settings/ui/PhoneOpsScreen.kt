@@ -13,6 +13,7 @@ import com.wangzan101.mika.ui.components.StateCard
 import com.wangzan101.mika.ui.components.MikaButton
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.ButtonSize
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.ScrollState
@@ -51,10 +52,10 @@ import com.wangzan101.mika.core.cap.phone.OperatingPace
  * - 连接方式:一行写在用哪条,点开就地展开几条路——无线调试(写配对状态,点了重新配对)、用电脑启动(点开显示命令)、
  *   Shizuku(点了授权或看教程)、root(手机有 root 才出现)。没连上、或从搜索找无线调试 / Shizuku 进来时默认展开。
  *   Shizuku 不用选:装好并授权就优先用,用不了退回无线调试。断开在系统的无线调试、Shizuku 里做,这里不放。
- * - 做事时:应用访问(能碰哪些 App)、操作节奏(一行,点进去选);下面一句说口袋模式(一直开着,不给开关)。
+ * - 做事时:应用访问、文件夹访问、操作节奏;下面一句说口袋模式(一直开着,不给开关)。
  *   付款一律先问,不再有「自主模式」。
  * - 熄屏和锁屏时:见 ScreenOffSetup.kt。
- * - 页底一张卡:自动跳过开屏广告(你自己打开 App 时生效)、文件夹(Mika 能读的文件夹)、兼容性自检。
+ * - 页底一张卡:自动跳过开屏广告(你自己打开 App 时生效)、兼容性自检。
  * 保持在线那几项(替我打开无障碍、不受省电限制、重启后自动恢复、自动打开无线调试)一直开着,不给开关;
  * 手机数据的权限连上后自动补齐,也不占一行。
  */
@@ -77,7 +78,7 @@ fun PhoneOpsScreen(
     /** 「自动跳过开屏广告」:你自己打开 App 时 Mika 经无障碍替你点跳过;为空时不显示。 */
     splashSkip: Boolean = true,
     onSplashSkip: ((Boolean) -> Unit)? = null,
-    /** Mika 能读的文件夹(名字);为空时不显示这一行。 */
+    /** 已选的文件夹，传 null 时隐藏入口。 */
     folders: List<String>? = null,
     onOpenFolders: () -> Unit = {},
     /** 页尾「兼容性自检」:手机操作不好用时来这里跑一遍。 */
@@ -103,12 +104,15 @@ fun PhoneOpsScreen(
         if (modern) {
             Spacer(Modifier.height(12.dp))
             ConnectionRows(status, rootPresent, usbCommand, onCopyUsbCommand, onRepair, onGrantShizuku, onOpenShizukuGuide, onOpenRoot)
-            WorkRows(blockedApps, onOpenAppAccess, operatingPace, onOpenPace, pocketAvailable)
         }
+        WorkRows(
+            blockedApps.takeIf { modern }, onOpenAppAccess, folders, onOpenFolders,
+            operatingPace.takeIf { modern }, onOpenPace, modern && pocketAvailable,
+        )
         screenOff?.invoke()
         // 不常改的几项合成一张卡,不另起组标题
         val splash = if (modern) onSplashSkip else null
-        if (splash != null || folders != null || modern) GroupCard(Modifier.padding(top = 12.dp)) {
+        if (splash != null || modern) GroupCard(Modifier.padding(top = 12.dp)) {
             var first = true
             fun takeFirst(): Boolean = first.also { first = false }
             splash?.let { change ->
@@ -121,15 +125,6 @@ fun PhoneOpsScreen(
                     MikaSwitch(splashSkip, change, Modifier.semantics { contentDescription = label })
                 }
             }
-            folders?.let { names ->
-                ListRow(
-                    MikaIcons.Folder, stringResource(R.string.device_dirs_entry), first = takeFirst(),
-                    onClick = onOpenFolders, modifier = Modifier.testTag("phone-folders"),
-                ) {
-                    if (names.isNotEmpty()) RowValue(names.joinToString(stringResource(R.string.phone_data_list_separator), limit = 3, truncated = "…"))
-                    RowChevron()
-                }
-            }
             if (modern) {
                 ListRow(
                     MikaIcons.ListChecks, stringResource(R.string.selfcheck_title), first = takeFirst(),
@@ -140,14 +135,15 @@ fun PhoneOpsScreen(
     }
 }
 
-/** 「做事时」一组:应用访问、操作节奏,下面一句说口袋模式。 */
+/** 「做事时」一组:应用访问、文件夹访问(Mika 能碰手机上的哪些 App、哪些文件夹)、操作节奏,下面一句说口袋模式。 */
 @Composable
 private fun WorkRows(
     blockedApps: Int?, onOpenAppAccess: () -> Unit,
+    folders: List<String>?, onOpenFolders: () -> Unit,
     operatingPace: OperatingPace?, onOpenPace: () -> Unit,
     pocketAvailable: Boolean,
 ) {
-    if (blockedApps == null && operatingPace == null) return
+    if (blockedApps == null && folders == null && operatingPace == null) return
     GroupLabel(stringResource(R.string.phone_ops_group_work))
     GroupCard(note = if (pocketAvailable) stringResource(R.string.pocket_mode_summary) else null) {
         var first = true
@@ -155,6 +151,15 @@ private fun WorkRows(
         blockedApps?.let { n ->
             ListRow(MikaIcons.Apps, stringResource(R.string.appaccess_title), first = takeFirst(), onClick = onOpenAppAccess, modifier = Modifier.testTag("phone-app-access")) {
                 if (n > 0) RowValue(stringResource(R.string.appaccess_blocked_count, n))
+                RowChevron()
+            }
+        }
+        folders?.size?.let { count ->
+            ListRow(
+                MikaIcons.Folder, stringResource(R.string.device_dirs_entry), first = takeFirst(),
+                onClick = onOpenFolders, modifier = Modifier.testTag("phone-folders"),
+            ) {
+                RowValue(if (count == 0) stringResource(R.string.settings_not_set) else pluralStringResource(R.plurals.device_dirs_count, count, count))
                 RowChevron()
             }
         }

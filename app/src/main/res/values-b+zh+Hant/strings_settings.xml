@@ -13,7 +13,7 @@
     <string name="settings_phone_ops">手機操作</string>
     <string name="settings_saved_data">儲存的資料</string>
     <string name="settings_advanced">進階</string>
-    <string name="settings_sandbox">檔案與計算環境</string>
+    <string name="settings_sandbox">執行環境</string>
     <string name="settings_developer">開發人員選項</string>
     <string name="settings_about">關於 Mika</string>
     <string name="pill_unsupported">不支援</string>
@@ -218,4 +218,6 @@
     <string name="mcp_servers_added">已新增 · %1$d</string>
     <string name="mcp_catalog_section">服務目錄 · %1$d</string>
     <string name="mcp_catalog_added">已新增</string>
+    <string name="settings_sandbox_sub">Mika 處理檔案、執行腳本的地方</string>
+    <string name="settings_sandbox_aliases">沙盒 計算環境 檔案與計算環境</string>
 </resources>

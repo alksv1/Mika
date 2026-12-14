@@ -59,7 +59,9 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
     standalone: Boolean = false, onHelperSetup: () -> Unit = {}, onAbout: () -> Unit = {},
     initialHistoryCallId: String? = null,
     updateAvailable: Boolean = false, focusRequest: Int = 0, onOpenVoiceCatalog: () -> Unit = {},
-    openStandbyChecklist: Boolean = false, onStandbyChecklistOpened: () -> Unit = {}) {
+    openStandbyChecklist: Boolean = false, onStandbyChecklistOpened: () -> Unit = {},
+    /** 缺电话、通知、电池这类系统权限时跳到设置 › 权限那一行(SettingsFocusKey)。 */
+    onOpenPermission: ((String) -> Unit)? = null) {
     var instructionsOpen by rememberSaveable { mutableStateOf(false) }
     var templatesOpen by rememberSaveable { mutableStateOf(false) }
     var personaOpen by rememberSaveable { mutableStateOf(false) }
@@ -115,7 +117,7 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
                 else -> workspaceState.SaveableStateProvider("call-workspace") {
                     CallSettingsWorkspace(runtime, taskDraft, onBack, onInstructions ?: { instructionsOpen = true },
                         { voiceProfilesOpen = true }, { templatesOpen = true }, { personaOpen = true }, standalone, onHelperSetup, onAbout, updateAvailable, focusRequest, initialHistoryCallId,
-                        openStandbyChecklist, onStandbyChecklistOpened)
+                        openStandbyChecklist, onStandbyChecklistOpened, onOpenPermission)
                 }
             }
         }
@@ -132,6 +134,7 @@ private fun CallSettingsWorkspace(
     initialHistoryCallId: String?,
     openStandbyChecklist: Boolean,
     onStandbyChecklistOpened: () -> Unit,
+    onOpenPermission: ((String) -> Unit)?,
 ) {
     val config by runtime.settings.state.collectAsState()
     val state by runtime.state.collectAsState()
@@ -166,7 +169,7 @@ private fun CallSettingsWorkspace(
     val pendingLockedDial = state.lockedDialRequestId
     val failureText = stringResource(R.string.calls_action_failed)
     val settingsErrorText = stringResource(R.string.calls_device_system_settings_failed)
-    val device = rememberCallDeviceControls(runtime) { feedback = CallActionResult(false, settingsErrorText) }
+    val device = rememberCallDeviceControls(runtime, onOpenPermission) { feedback = CallActionResult(false, settingsErrorText) }
     val ready = state.manualReady && device.readiness.phoneAllowed && device.readiness.callNotificationsAllowed
     val canStartStandby = state.autoAnswerReady && config.autoAnswer && idle && pendingLockedDial == null &&
         device.readiness.standbyNotificationsAllowed && !busy && !controlBusy && !settingsBusy

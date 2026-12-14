@@ -102,13 +102,9 @@
     <string name="plans_when_idle_sub">Tunda jika ada tugas lain yang berjalan</string>
     <string name="plans_quick_in">Dalam %1$s</string>
     <string name="plans_screen_off_alarm">Alarm tepat waktu</string>
-    <string name="plans_screen_off_battery">Penggunaan baterai</string>
-    <string name="plans_screen_off_battery_unrestricted">Tidak dibatasi</string>
     <string name="plans_screen_off_battery_optimized">Dioptimalkan</string>
     <string name="plans_screen_off_battery_restricted">Dibatasi</string>
-    <string name="plans_screen_off_battery_restricted_sub">Rencana mungkin tidak berjalan tepat waktu. Ketuk dan izinkan penggunaan di latar belakang.</string>
     <string name="plans_screen_off_foot">Pengingat, langkah web, dan sandbox berjalan saat layar mati tanpa membuka kunci. Kunci pola tidak dapat dibuka otomatis.</string>
-    <string name="plans_screen_off_open_failed">Halaman setelan tidak dapat dibuka. Cari Mika di Setelan sistem.</string>
     <string name="plans_preauth_call_title">Izinkan langsung menelepon satu nomor</string>
     <string name="plans_preauth_call_sub">Saat tugas ini perlu menelepon, kamu tidak ditanya lagi. Hanya nomor ini.</string>
     <string name="plans_preauth_call_number">Nomor yang disetujui</string>
@@ -117,5 +113,31 @@
     <string name="plans_preauth_call_invalid">Masukkan nomor telepon: 7–15 digit, boleh diawali +</string>
     <plurals name="plans_screen_off_pending">
         <item quantity="other">%1$d hal perlu diurus</item>
+    </plurals>
+    <string name="settings_permissions">Izin</string>
+    <string name="perm_intro">Izin sistem yang perlu selalu aktif untuk Mika. Saat asisten bawaan terhubung, Mika mengaktifkan sendiri yang bisa.</string>
+    <string name="perm_group_work">Dibutuhkan Mika untuk bekerja</string>
+    <string name="perm_group_features">Dipakai fitur</string>
+    <string name="perm_a11y_sub">Melihat layar dan mengetuk untuk mengoperasikan ponsel ini</string>
+    <string name="perm_notifications">Notifikasi</string>
+    <string name="perm_notifications_sub">Menampilkan progres dan hasil tugas</string>
+    <string name="perm_battery">Baterai tanpa batasan</string>
+    <string name="perm_battery_sub">Tetap bekerja setelah layar mati</string>
+    <string name="perm_alarm_sub">Memulai tugas terjadwal tepat waktu</string>
+    <string name="perm_listener">Akses notifikasi</string>
+    <string name="perm_listener_sub">Membaca notifikasi</string>
+    <string name="perm_phone">Telepon</string>
+    <string name="perm_phone_sub">Panggilan AI menjawab dan melakukan panggilan</string>
+    <string name="perm_contacts">Kontak</string>
+    <string name="perm_contacts_sub">Panggilan AI mengenali siapa yang menelepon</string>
+    <string name="perm_unused">Tidak dipakai</string>
+    <string name="perm_unused_foot">“Tidak dipakai” berarti fitur yang membutuhkannya mati; tidak dihitung kurang. Aktifkan saat Anda menyalakan fitur itu.</string>
+    <string name="perm_all_on">Semua aktif</string>
+    <string name="perm_go">Aktifkan</string>
+    <plurals name="perm_missing">
+        <item quantity="other">%1$d perlu ditangani</item>
+    </plurals>
+    <plurals name="perm_screen_off_hint">
+        <item quantity="other">Bisa berhenti saat layar mati: %1$d izin belum aktif</item>
     </plurals>
 </resources>
