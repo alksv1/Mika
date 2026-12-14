@@ -56,4 +56,5 @@
     <string name="skills_imported">匯入的</string>
     <string name="skill_builtin_name">和內建技能重名了，改個名字再試。</string>
     <string name="skill_draft_pending">已經有一份同名草稿在等你確認，先處理那份。</string>
+    <string name="skills_teach_sub">你在手機上做一遍，Mika 看著學成技能</string>
 </resources>

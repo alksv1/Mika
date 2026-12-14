@@ -107,7 +107,7 @@ class SettingsScreenTest {
         compose.setContent {
             SettingsContent(
                 status = ready, androidRelease = "14", mainModel = "DeepSeek", onBack = {}, onProblem = {}, onOpenModels = {},
-                onOpenCalls = {}, onOpenMessagingChannels = {}, onOpenProactive = {},
+                onOpenMessagingChannels = {}, onOpenProactive = {},
                 capsuleMode = CapsuleMode.Always, onOpenCapsule = {},
                 onOpenBackup = {}, onOpenPersonas = {}, onOpenAdvanced = {},
                 versionName = "0.1.0", onOpenAbout = {},

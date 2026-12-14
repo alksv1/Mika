@@ -131,8 +131,6 @@ fun SettingsScreen(
     /** 查到的新版本号;有它时「关于 Mika」一行写「x 可更新」带红点。 */
     updateVersion: String? = null,
     onOpenAbout: () -> Unit = {},
-    /** 通话设置迁移后打开统一语音模型目录。 */
-    onOpenVoiceCatalog: () -> Unit = {},
     /** 打开某次运行的过程(远程任务记录里点进去用)。 */
     onOpenRun: ((String) -> Unit)? = null,
     /** 外部 MCP server 设置(outbound);为空时不显示入口。 */
@@ -307,7 +305,6 @@ fun SettingsScreen(
             onBack = onBack, onProblem = onProblem, onOpenModels = onOpenModels,
             onOpenPhoneOps = { page = SettingsPage.PhoneOps },
             permissions = permissionsSummary(status), onOpenPermissions = { page = SettingsPage.Permissions },
-            onOpenCalls = { page = SettingsPage.Calls },
             onOpenMessagingChannels = { page = SettingsPage.MessagingChannels },
             wechatState = wechatState,
             telegramState = telegramState,
@@ -406,8 +403,6 @@ fun SettingsScreen(
                 scrollState = pageScrolls.of(SettingsPage.PhoneOps),
             )
         }
-        SettingsPage.Calls -> CallSettingsScreen((context.applicationContext as com.wangzan101.mika.MikaApp).calls, onBack = back, onOpenVoiceCatalog = onOpenVoiceCatalog,
-            onOpenPermission = { openPermission(SettingsPage.Calls, it) })
         SettingsPage.Permissions -> PermissionsScreen(status, onBack = back, scrollState = pageScrolls.of(SettingsPage.Permissions), onFix = ::fix)
         SettingsPage.AppPace -> AppPaceScreen(operatingPace, onGlobal = { flags.setOperatingPace(it); operatingPace = it }, flags, onBack = back)
         SettingsPage.Language -> LanguageScreen(language, onLanguage = { AppLanguage.set(context, it) }, onBack = back)
@@ -528,7 +523,6 @@ internal fun SettingsContent(
     /** 「权限」一行右边写的(全部已开启 / 几项要处理);为空时不显示这一行。 */
     permissions: Pair<String, ValueTone>? = null,
     onOpenPermissions: () -> Unit = {},
-    onOpenCalls: () -> Unit = {},
     onOpenMessagingChannels: () -> Unit = {},
     wechatState: ChannelConnectionState = ChannelConnectionState.NeedsBinding,
     telegramState: ChannelConnectionState = ChannelConnectionState.NeedsBinding,

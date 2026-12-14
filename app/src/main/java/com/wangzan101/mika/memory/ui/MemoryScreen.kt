@@ -94,10 +94,11 @@ fun MemoryDataScreen(
     onBack: () -> Unit,
     part: MemoryPart = MemoryPart.Memory,
     importRequest: SkillImportRequest? = null,
+    onTeach: (() -> Unit)? = null,
 ) {
     when (part) {
         MemoryPart.Memory -> MemoryScreen(vm, onBack)
-        MemoryPart.Skills -> SkillsScreen(vm, onBack, importRequest = importRequest)
+        MemoryPart.Skills -> SkillsScreen(vm, onBack, importRequest = importRequest, onTeach = onTeach)
     }
 }
 
@@ -135,6 +136,7 @@ fun SkillsScreen(
     onBack: () -> Unit,
     /** 系统分享来的技能文件:进来就打开导入页预览它。 */
     importRequest: SkillImportRequest? = null,
+    onTeach: (() -> Unit)? = null,
 ) {
     var importing by rememberSaveable(importRequest) { mutableStateOf(importRequest != null) }
     // 导入页开着时返回键先回到技能页(导入页里还有自己的预览层,它自己接返回键)
@@ -145,7 +147,7 @@ fun SkillsScreen(
     }
     val ui by vm.ui.collectAsState()
     SubPage(stringResource(R.string.memory_skills), onBack) {
-        SkillsSection(vm, ui.skills, onImport = { importing = true })
+        SkillsSection(vm, ui.skills, onImport = { importing = true }, onTeach = onTeach)
     }
     MemoryMessage(vm, ui.message)
 }

@@ -172,7 +172,7 @@ The apps and websites that already have usage knowledge are listed in the collap
 - A skill is Mika's write-up of how to do a kind of job. Under Settings › Skills you can view, enable or pause, edit the full text, share (as text or zip), restore the previous version and delete; skills that came from a source can check for updates.
 - Mika turns jobs it finished into new skills that go straight into My skills on trial: one that gets a job done becomes regular, one that keeps failing is turned off; switch it off or delete it if you don't want it. A way of working you ask Mika to write down is saved as a skill too.
 - Mika also keeps its own notes on how each app works and the tap routes that got jobs done, so it gets faster and steadier next time. It records, uses and retires these itself; they don't appear in Settings.
-- "Import a skill", the last row under My skills: paste a GitHub link (owner/repo works too), a link to a SKILL.md or zip file, or the full text of a skill, or pick a local file or folder; it goes straight to trial.
+- The last two rows under My skills: "Teach Mika" opens the same teaching page as the sidebar — do it once on your phone and Mika learns it as a skill; "Import a skill": paste a GitHub link (owner/repo works too), a link to a SKILL.md or zip file, or the full text of a skill, or pick a local file or folder; it goes straight to trial.
 
 ## Plugins and environment variables
 
