@@ -23,7 +23,6 @@
     <string name="recommendations_add">Adicionar tarefa</string>
     <string name="recommendations_edit">Editar tarefa</string>
     <string name="recommendations_empty">Nenhuma tarefa recomendada</string>
-    <string name="recommendations_empty_sub">As tarefas adicionadas aparecem em um novo chat</string>
     <string name="recommendations_title_label">Título</string>
     <string name="recommendations_prompt_label">Prompt</string>
     <string name="recommendations_delete">Excluir</string>
@@ -315,7 +314,8 @@
     <string name="chat_example_schedule">Toda manhã às 8h, lembre-me de ver o tempo.</string>
     <string name="chat_empty_value">Diga uma vez e Mika resolve</string>
     <string name="saved_task_save">Salvar como tarefa</string>
-    <string name="task_field_add">Adicionar campo</string>
+    <string name="task_field_add">Espaço para preencher a cada vez</string>
+    <string name="task_field_hint">Por exemplo "cidade": toda vez que usar esta tarefa, ela pergunta primeiro o que preencher.</string>
     <string name="task_field_name">Nome do campo</string>
     <string name="task_field_name_invalid">Use de 1 a 40 caracteres, sem chaves nem quebras de linha.</string>
     <string name="task_field_insert">Inserir</string>
@@ -329,9 +329,6 @@
     <string name="plus_skills_empty">Ainda não há habilidades pessoais. As que o Mika aprender com tarefas concluídas aparecerão aqui.</string>
     <string name="plus_clipboard_empty">Nada para colar da área de transferência</string>
     <string name="plus_skill_directive">Usar a habilidade “%1$s”: </string>
-    <string name="plus_reuse">Salvos</string>
-    <string name="plus_reuse_hint">Frases · listas · fluxos</string>
-    <string name="plus_reuse_phrases">Frases salvas</string>
     <string name="drawer_calls">Chamadas IA</string>
     <!-- 空对话滚动条里的灵感示例;点了填进输入框 -->
     <string name="chat_idea_maps">Me leve à cafeteria mais próxima</string>
@@ -363,7 +360,6 @@
     <string name="chat_edited_resend">Reenviar</string>
     <string name="chat_resend_edited_title">Reenviar mensagem editada</string>
     <string name="chat_hide_edits">Ocultar edições</string>
-    <string name="recommendations_home_group">Início da nova conversa</string>
     <string name="recommendations_edit_list">Editar</string>
     <string name="drawer_nav_drag_hint">Toque longo para reordenar</string>
     <string name="drawer_update">Atualizar</string>

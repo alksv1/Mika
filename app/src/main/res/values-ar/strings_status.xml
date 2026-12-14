@@ -30,15 +30,8 @@
         <item quantity="other">لن يظهر %1$d في نافذة منبثقة</item>
     </plurals>
     <string name="state_turned_off">متوقف</string>
-    <string name="notif_heads_up">يظهر في نافذة منبثقة</string>
-    <string name="notif_quiet">في لوحة الإشعارات فقط</string>
     <string name="notif_app_on">يمكن لـ Mika إرسال الإشعارات</string>
     <string name="notif_app_off">لا يمكن لـ Mika إرسال الإشعارات، لذا لن ترى التقدّم أو التنبيهات</string>
-    <string name="notif_attention_when">عندما يلزم أن تتولى المهمة أو توافق أو تجيب</string>
-    <string name="notif_result_when">عند انتهاء المهمة</string>
-    <string name="notif_progress_when">أثناء تنفيذ المهمة، في لوحة الإشعارات دائمًا</string>
-    <string name="notif_footer">اضغط على عنصر لفتح إعدادات النظام الخاصة به وتغيير النوافذ المنبثقة والصوت.</string>
-    <string name="notif_not_popping">لا يظهر على الشاشة ويسهل تفويته. انقر لتشغيله</string>
     <string name="channel_result">نتائج المهام</string>
     <string name="heads_up_action">تفعيل</string>
     <string name="heads_up_title">لن تظهر إشعارات «%1$s» في نافذة منبثقة</string>

@@ -35,7 +35,7 @@ class McpTaskTools(
         miniapps: com.wangzan101.mika.core.miniapp.MiniAppPort? = null,
         /** 装一个 .mikaapp（和导入页同一条路）；为 null 时没有 mika_miniapp_import。 */
         miniappInstall: (suspend (com.wangzan101.mika.core.miniapp.PackageContent) -> com.wangzan101.mika.core.miniapp.InstallResult)? = null,
-    ) : this(service, PhoneTools(device, calls, miniapps, miniappInstall, service.paused))
+    ) : this(service, PhoneTools(device, calls, miniapps, miniappInstall))
 
     constructor(tasks: RemoteTasks, pollMs: Long = 250, device: DeviceAccess? = null) :
         this(RemoteTaskService(tasks, pollMs), device)

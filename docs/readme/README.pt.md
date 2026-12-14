@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ eb7eb50f49c5 -->
+<!-- translated-from: README.md @ dbfab32c28b5 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -145,7 +145,7 @@ Você também pode dispensar a chave e entrar com uma conta do ChatGPT (Plus / P
 
 ## Quais celulares
 
-Chat, web e arquivos funcionam a partir do Android 10; usar apps exige Android 12, e o **Android 14+ é recomendado**. Não sabe se o seu celular dá conta? Rode Configurações › Avançado › **Autoverificação de compatibilidade**: leva cerca de um minuto, e você pode [nos enviar os resultados](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) com um toque.
+Chat, web e arquivos funcionam a partir do Android 10; usar apps exige Android 12, e o **Android 14+ é recomendado**. Não sabe se o seu celular dá conta? Rode Configurações › Controle do celular › **Autoverificação de compatibilidade**: leva cerca de um minuto, e você pode [nos enviar os resultados](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) com um toque.
 
 <details>
 <summary>Requisitos detalhados</summary>

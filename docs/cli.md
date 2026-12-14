@@ -163,7 +163,7 @@ mika miniapp save request.json --json          # 正文同 mika_miniapp_save 的
 mika miniapp import app.mikaapp --json
 ```
 
-手机工具返回 `"ok": false` 时退出码为 1，结果里的 `message` 说明原因。Mika 暂停接活时，亮屏、解锁、拨号、接听、运行/保存/导入小应用都会被拒绝，和 MCP 同一句提示。
+手机工具返回 `"ok": false` 时退出码为 1，结果里的 `message` 说明原因。
 
 ## 浏览器任务台
 

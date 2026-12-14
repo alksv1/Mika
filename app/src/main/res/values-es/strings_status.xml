@@ -24,15 +24,8 @@
         <item quantity="other">%1$d no aparecerán en pantalla</item>
     </plurals>
     <string name="state_turned_off">Desactivado</string>
-    <string name="notif_heads_up">Aparece en pantalla</string>
-    <string name="notif_quiet">Solo en el panel</string>
     <string name="notif_app_on">Mika puede enviar notificaciones</string>
     <string name="notif_app_off">Mika no puede enviar notificaciones, así que no verás el progreso ni los avisos</string>
-    <string name="notif_attention_when">Cuando tienes que tomar el control, aprobar o responder</string>
-    <string name="notif_result_when">Cuando termina una tarea</string>
-    <string name="notif_progress_when">Mientras se ejecuta una tarea, siempre en el panel</string>
-    <string name="notif_footer">Toca un elemento para abrir sus ajustes del sistema y cambiar las ventanas emergentes y el sonido.</string>
-    <string name="notif_not_popping">No aparece en pantalla y es fácil pasarla por alto. Toca para activarla</string>
     <string name="channel_result">Resultados de tareas</string>
     <string name="heads_up_action">Activar</string>
     <string name="heads_up_title">Las notificaciones de “%1$s” no aparecerán en pantalla</string>

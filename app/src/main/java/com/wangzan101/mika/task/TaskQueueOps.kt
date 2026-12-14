@@ -22,7 +22,7 @@ import com.wangzan101.mika.task.TaskService.Companion.notifyDelivery
 import com.wangzan101.mika.task.TaskService.Companion.start
 
 // 任务服务:并发名额、追问排队与渠道回执
-internal fun TaskService.localDeliveryChannel(scheduled: Boolean) = LocalChannel { _, delivery ->
+internal fun TaskService.localDeliveryChannel() = LocalChannel { _, delivery ->
     if (delivery is Delivery.Ask) {
         center.byConversation(delivery.threadId)?.let(::refreshNotifications)
         SendOutcome.Delivered
@@ -31,7 +31,7 @@ internal fun TaskService.localDeliveryChannel(scheduled: Boolean) = LocalChannel
         val resultId = nextResultId()
         val own = delivery !is Delivery.Result ||
             ownResultNotice(delivery, run?.key, run?.state?.value ?: TaskState.Idle, (application as MikaApp).deskReportsEnding)
-        notifyDelivery(this, delivery, resultId, scheduled, ownResult = own)
+        notifyDelivery(this, delivery, resultId, ownResult = own)
     }
 }
 
@@ -69,8 +69,6 @@ internal fun TaskService.freeSlot(): Int {
 
 /** 这个对话空着就当场开始;还有任务就留在持久队列里,它收尾时([onRunEnded])交出来。查与留在同一把锁里。 */
 internal fun TaskService.deferMessage(threadId: String, text: String, messageId: String) {
-    // 暂停时不留给下一件:恢复后不能自己跑起来
-    if (pausedBlocks()) return
     val item = QueuedFollowUp(messageId, threadId, text, System.currentTimeMillis(), QueuedSource.Fallback)
     if (center.deferOrStart(threadId, text, messageId, QueuedSource.Fallback)) startFollowUp(item)
     else keepForeground()
@@ -78,12 +76,6 @@ internal fun TaskService.deferMessage(threadId: String, text: String, messageId:
 
 /** 用户明确选了「排队」:这个对话还有任务就写进持久队列;刚好空了就当场开始。 */
 internal fun TaskService.queueFollowUp(threadId: String, text: String, messageId: String, source: QueuedSource) {
-    // 暂停时不入队:入了队,恢复后就会自己跑起来。调用方写进去的那一项也拿掉
-    if (pausedBlocks()) {
-        center.followUps.remove(messageId)
-        finishPausedStart(com.wangzan101.mika.core.run.RunProvenance(), null, null, null, null, null, followUp = null)
-        return
-    }
     val item = QueuedFollowUp(messageId, threadId, text, System.currentTimeMillis(), source)
     if (center.deferOrStart(threadId, text, messageId, source)) {
         // 这个对话刚空:不先入队,直接走 startNew;若这中间又来了任务,tryStart 会把它原子放回队列
@@ -95,7 +87,7 @@ internal fun TaskService.queueFollowUp(threadId: String, text: String, messageId
 
 /** 取这个对话的下一件;只取一件,由 startNew 登记或放回。 */
 internal fun TaskService.drainReady(conversationId: String?) {
-    if (pausedBlocks() || teachingBlocks()) return
+    if (teachingBlocks()) return
     center.takeReady(conversationId).forEach(::startFollowUp)
 }
 
@@ -108,8 +100,8 @@ internal fun TaskService.startFollowUp(item: QueuedFollowUp) {
     }.onFailure { center.followUps.add(item) }
 }
 
-internal fun TaskService.channelFor(peer: ChannelPeer, scheduled: Boolean = false): Channel = when (peer.channelId) {
-    LocalChannel.ID -> if (scheduled) scheduledLocalChannel else localChannel
+internal fun TaskService.channelFor(peer: ChannelPeer): Channel = when (peer.channelId) {
+    LocalChannel.ID -> localChannel
     else -> checkNotNull((application as com.wangzan101.mika.MikaApp).channels.channelFor(peer.channelId)) {
         "unknown channel ${peer.channelId}"
     }
@@ -149,9 +141,6 @@ internal fun TaskService.acceptChannel(run: TaskRun) {
 internal fun TaskService.cancelQueued(run: TaskRun) {
     run.handoffUnconsumed(cancelled = true)
     run.mcpExternalId?.let { (application as com.wangzan101.mika.MikaApp).remoteTasks.ended(it, TaskState.Cancelled, run.steers.value, run.runId.value, run.sharedFiles.value) }
-    run.workflowAttemptId?.let { attempt ->
-        (application as com.wangzan101.mika.MikaApp).workflowInterrupted(attempt)
-    }
     run.triggerWindowKey?.let { key ->
         TriggerRuntime.actionFailed(this, key, Conversation.CANCELLED_OUTCOME)
     }

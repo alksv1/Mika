@@ -533,7 +533,7 @@ fun ModelSetupContent(
                     WebSearchSection(actions.openWebSearch)
                     // 不设也能正常用的调法(轻量模型、思考强度、上下文、备用模型、模型组、决策模型)收在一页里
                     GroupCard {
-                        ListRow(MikaIcons.More, stringResource(R.string.models_advanced), stringResource(R.string.models_advanced_sub),
+                        ListRow(MikaIcons.Sliders, stringResource(R.string.models_advanced), stringResource(R.string.models_advanced_sub),
                             first = true, onClick = actions.openAdvanced, modifier = Modifier.testTag("models-advanced")) { RowChevron() }
                     }
                 }

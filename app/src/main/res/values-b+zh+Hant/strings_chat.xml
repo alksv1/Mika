@@ -23,7 +23,6 @@
     <string name="recommendations_add">新增常用任務</string>
     <string name="recommendations_edit">編輯常用任務</string>
     <string name="recommendations_empty">還沒有常用任務</string>
-    <string name="recommendations_empty_sub">新增後會出現在新對話首頁</string>
     <string name="recommendations_title_label">標題</string>
     <string name="recommendations_prompt_label">任務內容</string>
     <string name="recommendations_delete">刪除</string>
@@ -285,7 +284,8 @@
     <string name="chat_example_schedule">每天早上 8 點提醒我查今天的天氣</string>
     <string name="chat_empty_value">說一句話，Mika 幫你把事辦成</string>
     <string name="saved_task_save">存為常用任務</string>
-    <string name="task_field_add">新增填寫項目</string>
+    <string name="task_field_add">每次要填的空格</string>
+    <string name="task_field_hint">比如「城市」：每次用這條任務時，先問你填什麼。</string>
     <string name="task_field_name">填寫項目名稱</string>
     <string name="task_field_name_invalid">名稱限 1–40 字，不能包含大括號或換行。</string>
     <string name="task_field_insert">插入</string>
@@ -299,9 +299,6 @@
     <string name="plus_skills_empty">還沒有個人技能。Mika 從做成的任務裡學會的技能會出現在這裡。</string>
     <string name="plus_clipboard_empty">剪貼簿裡沒有可貼上的文字</string>
     <string name="plus_skill_directive">用「%1$s」技能：</string>
-    <string name="plus_reuse">常用</string>
-    <string name="plus_reuse_hint">說法 · 清單 · 流程</string>
-    <string name="plus_reuse_phrases">常用說法</string>
     <string name="drawer_calls">AI 電話</string>
     <!-- 空对话滚动条里的灵感示例;点了填进输入框 -->
     <string name="chat_idea_maps">導航去最近的咖啡店</string>
@@ -333,7 +330,6 @@
     <string name="chat_edited_resend">重傳</string>
     <string name="chat_resend_edited_title">重新傳送已編輯的訊息</string>
     <string name="chat_hide_edits">收合編輯</string>
-    <string name="recommendations_home_group">新對話首頁</string>
     <string name="recommendations_edit_list">編輯</string>
     <string name="drawer_nav_drag_hint">長按拖動排序</string>
     <string name="drawer_update">更新</string>

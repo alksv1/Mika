@@ -57,8 +57,6 @@ class SettingsSearchIndexTest {
         )) {
             assertFalse("$id 不该无条件出现", id in none)
         }
-        // 「同时操作手机的任务」所有版本都有
-        assertTrue("parallel_tasks" in none)
         // 文件夹在手机操作里,所有版本都有
         assertTrue("device_directories" in none)
         val devOnly = SettingsSearchIndex.available(setOf(SettingsRequirement.Developer)).map { it.id }
@@ -92,7 +90,7 @@ class SettingsSearchIndexTest {
         assertEquals("plans", SettingsSearch.search(items, "定时").first().item.entry.id)
         assertEquals("proxy", SettingsSearch.search(items, "代理").first().item.entry.id)
         assertEquals("appearance", SettingsSearch.search(items, "深色").first().item.entry.id)
-        assertEquals("step_limit", SettingsSearch.search(items, "步数").first().item.entry.id)
+        assertEquals("token_budget", SettingsSearch.search(items, "Token 预算").first().item.entry.id)
         assertEquals("helper", SettingsSearch.search(items, "无线调试").first().item.entry.id)
         assertEquals("helper", SettingsSearch.search(items, "内置助手").first().item.entry.id)
         assertEquals("voice_tts", SettingsSearch.search(items, "朗读").first().item.entry.id)
@@ -104,31 +102,35 @@ class SettingsSearchIndexTest {
         assertTrue(sandbox.path.startsWith(ResFileTexts.chinese.strings.getValue("settings_advanced")))
     }
 
-    /** 步数、时长、Token、文件大小和显示费用都在 任务运行 › 用量和上限 里,搜到后打开那个子页。 */
+    /** 任务运行只有一页:操作节奏、Token 预算、显示费用搜到后都打开任务运行并定位到那一项。 */
     @Test
-    fun limitItemsLiveInTheUsageLimitsSubPage() {
-        val limits = listOf(
-            SettingsFocusKey.STEP_LIMIT, SettingsFocusKey.TRIGGER_RUN_LIMIT, SettingsFocusKey.SANDBOX_BUDGET,
-            SettingsFocusKey.ATTACHMENT_LIMIT, SettingsFocusKey.WORKSPACE_LIMIT, SettingsFocusKey.TOKEN_BUDGET,
-            SettingsFocusKey.SHOW_TASK_COST,
-        )
-        for (key in limits) {
+    fun duringWorkItemsLiveOnTheOnePage() {
+        for (key in listOf(SettingsFocusKey.OPERATING_PACE, SettingsFocusKey.TOKEN_BUDGET, SettingsFocusKey.SHOW_TASK_COST)) {
             val e = entries.single { it.id == key }
-            assertEquals(key, SettingsDestination.Page(SettingsPage.UsageLimits, key), e.destination)
-            assertEquals(key, com.wangzan101.mika.R.string.settings_usage_limits, e.path.last())
+            assertEquals(key, SettingsDestination.Page(SettingsPage.DuringWork, key), e.destination)
+            assertEquals(key, com.wangzan101.mika.R.string.settings_during_work, e.path.last())
         }
-        assertEquals(SettingsPage.DuringWork, SettingsPage.UsageLimits.parent())
     }
 
     /** 侧栏格子里的功能不在设置里;搜索照样找得到,位置写「侧栏」,不写一个设置里找不到的分组。 */
     @Test
     fun sidebarFeaturesAreFoundUnderTheSidebar() {
-        val sidebar = listOf("plans", "miniapps", "files", "recommendations", "checklists", "workflows")
+        val sidebar = listOf("plans", "miniapps", "files", "recommendations")
         for (id in sidebar) {
             val e = entries.single { it.id == id }
             assertEquals(id, com.wangzan101.mika.R.string.settings_path_sidebar, e.path.first())
         }
         assertTrue(entries.filter { it.id !in sidebar }.none { it.path.firstOrNull() == com.wangzan101.mika.R.string.settings_path_sidebar })
+    }
+
+    /** 首页不写组名,搜索路径也不写:路径里只有上级页(模型、高级、任务运行……)或「侧栏」。 */
+    @Test
+    fun pathsNeverNameHomeGroups() {
+        val groupNames = setOf("能力", "远程", "偏好", "系统", "数据与隐私")
+        for (e in entries) for (id in e.path) {
+            val text = ResFileTexts.chinese.string(id, emptyArray())
+            assertFalse("${e.id}: $text", text in groupNames)
+        }
     }
 
     private companion object {

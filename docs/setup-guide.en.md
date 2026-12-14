@@ -17,7 +17,7 @@ This guide walks you through "Set up phone control" in Mika. No technical knowle
 ## Where to find the wizard
 
 - The first time you open Mika, "Set up phone control" is the last step after setting up a model.
-- If you tapped "Not now" back then, that's fine: open Mika's Settings and tap the notice in the status card at the top, or go to Settings › Phone control › Built-in helper and tap "Wireless debugging" to pair again.
+- If you tapped "Not now" back then, that's fine: open Mika's Settings and tap the notice in the status card at the top, or go to Settings › Phone control and tap "Wireless debugging" under "Connection" to pair.
 - If a task needs your phone before you've set it up, a line appears in the chat; tap "Open Settings".
 
 The wizard is a numbered checklist of six steps. When Mika recognizes this phone's system settings, Mika taps through most of the steps for you; see "[Turn on accessibility first, then Mika taps for you](#turn-on-accessibility-first-then-mika-taps-for-you)" below. Otherwise, do steps 1 to 6 yourself. **Each step ticks itself off when it's done**: Mika checks the system switches by itself, so you usually don't need to press "Next". The current step is highlighted and has a button that takes you straight to the right system settings page; when you're done there, press Back to return to Mika.
@@ -277,8 +277,8 @@ Good to know:
 - **Keep USB debugging on.** Turning it off stops phone control.
 - **The system may turn wireless debugging off**: Android turns it off when Wi-Fi disconnects or changes, and after a restart. That's normal. Mika doesn't need it day to day, only when restarting its built-in helper (for example after a phone restart or a Mika update). Mika turns it back on by itself while on Wi-Fi, with no new pairing code.
 - **The first time on a new Wi-Fi network**: the system hasn't allowed wireless debugging on that network yet, so Mika can't turn it on. Turn on "Wireless debugging" once yourself and, in the dialog, **tick "Always allow on this network"** and tap "Allow". After that, nothing more to do on that Wi-Fi.
-- **To start over**: Settings › Phone control › Built-in helper, tap "Wireless debugging" to pair again.
-- **To stop using it**: Settings › Phone control › Built-in helper, tap "Unpair Wireless debugging" at the bottom. You can also remove Mika under Wireless debugging › Paired devices in system settings.
+- **To start over**: Settings › Phone control, under "Connection" tap "Wireless debugging" to pair again.
+- **To stop using it**: remove Mika under Wireless debugging › Paired devices in system settings.
 
 ## Troubleshooting
 
@@ -307,6 +307,6 @@ Good to know:
 
 ## Set up but not working well: run the compatibility self-check
 
-Pairing and connecting worked, but tasks can't open apps, taps don't land, or things freeze after a while? Open Settings › Advanced › **Compatibility self-check** and tap "Start". In about 1 minute Mika opens its own test page and system Settings (look only, no taps) on its own virtual display, tries reading the screen, tapping, typing, scrolling and going back, then checks the built-in browser and the sandbox. It doesn't touch your other apps, doesn't change settings and doesn't use the network. Please stay on that page while it runs.
+Pairing and connecting worked, but tasks can't open apps, taps don't land, or things freeze after a while? Open Settings › Phone control › **Compatibility self-check** and tap "Start". In about 1 minute Mika opens its own test page and system Settings (look only, no taps) on its own virtual display, tries reading the screen, tapping, typing, scrolling and going back, then checks the built-in browser and the sandbox. It doesn't touch your other apps, doesn't change settings and doesn't use the network. Please stay on that page while it runs.
 
 Each check shows pass, partial, failed or skipped, and the ones that didn't pass say why and what to do next. When it finishes, tap "Report on GitHub": the report is copied and the "Device compatibility report" issue page opens; paste the report into "Self-check report" and submit. The report only has the phone model, system version and the result of each check, with no accounts, app lists or your content. You can read it before posting.

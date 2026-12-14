@@ -126,7 +126,7 @@ fun MemoryScreen(vm: MemoryViewModel, onBack: () -> Unit) {
 }
 
 /**
- * 设置 › 能力 › 技能:Mika 会做什么。只有我的技能(最后一行导入技能);Mika 自己起草的技能直接进来试用。
+ * 设置 › 技能:Mika 会做什么。只有我的技能(最后一行导入技能);Mika 自己起草的技能直接进来试用。
  * 做法在记忆页;App 知识和操作路线是 Mika 自己的经验,自己记、自己用,不在这里出现。
  */
 @Composable

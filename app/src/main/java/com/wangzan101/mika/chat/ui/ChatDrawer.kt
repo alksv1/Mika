@@ -168,7 +168,7 @@ fun ChatDrawer(
             if (selecting) HeaderAction(stringResource(R.string.cancel), "drawer-select-cancel", c.ink2, onExitSelect)
             else {
                 onUpdate?.let { UpdateButton(it); Spacer(Modifier.width(10.dp)) }
-                SettingsButton(haze, dot = !readiness(check).second, onClick = onSettings)
+                NewChatButton(haze, onClick = onNew)
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -348,7 +348,8 @@ fun ChatDrawer(
                     onQueryChange("")
                     focusManager.clearFocus()
                 },
-                onNew = onNew,
+                settingsDot = !readiness(check).second,
+                onSettings = onSettings,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }

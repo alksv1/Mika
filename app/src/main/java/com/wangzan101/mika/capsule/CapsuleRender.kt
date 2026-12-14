@@ -199,7 +199,6 @@ internal fun CapsuleController.resetCard() {
     savedList = false
     savedFill = null
     zoomed = false
-    quitConfirm = false
     cardHandle = null
     closeInput()
     inputUi = inputUi.collapsed()

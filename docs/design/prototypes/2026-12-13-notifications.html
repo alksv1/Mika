@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>读取通知：只留要你拿主意的</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>通知：去掉通知页，首页「通知」一行直接去授权或系统通知设置</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -70,25 +70,27 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .chk{width:24px;height:24px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center}
 .chk.on{background:#1C1C1E}.chk.off{border:1.6px solid #C6C6CC}
 .foot b{color:#1C1C1E;font-weight:600;display:block;margin-top:4px}
+.chips{margin:4px 16px 0 16px!important;padding:10px 0!important;overflow:hidden}.chips span{white-space:nowrap}.chips.f-del{padding-left:12px!important}
+.cbar{display:flex;gap:8px;margin:0 16px 12px;overflow:hidden}.cbar span{white-space:nowrap;font-size:13px;background:#E6E6EA;border-radius:14px;padding:4px 12px;color:#1C1C1E}.cbar span.sel{background:#1C1C1E;color:#fff}
+.chips.f-move{background:#E9F1FB}.chips span.move{background:#fff;color:#2F6FC4}
+.btns{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 12px 16px}.btns span{font-size:13.5px;font-weight:500;background:#EDEDF0;border-radius:14px;padding:4px 12px;white-space:nowrap}.btns span.p{background:#1C1C1E;color:#fff}.btns span.del{background:#FCECEA;color:#C9342B;text-decoration:line-through}
+.empty{padding:18px 16px;text-align:center;color:#9A9BA3;font-size:14.5px}
+.note{display:flex;align-items:center;gap:10px;font-size:13px;color:#9A9BA3;padding:4px 20px;line-height:18px}.note span{flex:1}.note b{color:#1C1C1E;font-weight:500}.note.f-del{background:#FBEBEA;text-decoration:line-through}.note.f-new{background:#EAF5EC}.note.f-chg{background:#FBF3E2}
+.row.link .t{color:#2F6BFF;font-weight:500}
+.seg{display:flex;margin:0 16px 12px;background:#EDEDF0;border-radius:10px;padding:2px}.seg span{flex:1;text-align:center;font-size:13px;padding:5px 0;border-radius:8px;color:#5F6068}.seg span.on{background:#fff;color:#1C1C1E;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.ta{margin:0;padding:14px 16px;min-height:84px;color:#9A9BA3;font-size:15px}
 </style></head><body>
-<h1>读取通知：只留要你拿主意的</h1>
-<div class="lead">这一页现在把五种东西放在一起：要你拿主意的（开不开、读哪些 App）、Mika 自己能定的（任务里能不能问通知、敏感类推断）、调参（每日 Token 上限）、诊断、反馈计数。改后第一层只剩开关和状态、读哪些 App、Mika 知道了什么、页尾说明。示例假设已经开着、读 10 个 App。</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>内部决定，不再给选项</span><span><i class="dot dev"></i>挪到开发者选项</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>通知：去掉通知页，首页「通知」一行直接去授权或系统通知设置</h1>
+<div class="lead">通知页剩下的全是系统设置的入口：「允许通知」关着时去授权、开着时去系统设置；三种任务通知各显示会不会弹出，点一行去系统里那一种通知的设置。唯一有用的是「不会弹出」的警告：首页「通知」一行本来就写「N 类不弹出」（警告色），改成点它直接打开那一种通知的系统设置。所以整页去掉，首页「通知」一行直接去系统。（这一版也包含上一轮去掉的定时任务免打扰。）</div>
+<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>Mika 自己管，不再给选项</span><span><i class="dot move"></i>挪走</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
 <section><h2>改后</h2><div class="keep">
-<b>开启</b>：和现在一样，打开时弹框说清通知会发给哪家的哪个模型，同意了才开。<br>
-<b>状态</b>：一句话。没授权时一行「还没有读取通知的权限」配一个「授权」按钮：内置助手能用就直接替你打开通知使用权，用不了再打开系统页；不再分两行、不再先弹确认框。<br>
-<b>值得提醒</b>：有没看的提醒才出现，写「值得提醒（2）」；看过几条、没看就处理了几条这两个计数挪进诊断。<br>
-<b>读哪些 App</b>：只写「10 个」，不再列按字母排的前两个名字。子页去掉「全选」，「全部取消」和它的确认框照旧。<br>
-<b>任务里可以问通知</b>：一直开着。你让 Mika 读通知了，任务里问「今天微信谁找过我」是本来就该能做的；原文照旧加密存在手机上最多 2 天。<br>
-<b>自动把今天的消息带进任务</b>：去掉，不再自动带。任务需要时模型自己去问通知，不必每个任务都先塞进去。以前打开过的也按关处理。<br>
-<b>敏感类推断</b>：去掉，永远按关处理（健康、财务、宗教、政治、性取向、伴侣关系一概不留）。以前存下的敏感话题照样能在「Mika 知道了什么」里看、里删。<br>
-<b>每日 Token 上限</b>：去掉，Mika 内部按 200,000 控制；以前改过的回到默认。<br>
-<b>诊断</b>：挪到开发者选项，内容不变。<br>
-<b>页尾</b>：一句发给谁、存多久，加「详细说明」；说明里删掉「自动带进任务」「敏感类推断」相关的段落。<br>
-<b>设置搜索</b>：搜「自动把今天的消息带进任务」「敏感类推断」「Token 上限」不再有结果；搜「诊断」去开发者选项。
+<b>首页「通知」一行</b>：右边照旧写状态（正常 / 已关闭 / N 类不弹出，警告色）。通知关着时点一下请求通知权限（安卓 13 起弹系统授权框，更早或系统不再弹框时打开系统通知页）；「需要你处理」或「任务结果」不会弹出时，点一下直接打开那一种通知的系统设置；其余打开系统里 Mika 的通知页，几种通知的弹出、响铃都在那里改。没有箭头进子页了。<br>
+<b>去掉</b>：通知页整页（允许通知开关、需要你处理 / 任务结果 / 任务进度三行和脚注、安卓 16 上的「实时任务通知」一行）；设置搜索里通知页下面的几项，搜「通知」落到首页这一行。<br>
+<b>不动的</b>：三种通知频道本身、Mika 发通知的方式；设置首页顶上的状态卡照旧只放挡任务的问题，通知的事不上去。<br>
+<b>要确认的</b>：安卓 16 的「实时任务通知」在 AOSP 里是系统 Mika 通知页上的一项，去掉单独一行后从那里改；手头没有安卓 16 真机，改时在模拟器上看一眼。
 </div></section>
 <script>
 const IC={
@@ -136,6 +138,12 @@ edit:'<path d="M5 19l1-4L16.500 4.500a1.800 1.800 0 012.500 2.500L8.500 17.500z"
 share:'<path d="M12 15V4M8 8l4-4 4 4M5.500 13v5A1.500 1.500 0 007 19.500h10a1.500 1.500 0 001.500-1.500v-5"/>',
 plus:'<path d="M12 5v14M5 12h14"/>',
 check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+usb:'<path d="M12 3.500v14M12 3.500l-2 2.500h4zM12 17.500a2 2 0 100 4 2 2 0 000-4M12 13l-4-2V8.500M12 11l4-2V7"/><rect x="7" y="7" width="2" height="2"/><circle cx="16" cy="6.200" r="1"/>',
+wifi:'<path d="M3.500 9.500a12 12 0 0117 0M6.500 12.800a7.500 7.500 0 0111 0M9.500 16a3 3 0 015 0"/><circle cx="12" cy="19" r=".800"/>',
+copy:'<rect x="8.500" y="8.500" width="11" height="11" rx="2"/><path d="M15.500 8.500V6A1.500 1.500 0 0014 4.500H6A1.500 1.500 0 004.500 6v8A1.500 1.500 0 006 15.500h2.500"/>',
+clock:'<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>',
+hash:'<path d="M9.500 4l-2 16M16.500 4l-2 16M4.500 9h16M3.500 15h16"/>',
+doc:'<path d="M6.500 3.500h7l4 4v12a1 1 0 01-1 1h-10a1 1 0 01-1-1v-15a1 1 0 011-1z"/><path d="M13.500 3.500v4h4M9 12.500h6M9 16h6"/>',
 wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500 10h17M15.500 14.500h2"/>'
 };
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
@@ -145,52 +153,31 @@ const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="
    类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
    去向: del dev move chg new；空=保留 */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
+const BT=(v,f,n)=>({k:'btns',v,f,n});
 const PAGES=[
-{id:'main',title:'读取通知',h:'设置 › 读取通知（开着、正常工作）',
- note:'第一层从 10 行减到 4 行：留开关和状态、读哪些 App、Mika 知道了什么；值得提醒没有时不出现。',
- foot:'通知文字会发给你确认过的模型；原文加密存在手机上，最多 2 天。<b>详细说明</b>',
+{id:'home',title:'设置',h:'设置首页 · 偏好',
+ note:'「通知」一行不再进子页：关着时去授权，开着时打开系统里 Mika 的通知页。',
  groups:[
- {rows:[r('','开启','','on'),r('','正在工作 · 今天收到 3 条通知','','val')]},
- {rows:[r('','值得提醒（0）','看过 0 · 没看就处理了 0','nav','','del','有提醒才出现，只写「值得提醒（2）」；两个计数挪进诊断')]},
- {rows:[Object.assign(r('','读哪些 App','139邮箱、360浏览器 等','nav','10 个','chg','去掉副标题：按字母排的前两个名字说明不了什么'),{s2:''})]},
- {l:'用法',rows:[
-  r('','任务里可以问通知','比如「今天微信谁找过我」','on','','def','一直开着'),
-  r('','自动把今天的消息带进任务','','off','','del','任务要用时模型自己去问通知')]},
- {l:'更多',l2:'',rows:[
-  r('','Mika 知道了什么','话题 0 · 联系人 0','nav'),
-  r('','敏感类推断','健康、财务（债务、收入）、宗教、政治、性取向，以及某个联系人是不是你的伴侣。默认关：这些方面的一概不留。','off','','def','永远按关'),
-  r('','主动能力每日 Token 上限','','val','200,000','def','内部按 200,000'),
-  r('','诊断','','nav','','dev','挪到开发者选项')]}
+ {l:'偏好',rows:[r('moon','任务运行','','nav'),r('','悬浮胶囊','','nav','已关闭'),r('','语言与外观','','nav','跟随系统'),r('','人格','','nav','默认'),Object.assign(r('bell','通知','','nav','正常','chg','点了直接去系统'),{k2:'val',v2:'正常'})]}
  ]},
-{id:'unauth',title:'读取通知',h:'没授权时',
- note:'现在是两行：「监听：未授权」配「去授权」（去系统页），下面一行「由 Mika 助手授权」（先弹确认框）。合成一行一个按钮，Mika 自己挑能走的路。',
+{id:'page',title:'通知',h:'通知页',gone:['整页去掉','允许通知 = 首页这一行点了去授权；三种通知在系统的 Mika 通知页里；「不会弹出」由首页状态卡提醒'],
+ note:'现在：允许通知开关、三种任务通知（点一行去系统设置）、脚注；安卓 16 多一行实时任务通知。',
  groups:[
- {rows:[r('','开启','','on'),
-  r('','监听：未授权','','btn','去授权','del','打开系统的通知使用权页'),
-  r('','由 Mika 助手授权','','act','','del','点了先确认，再由内置助手授权'),
-  r('','还没有读取通知的权限','','btn','授权','new','内置助手能用就直接授权，不行再打开系统页')]},
- {rows:[r('','读哪些 App','','nav','10 个')]},
- {rows:[r('','Mika 知道了什么','话题 0 · 联系人 0','nav')]}
+ {rows:[r('bell','允许通知','','on','','del','')]},
+ {l:'任务通知',rows:[r('','需要你处理','需要你接管、确认、回答时','nav','会弹出','del',''),r('','任务结果','任务做完时','nav','会弹出','del',''),r('','任务进度','任务进行中，一直显示在通知栏','nav','只进通知栏','del','')]},
+ {N:[['点一项打开它的系统设置，在那里改弹出和响铃。','','del']]}
  ]},
-{id:'apps',title:'读哪些 App',h:'读哪些 App（子页）',search:'搜索 App',
- note:'这页基本合理，只去掉「全选」：一下勾上 161 个 App，所有通知都会发给模型，没人真想这样。',
- groups:[
- {l:'在读 · 10',a:'全部取消',rows:[r('','139邮箱','','chk'),r('','信息','','chk'),r('','Discord','','chk')]},
- {l:'其他 App · 161',a:'全选',af:'del',rows:[r('','Gmail','','chk0'),r('','Instagram','','chk0'),r('','Telegram','','chk0')]}
- ]},
-{id:'dialogs',title:'读取通知',h:'随之去掉的弹窗',sheet:true,
- gone:['四个弹窗去掉','开启时的模型确认框、「全部取消」确认框照旧'],
- note:'「由 Mika 助手授权」确认框、打开敏感类推断的确认框、关掉时问删不删已存敏感话题的框、每日 Token 上限的选数弹窗，都随对应的行去掉。',
- groups:[
- {l:'每日 Token 上限',f:'del',rows:[r('','100,000','','radio0'),r('','200,000','','radio'),r('','500,000','','radio0'),r('','自定义','','radio0')]}
- ]}
+{id:'card',title:'设置',h:'有一类不会弹出时',
+ note:'首页「通知」一行写「1 类不弹出」（警告色），点它直接打开那一种通知的系统设置。',
+ groups:[{l:'偏好',rows:[r('bell','通知','','val','1 类不弹出')]}]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'内部决定',move:'挪走',chg:'改',new:'新'};
+const TAGTXT={del:'删',dev:'挪走',def:'Mika 自己管',move:'挪走',chg:'改',new:'新'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
+ if(x.k==='onnav'||x.k==='offnav')return `<span class="sw ${x.k==='onnav'?'on':'off'}"><i></i></span>`+CHEV;
  if(x.k==='radio')return icon('check','#1C1C1E');
- if(x.k==='radio0'||x.k==='act'||x.k==='danger')return '';
+ if(x.k==='radio0'||x.k==='act'||x.k==='danger'||x.k==='link')return '';
  if(x.k==='btn')return `<span class="btn">${esc(x.v)}</span>`;
  if(x.k==='chk')return `<span class="chk on">${icon('check','#fff').replace('width="22" height="22"','width="15" height="15"')}</span>`;
  if(x.k==='chk0')return '<span class="chk off"></span>';
@@ -199,12 +186,16 @@ function trail(x){
  return v+(x.k==='nav'?CHEV:'');
 }
 function rowHtml(x,first,mark,gf){
+ if(!mark&&x.k2){x=Object.assign({},x,{k:x.k2,v:x.v2||''});}
+ if(x.k==='seg'){return `<div class="seg${mark&&x.f?' f-'+x.f:''}">${x.v.map((c,i)=>`<span class="${i===x.sel?'on':''}">${esc(c)}</span>`).join('')}</div>`;}
+ if(x.k==='ta'){return `<div class="ta${mark&&x.f?' f-'+x.f:''}">${esc(x.t)}</div>`;}
+ if(x.k==='btns'){const bs=x.v.filter(c=>mark||c[1]!=='del');return `<div class="btns${mark&&x.f?' f-'+x.f:''}">${bs.map(c=>`<span class="${c[1]}">${esc(c[0])}</span>`).join('')}</div>`;}
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
    :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
- return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${(!mark&&'s2' in x?x.s2:x.s)?`<div class="sub">${esc(!mark&&'s2' in x?x.s2:x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
+ return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${x.k==='link'?' link':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${(!mark&&'s2' in x?x.s2:x.s)?`<div class="sub">${esc(!mark&&'s2' in x?x.s2:x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
 const NOWFIX=g=>g;
 const removed=f=>f==='del'||f==='dev'||f==='move'||f==='def';
@@ -213,26 +204,31 @@ function phone(p,after){
  if(!p.sheet)h+=`<div class="bar">${BACK}<b>${esc(after&&p.title2?p.title2:p.title)}</b></div>`;
  if(after&&p.gone)return h+`<div class="gone"><b>${esc(p.gone[0])}</b>${esc(p.gone[1])}</div></div>`;
  if(p.intro)h+=`<div class="foot" style="padding:4px 20px 8px">${esc(p.intro)}</div>`;
+ if(after&&p.intro2)h+=`<div class="foot" style="padding:4px 20px 8px">${esc(p.intro2)}</div>`;
  const SB=p.search?`<div class="search">${icon('search','#9A9BA3')}${esc(p.search)}</div>`:'';
  if(p.search&&!p.searchAt)h+=SB;
  if(p.state)h+=`<div class="statecard"><b>${p.state[0]}</b><span>${p.state[1]}</span></div>`;
  if(p.sheet)h+='<div class="sheet"><div class="grab"></div>';
  let gi=0;
  for(const g of p.groups){
+  if(g.N){for(const n of g.N){if(after&&n[2]==='del')continue;const t=after&&n[3]?n[3]:n[0],bt=after&&n[3]?n[4]:n[1];h+=`<div class="note${!after&&n[2]?' f-'+n[2]:''}"><span>${esc(t)}</span>${bt.split(' ').filter(Boolean).map(x=>`<b>${esc(x)}</b>`).join('')}</div>`;}continue;}
   if(p.searchAt&&gi++===p.searchAt)h+=SB;
   if(after&&removed(g.f))continue;
+  if(!after&&g.f==='new')continue;
   const rows=g.rows.filter(x=>after?!removed(x.f):x.f!=='new');
   if(!rows.length)continue;
   const lab=after&&'l2' in g?g.l2:g.l;
   const ga=g.a&&!(after&&removed(g.af))?`<span class="gact${!after&&g.af?' f-'+g.af:''}">${esc(g.a)}</span>`:'';
-  if(lab)h+=`<div class="glabel">${esc(lab)}${!after&&g.f?`<span class="tag ${g.f}" style="margin:0">${TAGTXT[g.f]}${g.n?' · '+esc(g.n):''}</span>`:''}${ga}</div>`;
-  h+=(p.sheet?'<div>':'<div class="card">')+rows.map((x,i)=>rowHtml(x,i===0,!after,g.f)).join('')+'</div>';
+  if(lab)h+=`<div class="glabel">${esc(lab)}${g.f&&(!after||g.f==='new')?`<span class="tag ${g.f}" style="margin:0">${TAGTXT[g.f]}${g.n?' · '+esc(g.n):''}</span>`:''}${ga}</div>`;
+  if(g.search)h+=`<div class="search">${icon('search','#9A9BA3')}${esc(g.search)}</div>`;
+  if(g.chips)h+=`<div class="cbar">${['全部','AI','数据','开发工具','沟通','效率','设计'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
+  h+=(p.sheet?'<div>':'<div class="card">')+rows.map((x,i)=>rowHtml(x,i===0,!after,g.f)).join('').replace(/^/,'')+'</div>';
  }
  if(p.sheet)h+='</div>';
  if(p.foot)h+=`<div class="foot" style="padding-top:4px">${p.foot}</div>`;
  return h+'</div>';
 }
-function count(p){let a=0,b=0;for(const g of p.groups)for(const x of g.rows){const f=x.f||g.f;if(x.k==='chips')continue;if(x.f!=='new')a++;if(!removed(f))b++;}
+function count(p){let a=0,b=0;for(const g of p.groups)for(const x of (g.rows||[])){const f=x.f||g.f;if(x.k==='chips'||x.k==='btns'||x.k==='seg'||x.k==='ta')continue;if(x.f!=='new')a++;if(!removed(f))b++;}
  if(p.gone)b=0;return [a,b];}
 let A=0,B=0,html='',toc='';
 for(const p of PAGES){

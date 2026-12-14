@@ -116,7 +116,6 @@ abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRunti
     protected fun setState(value: ChannelConnectionState) { mutableState.value = value }
 
     @Synchronized override fun sync(): Boolean {
-        if (FeatureFlags.get(context).quitRequested()) return false
         if (!isBound() || !isEnabled()) {
             setState(if (isBound()) ChannelConnectionState.Off else ChannelConnectionState.NeedsBinding)
             return false
@@ -142,7 +141,7 @@ abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRunti
     }
 
     @Synchronized override fun ensureRunning() {
-        if (FeatureFlags.get(context).quitRequested() || !isBound() || !isEnabled()) return
+        if (!isBound() || !isEnabled()) return
         // 已经连着就别再拉一遍:回前台每次都会走到这里,别把已连接的状态打回「正在连接」
         if (monitor?.isActive == true && registration != null) return
         context.startChannelService(service) { setState(ChannelConnectionState.Failed(it.message ?: it::class.simpleName.orEmpty())) }

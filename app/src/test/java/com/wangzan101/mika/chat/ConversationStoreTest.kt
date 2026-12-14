@@ -893,7 +893,7 @@ class ConversationStoreTest {
         assertEquals(setOf("a", "b"), reopened.list().map { it.id }.toSet())
     }
 
-    /** 取消归档记下恢复时间(自动归档据此给一段宽限);删对话时一起删。 */
+    /** 取消归档记下恢复时间;删对话时一起删。 */
     @Test fun unarchiveRecordsTheRestoreTime() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)

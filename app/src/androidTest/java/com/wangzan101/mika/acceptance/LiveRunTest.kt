@@ -324,14 +324,11 @@ class LiveRunTest {
         val app = context.applicationContext as MikaApp
         val chat = app.chat
         val flags = FeatureFlags.get(context)
-        val parallelBefore = flags.parallelMax()
-        // 并行上限只在这次验收里临时改(Mika 自己的设置),结束时改回去
-        args.getString("deskParallelMax")?.toInt()?.let { flags.setParallelMax(it) }
         val recorder = Recorder(::note)
         testTasks.modelFactory = { ctx, s -> TaskEnvironment.defaultModelFactory(ctx, s)?.let { recorder.wrap(it) } }
         if (args.getString("deskNew") != "false") compose.runOnUiThread { chat.newConversation() }
         compose.waitForIdle()
-        note("parallelMax=${flags.parallelMax()} (was $parallelBefore) limit=${app.taskState.parallelLimit.value} script=$script")
+        note("parallelMax=${flags.parallelMax()} limit=${app.taskState.parallelLimit.value} script=$script")
         val watch = DeskWatch(chat.ui, ::note, System::currentTimeMillis).apply { start() }
         val sent = mutableListOf<Pair<String, Long>>()
         val results = StringBuilder()
@@ -388,7 +385,6 @@ class LiveRunTest {
             }
         } finally {
             watch.stop()
-            flags.setParallelMax(parallelBefore)
             val turns = watch.turns()
             sent.forEachIndexed { i, (text, at) ->
                 val turn = turns.firstOrNull { it.goal == text && it.seenAt >= at }

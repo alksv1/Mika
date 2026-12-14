@@ -125,7 +125,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
 - **读与操作**:无障碍服务(`app/a11y/MikaAccessibilityService.kt` → `app/cap/phone/a11y/ScreenAccessibility.kt`)按屏读控件树、在指定屏上做手势。
   每次读屏先按控件树判它够不够用(`core/screen/uistate/TreeQuality.kt`):有名字的元素够多、控件大多有名字、App 窗口里没有一大块一个字也没有的区域,才算明显够用,不识别文字;拿不准时用随 APK 自带的文字识别(`app/cap/phone/a11y/PhoneOcr.kt`)读一次,树里没有的字补出三行以上就算缺了一块(partial);树缺了一块或读不到(unusable)时一定识别文字(看不到图的主模型、回答来源和核查、`phone_collect` 都靠它);防截屏页面不识别。
   补上的字(`core/screen/uistate/VisibleText.kt`)先去掉认错的行(置信度低、全是符号、以中文为主的屏上零碎的西文数字串),每行带 0–999 的位置和点击中心;树不够用时读屏结果写上 `treeQuality` 和一句提示:按屏上文字的中心点,没有字的控件(图标、图片、输入框)用看图定位,要往框里打字就给输入它的点或在 element 里说是哪个框,看整屏描述只在看不懂是什么页面时用(它慢好几倍,不拿来找一个控件)。
-  主模型能看图、开了「先读元素,必要时看图」时还附上画面。
+  主模型能看图、读不清时(「先读元素,必要时看图」已转正)还附上画面。
   识别文字前先等画面停稳(自绘界面几乎不发无障碍事件,事件安静了画面可能还在过渡),认的过程中换了整页就按新的一页再认一次,局部在动(动图头像、光标)照用(`app/cap/phone/a11y/StillFrameRead.kt`);树在读的过程中变了也照样识别。
   树不够用而一行字也没读到时,读屏结果写 `ocr`(empty、illegible、timeout、unavailable、failed),提示改为用看图定位找输入框和按钮。
   输入一般直接写进输入框,网页类编辑区用剪贴板粘贴,用完把用户原来的剪贴板还回去。
@@ -260,7 +260,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   内容由应用写进同一个下载目录,超过 20 MB 的给一句提示);网页要选文件、摄像头、麦克风、定位时,用户自己看的标签弹系统选择器或问用户(同意后把对应的 Android 权限授给网页),Agent 的标签照旧拒绝。
   网页视图放在进程里:转屏、离开浏览器页再回来都接着用(离开时视图摘下、等界面回话的选文件和权限请求作废),只在用户关掉标签时关;借给任务的那一页离开时交给任务(见下)。离开时留着的标签里在播的视频、音频暂停,回来后要自己再点播放。
   从常用网站打开、Mika 叫用户去登录(`openFavorite`)时,此刻看着网页就开在新标签里,不换掉用户正在看的页。
-  清缓存(这里和设置 › 存储)经 `WebSites.clearCache`:缓存整个网页配置共用,有开着的标签用它清,没有就临时开一个看不见的标签清。
+  清缓存(这里和设置 › 备份与数据 › 存储占用)经 `WebSites.clearCache`:缓存整个网页配置共用,有开着的标签用它清,没有就临时开一个看不见的标签清。
 - **在浏览器页上问 Mika**(`app/browser/ui/BrowserPageAsk.kt` 的界面和 `PageChat`,`app/browser/PageLoans.kt`、`PageConversations.kt`、`PageAskModel.kt`):网页(不是起始页)底下多一条「✦ 问问 Mika，或让它在这页做点什么…」(PageAskBar);选中网页上的文字时,文字选择菜单里多一项「问 Mika」(`PageFrame` 包一层网页内核的选择菜单回调,点了先读出选中的字再收起菜单),选中的字挂在输入框上面,随这句话带上。
   - **这句话怎么写**:最前面一段英文说明是哪一页(`core/agent/AttachedPage.kt`:`[Web page I'm viewing in Mika's browser. It is attached to this task as your current web tab.]`、Title、URL、选中的字每行以「| 」开头、`[End of page]`),空一行后是用户的原话。
     原样存进对话、交给任务,模型看到的就是这样;只有从浏览器页开始的任务带它(插话里带着新选中的字时也写成同样一段)。
@@ -426,7 +426,6 @@ The MCP client passes each connected server's `instructions` to the model as bou
   工具参数不对、任务找不到是工具执行出错(`isError`),交回给对面的模型看;工具名不认得是协议错误。
 - `McpTaskTools`(`core/mcp/McpTaskTools.kt`):保留原有工具名、schema、MCP 提示文案与返回格式,把参数转为共用服务调用。`mika_run_task`(可带 `attachments`)/ `mika_steer_task` / `mika_task_status` / `mika_wait_task` / `mika_answer` / `mika_cancel_task` / `mika_list_tasks` / `mika_upload_file` / `mika_download_file` / `mika_export_task` 均不另存任务状态;上传、文件读取和导出与 HTTP 调同一个 `RemoteTaskService` 方法(`createUpload` / `appendUpload` / `discardUpload` / `readFile` / `export`)。付款、确认和手机接管不能被普通回答放行。
 - 另外三组手机工具由 `PhoneTools`(`core/mcp/PhoneTools.kt`)汇总,MCP 和 HTTP 共用,按构造时是否传入对应能力才注册(HTTP 发现响应对应 `device_control`、`calls`、`miniapps`、`miniapp_import`):`McpDeviceTools`(`mika_device_state`、`mika_wake_device`、`mika_unlock_device`)、`McpCallTools`(`mika_call_state`、`mika_call_dial`、`mika_call_answer`、`mika_call_hangup`、`mika_call_takeover`)、`McpMiniAppTools`(`mika_miniapp_list`、`mika_miniapp_query`、`mika_miniapp_run`、`mika_miniapp_authoring`、`mika_miniapp_open`、`mika_miniapp_save`、`mika_miniapp_import`)。
-  Mika 暂停期间,亮屏、解锁、拨号、接听和小应用的写入、保存、导入一律拒绝(`PhoneTools.PAUSE_REFUSED`,两种入口同一处)。
 - `RemoteEndpoints`(`core/remote/RemoteEndpoints.kt`):完成传输认证后的共用协议路由,持有 `RemoteTaskService`,把 `/api/v1` 交给普通 API、`/mcp` 交给 MCP,并记录近期活动。它不认证连接,由调用者先完成对应入口的认证。
 - `RemoteTaskLog`(`core/remote/RemoteTaskLog.kt`):电脑交来的任务的记录(连接电脑页状态卡底部进入)。
   `RemoteEndpoints` 把每次请求的任务入口包一层 `LoggedRemoteTasks`,开任务成功时记一条:时间、经哪条路(USB / 局域网与私有组网 / 远程网关)、来源地址、过 `Redactor` 后截短的目标和任务编号(同一任务重发只记一次),存在 `files/remote_task_log.json`,只留最近 100 条。

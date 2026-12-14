@@ -75,9 +75,9 @@ object CapsuleFullscreen {
 enum class CapsuleTileAction { TurnOff, TurnOn, OpenApp }
 
 object CapsuleTilePolicy {
-    fun action(mode: CapsuleMode, accessibility: Boolean, quit: Boolean): CapsuleTileAction = when {
+    fun action(mode: CapsuleMode, accessibility: Boolean): CapsuleTileAction = when {
         mode != CapsuleMode.Off -> CapsuleTileAction.TurnOff
-        !accessibility || quit -> CapsuleTileAction.OpenApp
+        !accessibility -> CapsuleTileAction.OpenApp
         else -> CapsuleTileAction.TurnOn
     }
 }

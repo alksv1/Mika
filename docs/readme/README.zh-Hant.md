@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ eb7eb50f49c5 -->
+<!-- translated-from: README.md @ dbfab32c28b5 -->
 
 <div align="center">
 
@@ -146,7 +146,7 @@
 
 ## 能在哪些手機上用
 
-Android 10 起能聊天、上網、處理檔案；操作 App 需要 Android 12，**建議 Android 14+**。不確定自己的手機行不行？設定 › 進階 › **相容性自我檢查**，一分鐘左右跑完，結果可以一鍵[回報給我們](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml)。
+Android 10 起能聊天、上網、處理檔案；操作 App 需要 Android 12，**建議 Android 14+**。不確定自己的手機行不行？設定 › 手機操作 › **相容性自我檢查**，一分鐘左右跑完，結果可以一鍵[回報給我們](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml)。
 
 <details>
 <summary>詳細需求</summary>

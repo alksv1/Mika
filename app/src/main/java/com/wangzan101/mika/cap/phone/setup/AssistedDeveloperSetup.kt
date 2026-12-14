@@ -7,10 +7,9 @@ import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
 import com.wangzan101.mika.core.device.shell.BuiltinShellFix
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.core.device.shell.PhoneSetupFlow
-import com.wangzan101.mika.settings.MikaPause
 import com.wangzan101.mika.ui.MainActivity
 
-/** 自动协助的结果:[Done] 做完或不用做;[Stopped] 用户暂停、离开了设置或无障碍断了,没去点;[Failed] 点到一半没找到要点的地方。 */
+/** 自动协助的结果:[Done] 做完或不用做;[Stopped] 用户离开了设置或无障碍断了,没去点;[Failed] 点到一半没找到要点的地方。 */
 internal enum class AssistOutcome { Done, Stopped, Failed }
 
 /**
@@ -38,8 +37,7 @@ private suspend fun assist(
 ): AssistOutcome {
     val app = service.applicationContext
     val resolver = app.contentResolver
-    val pause = MikaPause.get(app)
-    fun canContinue(from: Context) = !pause.paused() && ScreenAccessibility.instance.value === service &&
+    fun canContinue(from: Context) = ScreenAccessibility.instance.value === service &&
         (from !== service || DeveloperOptionsNavigator.hasForegroundSettings(service))
 
     var from = source

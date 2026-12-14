@@ -67,7 +67,7 @@ class ChatRecommendationTest {
         compose.waitForIdle()
     }
 
-    /** 推荐任务在输入栏「＋」面板的「常用」页里(空白页上轮换的是随机的 App 点子,不拿来测):进去点那一条。 */
+    /** 推荐任务在输入栏「＋」面板的「常用任务」页里(空白页上轮换的是随机的 App 点子,不拿来测):进去点那一条。 */
     private fun pickFirstRecommendation(recommendation: ChatCopy.Example) {
         compose.onNodeWithContentDescription(AttachCopy.ADD).performClick()
         compose.onNodeWithTag("plus-reuse").performScrollTo().performClick()

@@ -23,7 +23,6 @@
     <string name="recommendations_add">Add task</string>
     <string name="recommendations_edit">Edit task</string>
     <string name="recommendations_empty">No saved tasks</string>
-    <string name="recommendations_empty_sub">Added tasks appear on a new chat</string>
     <string name="recommendations_title_label">Title</string>
     <string name="recommendations_prompt_label">Prompt</string>
     <string name="recommendations_delete">Delete</string>
@@ -300,7 +299,8 @@
     <string name="chat_example_schedule">Every morning at 8, remind me to check the weather.</string>
     <string name="chat_empty_value">Just say it, and Mika gets it done</string>
     <string name="saved_task_save">Save as task</string>
-    <string name="task_field_add">Add a fill-in field</string>
+    <string name="task_field_add">Blank to fill each time</string>
+    <string name="task_field_hint">For example "city": each time you use this task, you are asked what to fill in first.</string>
     <string name="task_field_name">Field name</string>
     <string name="task_field_name_invalid">Use 1–40 characters, without braces or line breaks.</string>
     <string name="task_field_insert">Insert</string>
@@ -314,9 +314,6 @@
     <string name="plus_skills_empty">No personal skills yet. Skills Mika learns from finished tasks appear here.</string>
     <string name="plus_clipboard_empty">Nothing to paste from the clipboard</string>
     <string name="plus_skill_directive">Use the “%1$s” skill: </string>
-    <string name="plus_reuse">Saved</string>
-    <string name="plus_reuse_hint">Phrases · lists · flows</string>
-    <string name="plus_reuse_phrases">Saved phrases</string>
     <string name="drawer_calls">AI calls</string>
     <!-- 空对话滚动条里的灵感示例;点了填进输入框 -->
     <string name="chat_idea_maps">Navigate to the nearest coffee shop</string>
@@ -348,7 +345,6 @@
     <string name="chat_edited_resend">Resend</string>
     <string name="chat_resend_edited_title">Resend edited message</string>
     <string name="chat_hide_edits">Hide edits</string>
-    <string name="recommendations_home_group">New chat home</string>
     <string name="recommendations_edit_list">Edit</string>
     <string name="drawer_nav_drag_hint">Long-press to reorder</string>
     <string name="drawer_update">Update</string>

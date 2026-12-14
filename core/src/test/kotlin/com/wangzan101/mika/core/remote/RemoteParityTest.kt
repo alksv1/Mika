@@ -10,7 +10,6 @@ import com.wangzan101.mika.core.device.DeviceAccessStore
 import com.wangzan101.mika.core.device.DeviceCredential
 import com.wangzan101.mika.core.device.DeviceState
 import com.wangzan101.mika.core.mcp.FakeRemoteTasks
-import com.wangzan101.mika.core.run.PauseFlag
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -29,7 +28,6 @@ import java.util.Base64
 /** MCP 与 HTTP(CLI)两个入口能力对等:同一份服务方法和手机工具,同样的字段名。 */
 class RemoteParityTest {
     @get:Rule val temp = TemporaryFolder()
-    private var paused = false
     private val writes = mutableListOf<String>()
     private val calls = object : PhoneCallPort {
         override suspend fun state() = buildJsonObject { put("phase", "idle") }
@@ -82,7 +80,7 @@ class RemoteParityTest {
             RunExportLookup.Found(RunExportRecord(id, "mcp-c", null, null, events)) else RunExportLookup.Missing
     }
     private val endpoints by lazy { RemoteEndpoints(tasks, "test", device = DeviceAccess(device, store), calls = calls,
-        records = records, paused = PauseFlag { paused }) }
+        records = records) }
 
     private fun http(method: String, path: String, body: String? = null): Pair<Int, JsonObject> {
         val r = endpoints.handle(HttpRequest(method, "/api/v1$path", mapOf("content-type" to "application/json"),
@@ -110,12 +108,6 @@ class RemoteParityTest {
         // 参数校验是同一份:未知字段两边都拒
         assertEquals(400, http("POST", "/device/wake", """{"pin":"1234"}""").first)
         assertTrue(mcp("mika_wake_device", """{"pin":"1234"}""").containsKey("error"))
-        // 暂停时同一句拒绝
-        paused = true
-        val (status, refused) = http("POST", "/calls/dial", """{"number":"10086"}""")
-        assertEquals(503, status)
-        assertEquals(PauseFlag.REMOTE_MESSAGE, refused.getValue("error").jsonObject.getValue("message").jsonPrimitive.content)
-        assertEquals(PauseFlag.REMOTE_MESSAGE, mcp("mika_call_dial", """{"number":"10086"}""").getValue("error").jsonPrimitive.content)
     }
 
     @Test fun mcpUploadsAttachesDownloadsAndExportsLikeTheHttpApi() {

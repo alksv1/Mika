@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ eb7eb50f49c5 -->
+<!-- translated-from: README.md @ dbfab32c28b5 -->
 
 <div align="center">
 
@@ -146,7 +146,7 @@ API 키 없이 ChatGPT(Plus / Pro), xAI / Grok, OpenRouter 계정으로 로그�
 
 ## 지원하는 휴대폰
 
-채팅, 웹, 파일은 Android 10부터, 앱 조작은 Android 12부터 되며 **Android 14 이상을 권장**합니다. 내 휴대폰에서 될지 모르겠다면 설정 › 고급 › **호환성 자가 점검**을 실행해 보세요. 1분 정도 걸리고, 결과를 한 번에 [저희에게 보낼 수 있습니다](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml).
+채팅, 웹, 파일은 Android 10부터, 앱 조작은 Android 12부터 되며 **Android 14 이상을 권장**합니다. 내 휴대폰에서 될지 모르겠다면 설정 › 휴대전화 제어 › **호환성 자가 점검**을 실행해 보세요. 1분 정도 걸리고, 결과를 한 번에 [저희에게 보낼 수 있습니다](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml).
 
 <details>
 <summary>자세한 요구 사항</summary>

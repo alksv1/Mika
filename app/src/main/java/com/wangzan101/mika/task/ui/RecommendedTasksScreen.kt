@@ -3,7 +3,6 @@ package com.wangzan101.mika.task.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.theme.MikaType
 import androidx.compose.foundation.clickable
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import com.wangzan101.mika.ui.components.MikaTextField
@@ -62,11 +62,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.wangzan101.mika.chat.ui.ChatCopy
-import com.wangzan101.mika.ui.Route
 
 /** 常用任务共用首页的本地列表；设置入口编辑，聊天入口选取并填入输入框。 */
 @Composable
-fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onPick: ((RecommendedTask) -> Unit)? = null, onOpenChecklists: (() -> Unit)? = null, onOpenWorkflows: (() -> Unit)? = null) {
+fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onPick: ((RecommendedTask) -> Unit)? = null) {
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     remember(store) {
         store.apply { ensureLoaded(seed = { ChatCopy.recommendationSeeds() }, retired = { ChatCopy.retiredRecommendationSeeds(appContext) }) }
@@ -104,14 +103,6 @@ fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onPi
                 Text(stringResource(if (editMode) R.string.done else R.string.recommendations_edit_list), style = MikaType.BodyStrong, color = c.ink)
             }
         }) else null) {
-        if (onOpenChecklists != null || onOpenWorkflows != null) GroupCard {
-            onOpenChecklists?.let { open ->
-                ListRow(MikaIcons.ListChecks, stringResource(R.string.checklists_title), first = true, onClick = open) { RowChevron() }
-            }
-            onOpenWorkflows?.let { open ->
-                ListRow(MikaIcons.Route, stringResource(R.string.workflows_title), first = onOpenChecklists == null, onClick = open) { RowChevron() }
-            }
-        }
         if (unreadable) {
             FooterNote(stringResource(R.string.recommendations_unreadable), color = c.bad)
             if (resetError) FooterNote(stringResource(R.string.recommendations_save_failed), color = c.bad)
@@ -128,15 +119,9 @@ fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onPi
                 if (editMode) stringResource(R.string.recommendations_drag_hint) else null,
                 if (onPick == null && !editMode) stringResource(R.string.recommendations_footer) else null,
             ).joinToString("\n").ifEmpty { null }
-            if (onPick == null) GroupLabel(stringResource(R.string.recommendations_home_group))
             GroupCard(note = listNote) {
                 if (tasks.isEmpty()) {
-                    ListRow(
-                        MikaIcons.Message,
-                        stringResource(R.string.recommendations_empty),
-                        stringResource(R.string.recommendations_empty_sub),
-                        first = true,
-                    )
+                    ListRow(MikaIcons.Message, stringResource(R.string.recommendations_empty), first = true)
                 } else {
                     tasks.forEachIndexed { index, task ->
                         key(task.id) {
@@ -270,11 +255,14 @@ internal fun RecommendedTaskDialog(store: RecommendedTaskStore, initial: Recomme
                     minLines = 4,
                     maxLines = 8,
                     enabled = !saving,
+                    visualTransformation = FillMarkers.transformation(MikaTheme.colors.accent),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("saved-task-prompt"),
                 )
                 TextButton({ addingField = true }, enabled = !saving, modifier = Modifier.testTag("task-field-add")) {
-                    Text(stringResource(R.string.task_field_add))
+                    Icon(MikaIcons.Plus, null, Modifier.size(MikaSize.SmallIcon))
+                    Text(stringResource(R.string.task_field_add), Modifier.padding(start = 6.dp))
                 }
+                Text(stringResource(R.string.task_field_hint), Modifier.padding(horizontal = 12.dp), style = MikaType.Caption, color = MikaTheme.colors.ink3)
                 error?.let {
                     Text(recommendationError(it), Modifier.padding(top = 8.dp), color = MikaTheme.colors.bad)
                 }
@@ -360,9 +348,9 @@ private fun recommendationError(error: RecommendedTaskError): String = when (err
     RecommendedTaskError.Unreadable -> stringResource(R.string.recommendations_unreadable)
 }
 
-/** 设置列表里只露一行,避免一条长提示词把整页撑开。 */
-private fun promptPreview(prompt: String): String {
-    val flat = prompt.replace(Regex("\\s+"), " ").trim()
+/** 列表里只露一行,避免一条长提示词把整页撑开;每次要填的空写成 [名字],不露花括号。 */
+internal fun promptPreview(prompt: String): String {
+    val flat = FillMarkers.plain(prompt).replace(Regex("\\s+"), " ").trim()
     val max = 60
     if (flat.codePointCount(0, flat.length) <= max) return flat
     var end = 0

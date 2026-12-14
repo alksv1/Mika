@@ -41,6 +41,6 @@
 
 两条路走同一条规则 `CallStandbyPolicy.mayRequestIncomingStandby`（`StandbyTrigger.Visible` / `Scheduled`）：授权、自动接听就绪、通知可用，并且没有配置中、启动中、已在待命、通话或外拨工作、锁屏拨号、未接管的托管通话；只是系统允许启动的条件不同（前台可交互 / 允许任务启动前台服务）。
 
-明确停止就是在 App 里关掉待命、自动接听或 AI 电话（撤销授权、取消任务），或者「完全退出」（`MikaQuit`：退出标记让 `hasAuthorizedIncomingStandby` 为假并取消任务，重新打开 Mika 后按存下的授权重新排上）。在最近任务里划掉不算停止；系统设置里的强行停止由系统自己取消任务和粘性重启。
+明确停止就是在 App 里关掉待命、自动接听或 AI 电话（撤销授权、取消任务）。在最近任务里划掉不算停止；系统设置里的强行停止由系统自己取消任务和粘性重启。
 
 待命受阻时通知点开电话页已有的待命检查页（`MainActivity.EXTRA_OPEN_CALL_STANDBY`，一次性请求，检查页打开后清掉），不另设状态。

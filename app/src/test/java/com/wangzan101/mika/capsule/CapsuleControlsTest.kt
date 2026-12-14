@@ -112,11 +112,10 @@ class CapsuleControlsTest {
         assertEquals(CapsuleView.Hidden, model.update(input.copy(mode = CapsuleMode.Off), 3))
     }
 
-    @Test fun tileCanTurnOffButDoesNotEnableWithoutAccessibilityOrAfterQuit() {
-        assertEquals(CapsuleTileAction.TurnOff, CapsuleTilePolicy.action(CapsuleMode.Always, false, true))
-        assertEquals(CapsuleTileAction.OpenApp, CapsuleTilePolicy.action(CapsuleMode.Off, false, false))
-        assertEquals(CapsuleTileAction.OpenApp, CapsuleTilePolicy.action(CapsuleMode.Off, true, true))
-        assertEquals(CapsuleTileAction.TurnOn, CapsuleTilePolicy.action(CapsuleMode.Off, true, false))
+    @Test fun tileCanTurnOffButDoesNotEnableWithoutAccessibility() {
+        assertEquals(CapsuleTileAction.TurnOff, CapsuleTilePolicy.action(CapsuleMode.Always, false))
+        assertEquals(CapsuleTileAction.OpenApp, CapsuleTilePolicy.action(CapsuleMode.Off, false))
+        assertEquals(CapsuleTileAction.TurnOn, CapsuleTilePolicy.action(CapsuleMode.Off, true))
     }
 
     @Test fun enablingCapsuleRequestsAccessibilityOnlyWhenItIsMissing() {

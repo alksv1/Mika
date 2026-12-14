@@ -163,7 +163,7 @@ mika miniapp save request.json --json          # body = mika_miniapp_save argume
 mika miniapp import app.mikaapp --json
 ```
 
-A phone tool result with `"ok": false` exits with 1; its `message` says why. While Mika is paused, wake, unlock, dial, answer and mini-app run/save/import are refused with the same message as over MCP.
+A phone tool result with `"ok": false` exits with 1; its `message` says why.
 
 ## Browser task desk
 

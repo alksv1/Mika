@@ -290,34 +290,12 @@
     <issue
         id="ApplySharedPref"
         message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        prefs.edit().putBoolean(EXTERNAL_SCHEDULE, on).commit()"
-        errorLine2="                                                       ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="348"
-            column="56"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
         errorLine1="        prefs.edit().putBoolean(DEVICE_FILES, on).commit()"
         errorLine2="                                                  ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
             line="355"
             column="51"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        prefs.edit().putInt(AUTO_ARCHIVE_DAYS, days.takeIf { it in AutoArchive.DAYS } ?: 0).commit()"
-        errorLine2="                                                                                            ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="362"
-            column="93"/>
     </issue>
 
     <issue
@@ -419,27 +397,7 @@
             column="95"/>
     </issue>
 
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        prefs.edit().putBoolean(QUIT_REQUESTED, on).putBoolean(QUIT_KEEPS_SCHEDULES, on &amp;&amp; keepSchedules).commit()"
-        errorLine2="                                                                                                          ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="494"
-            column="107"/>
-    </issue>
 
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="    fun setExitAfterScheduled(on: Boolean) { prefs.edit().putBoolean(EXIT_AFTER_SCHEDULED, on).commit() }"
-        errorLine2="                                                                                               ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="505"
-            column="96"/>
-    </issue>
 
     <issue
         id="ApplySharedPref"

@@ -325,8 +325,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        // 用户先前点了「完全退出」:打开 Mika 就回来,胶囊和退出时略过的启动工作在这里补上
-        com.wangzan101.mika.MikaQuit.resume(this)
         // 主人亲手打开 Mika:清掉「系统里被主动停止」的记录,按已有授权重新排上来电待命的周期检查
         CallStandbyRecoveryJob.onOwnerOpenedApp(application as MikaApp)
         monitor.start()
@@ -349,8 +347,6 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         foreground = true
         monitor.refresh()
-        // 回到前台时按最新设置查一次自动归档(启动时也查过,这里照顾长期不退出的进程)
-        (application as MikaApp).autoArchiveNow()
     }
 
     override fun onStop() {
@@ -384,19 +380,10 @@ class MainActivity : ComponentActivity() {
             }
             Fix.OpenAttentionChannel -> openChannelSettings(TaskService.CHANNEL_ATTENTION)
             Fix.OpenResultChannel -> openChannelSettings(TaskService.CHANNEL_RESULT)
-            Fix.OpenProgressChannel -> openChannelSettings(TaskService.CHANNEL_PROGRESS)
-            Fix.OpenLiveTaskSettings -> if (Build.VERSION.SDK_INT >= 36) {
-                try {
-                    startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
-                } catch (_: ActivityNotFoundException) {
-                    openNotificationSettings()
-                }
-            } else openNotificationSettings()
             Fix.OpenPairingChannel -> openChannelSettings(PairingNotifier.ensureChannel(this).id)
             Fix.AddModel -> Unit // 设置页自己处理
             // 换页由 MikaRoot 处理
-            Fix.OpenPhoneSetup, Fix.OpenPhoneHelper, Fix.RepairPhoneHelper, Fix.OpenPause -> Unit
+            Fix.OpenPhoneSetup, Fix.OpenPhoneHelper, Fix.RepairPhoneHelper -> Unit
             Fix.RetryPhoneHelper -> phone.pairing.scope.launch {
                 phone.sharedShell.reconnect()
                 phone.shellControl.retry()
@@ -545,8 +532,10 @@ private fun MikaRoot(
     var setupRepair by rememberSaveable { mutableStateOf(false) }
     // 首次上手正在走哪一步;为空时不在上手流程里。配置模型页从哪儿来就回哪儿去
     var onboarding by rememberSaveable { mutableStateOf<OnboardingStep?>(null) }
-    // 别处要直接打开的设置子页(手机操作、暂停、侧栏的常用任务);设置页接手后清空
+    // 别处要直接打开的设置子页(手机操作、侧栏的常用任务);设置页接手后清空
     var settingsOpen by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    // 打开时要亮出的那一行(SettingsFocusKey);随 settingsOpen 一起交给设置页
+    var settingsFocus by rememberSaveable { mutableStateOf<String?>(null) }
     val onFix: (Fix) -> Unit = { fix ->
         when (fix) {
             Fix.AddModel -> nav.push(Route.Models)
@@ -557,11 +546,6 @@ private fun MikaRoot(
             // Shizuku 没装、没授权:去手机操作页,Shizuku 那一行就在连接方式里
             Fix.OpenPhoneHelper -> {
                 settingsOpen = SettingsPage.PhoneOps
-                nav.push(Route.Settings)
-            }
-            // 「暂停 Mika」是设置里的一页:直接打开它。
-            Fix.OpenPause -> {
-                settingsOpen = SettingsPage.Pause
                 nav.push(Route.Settings)
             }
             else -> activityFix(fix)
@@ -861,14 +845,12 @@ private fun MikaRoot(
                 onOpenFiles = { filesFromDrawer = false; filesConversation = app.chat.ui.value.conversationId; nav.push(Route.Files) },
                 onOpenPlans = { nav.push(Route.Plans) },
                 onOpenMiniApps = { nav.push(Route.MiniApps) },
-                // 流程页的「查看执行对话」:切到那一步的对话,回到对话页
-                onOpenConversation = { id -> app.chat.openWorkflowConversation(id); nav.reset() },
                 onOpenPersonas = if (personasOn) ({ nav.push(Route.Persona) }) else null,
                 autonomous = autonomous, onAutonomous = app.approvalControl::setAutonomous,
                 updateVersion = updateState.update?.version, onOpenAbout = { nav.push(Route.About) },
                 onOpenVoiceCatalog = { nav.push(Route.VoiceServices) },
                 mcpServers = app.mcpServers,
-                openPage = settingsOpen, onPageOpened = { settingsOpen = null },
+                openPage = settingsOpen, openFocus = settingsFocus, onPageOpened = { settingsOpen = null; settingsFocus = null },
                 onOpenModelRoute = { route ->
                     nav.push(when (route) {
                         SettingsModelRoute.Usage -> Route.Usage
@@ -992,6 +974,10 @@ private fun MikaRoot(
         Route.Plans -> PlansScreen(context, onBack = back, onOpenConversation = {
             app.chat.openConversation(it)
             nav.reset()
+        }, onOpenScreenOff = {
+            settingsOpen = SettingsPage.PhoneOps
+            settingsFocus = com.wangzan101.mika.settings.ui.SettingsFocusKey.LOCK_SCREEN_TASKS
+            nav.push(Route.Settings)
         })
         Route.Teach -> TeachScreen(
             app.teach,
@@ -1081,7 +1067,7 @@ private fun MikaRoot(
     // 盖在最上面、只留「关闭 Mika」:不点它就够不着任何页面,再写的东西也就不会落在刚恢复的文件上。
     val restored by BackupRestoreGate.restored.collectAsState()
     restored?.let { manifest ->
-        BackupRestoredDialog(manifest, onCloseApp = { com.wangzan101.mika.MikaQuit.quit(context) })
+        BackupRestoredDialog(manifest, onCloseApp = { com.wangzan101.mika.MikaRestart.closeForRestore(context) })
     }
 }
 

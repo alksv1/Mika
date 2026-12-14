@@ -254,7 +254,6 @@
     <string name="recommendations_delete_title">این کار پیشنهادی حذف شود؟</string>
     <string name="recommendations_edit">ویرایش کار</string>
     <string name="recommendations_empty">کار پیشنهادی وجود ندارد</string>
-    <string name="recommendations_empty_sub">کارهای افزوده‌شده در گفتگوی جدید نمایش داده می‌شوند</string>
     <string name="recommendations_footer">در گفتگوی جدید، روی یک کار بزنید تا متن آن در ورودی قرار گیرد. به‌صورت خودکار ارسال نمی‌شود.</string>
     <string name="recommendations_prompt_label">متن</string>
     <string name="recommendations_prompt_required">متنی وارد کنید</string>
@@ -300,7 +299,8 @@
     <string name="chat_example_schedule">هر روز صبح ساعت ۸ یادم بینداز هوا را چک کنم</string>
     <string name="chat_empty_value">یک جمله بگو، Mika کار را تمام می‌کند</string>
     <string name="saved_task_save">ذخیره به‌عنوان کار</string>
-    <string name="task_field_add">افزودن فیلد</string>
+    <string name="task_field_add">جای خالی برای پر کردن هر بار</string>
+    <string name="task_field_hint">مثلاً «شهر»: هر بار که از این کار استفاده کنید، اول می‌پرسد چه چیزی بنویسید.</string>
     <string name="task_field_name">نام فیلد</string>
     <string name="task_field_name_invalid">از ۱ تا ۴۰ نویسه، بدون آکولاد یا خط جدید استفاده کنید.</string>
     <string name="task_field_insert">درج</string>
@@ -314,9 +314,6 @@
     <string name="plus_skills_empty">هنوز مهارت شخصی نداری. مهارت‌هایی که Mika از کارهای انجام‌شده یاد می‌گیرد اینجا نمایش داده می‌شوند.</string>
     <string name="plus_clipboard_empty">متنی برای چسباندن از تخته‌شمار نیست</string>
     <string name="plus_skill_directive">از مهارت «%1$s» استفاده کن: </string>
-    <string name="plus_reuse">ذخیره‌شده‌ها</string>
-    <string name="plus_reuse_hint">عبارت · فهرست · روند</string>
-    <string name="plus_reuse_phrases">عبارت‌های ذخیره‌شده</string>
     <string name="drawer_calls">تماس هوش مصنوعی</string>
     <!-- 空对话滚动条里的灵感示例;点了填进输入框 -->
     <string name="chat_idea_maps">مسیر نزدیک‌ترین کافه را نشان بده</string>
@@ -348,7 +345,6 @@
     <string name="chat_edited_resend">ارسال دوباره</string>
     <string name="chat_resend_edited_title">ارسال دوباره پیام ویرایش‌شده</string>
     <string name="chat_hide_edits">پنهان کردن ویرایش‌ها</string>
-    <string name="recommendations_home_group">صفحهٔ آغاز گفتگوی تازه</string>
     <string name="recommendations_edit_list">ویرایش</string>
     <string name="drawer_nav_drag_hint">برای مرتب‌سازی نگه دارید</string>
     <string name="drawer_update">به‌روزرسانی</string>

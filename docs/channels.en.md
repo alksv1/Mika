@@ -2,7 +2,7 @@
 
 [简体中文](channels.md) | English
 
-Mika has four built-in messaging channels: WeChat, Telegram, Discord and Slack. Once one is connected, you can message Mika from any device; it gets the work done on this Android phone and sends text and image results back. Go to Settings › Capabilities › Messaging channels; each channel has its own page.
+Mika has four built-in messaging channels: WeChat, Telegram, Discord and Slack. Once one is connected, you can message Mika from any device; it gets the work done on this Android phone and sends text and image results back. Go to Settings › Messaging channels; each channel has its own page.
 
 What all channels have in common:
 
@@ -10,7 +10,6 @@ What all channels have in common:
 - By default private chats only, and only with the account you paired or linked; group chats, channels and other people are ignored. Telegram, Discord and Slack can be opened up to groups from their own page (see "Use Mika in groups" below); WeChat and Feishu stay private-chat only.
 - Each channel page has a "Receive … messages" switch. Turn it off to pause that channel, on to resume.
 - To let tasks run while the phone is locked, turn on the channel's remote wake/unlock switch (off by default). Before that, open Settings › Connect a computer, turn on "Remote wake and unlock" under "Allow computers", and save your lock-screen PIN or password.
-- While Mika is paused, new tasks from messaging channels are not accepted.
 - Messages sent to Discord or Slack while Mika was offline (no network, or the app was stopped) are picked up after it reconnects; replies inside a Slack thread are not, nor are @mentions in groups or channels. WeChat and Telegram are polled, so offline messages arrive as usual.
 - Long replies are split into several messages to fit each channel's limit, preferably at paragraph and sentence breaks. Formatting in replies (bold, headings, links, lists, code) is converted per channel: Discord shows it as is, Slack gets its own format, WeChat and Telegram get plain text with the markup removed (links become "text (URL)").
 - Only text and images are handled for now. For other kinds of messages Mika replies that it can't handle them yet.
@@ -21,7 +20,7 @@ What all channels have in common:
 
 No token needed: link by scanning a QR code.
 
-1. Open Settings › Capabilities › Messaging channels › WeChat and tap "Scan QR code to connect".
+1. Open Settings › Messaging channels › WeChat and tap "Scan QR code to connect".
 2. Scan the code in WeChat and confirm. The code is only for this binding; if it expires, tap "Get a new QR code".
 3. Then open the bot's private chat in WeChat and send text or images.
 
@@ -36,7 +35,7 @@ No token needed: link by scanning a QR code.
 
 Uses your own Telegram bot, in a private chat by default; you can also @mention it in groups (see "Use Mika in groups" below).
 
-1. Open Settings › Capabilities › Messaging channels › Telegram. In step 1 tap "Open" (it copies `/newbot` for you), send it to @BotFather, pick a display name, then a unique username ending in `_bot` (for example `my_mika_bot`).
+1. Open Settings › Messaging channels › Telegram. In step 1 tap "Open" (it copies `/newbot` for you), send it to @BotFather, pick a display name, then a unique username ending in `_bot` (for example `my_mika_bot`).
 2. Copy the HTTP API token @BotFather replies with, paste it into "Bot token", and tap "Verify & pair".
 3. Pair your Telegram account: tap "Open in Telegram" (or scan the QR code from another device) and press Start. From then on the bot answers only your account by default; it greets you with "Connected to Mika!".
 

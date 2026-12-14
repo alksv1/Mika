@@ -212,26 +212,6 @@ class ChatViewModelTest {
         assertEquals(listOf("我从通知里挑出 1 条", "已回复", "我从通知里挑出 2 条"), vm.ui.value.exchanges.map { (it.status as ExchangeStatus.Done).answer })
     }
 
-    @Test fun workflowConversationCanOpenWhileRunningAndPreservesDraft() = runTest {
-        val active = MutableStateFlow<List<String>>(emptyList())
-        val vm = ChatViewModel(backgroundScope, state, stage, actions, ConversationStore(tmp.newFolder()),
-            activeConversations = active, runGoal = { "workflow step" }, shownTask = shown)
-        runCurrent()
-        vm.openConversation("original")
-        vm.input("draft to keep")
-        vm.quote(QuoteMessage.From.Mika, "quoted result")
-        active.value = listOf("step")
-        emit(TaskState.Running(1, "working"))
-        vm.openWorkflowConversation("step")
-        assertEquals("step", vm.ui.value.conversationId)
-        assertTrue(calls.contains("show:step"))
-        assertFalse(calls.any { it.startsWith("start:") })
-        active.value = emptyList()
-        emit(TaskState.Idle)
-        vm.openWorkflowConversation("original")
-        assertEquals("draft to keep", vm.ui.value.input)
-        assertEquals("quoted result", vm.ui.value.quote?.text)
-    }
 
     @Test fun draftsStayWithTheirConversation() = runTest {
         val vm = ChatViewModel(backgroundScope, MutableStateFlow(TaskState.Idle), stage, actions,
@@ -2415,7 +2395,7 @@ class ChatViewModelTest {
         store.setDeskParent("b", "p")
         val vm = parallelVm(store)
         val opens: List<(String) -> Unit> = listOf(
-            vm::switchTo, vm::openConversation, vm::openWorkflowConversation,
+            vm::switchTo, vm::openConversation,
             { id -> vm.openConversationAt(id, ChatTarget.Message(0, null)) },
         )
         opens.forEach { open ->
@@ -3958,17 +3938,6 @@ class ChatViewModelTest {
         assertEquals("已有对话的草稿", vm.ui.value.input)
     }
 
-    @Test fun workflowConversationCanBeOpenedWhileOrdinaryConversationIsBusyWithoutStartingWork() = runTest {
-        val store = ConversationStore(tmp.newFolder())
-        store.append("personal-work", Turn("整理资料", "整理完成", "succeeded"))
-        val vm = vm(store)
-        vm.send("正在做原来的事", ok)
-        emit(TaskState.Running(1, "处理中"))
-        vm.openWorkflowConversation("personal-work")
-        assertEquals("personal-work", vm.ui.value.conversationId)
-        assertEquals("整理资料", vm.ui.value.exchanges.first().goal)
-        assertEquals(1, calls.count { it.startsWith("start:") })
-    }
 
     @Test fun projectDraftPersistsOnSendAndDeletesWithProject() = runTest {
         val conversations = ConversationStore(tmp.newFolder("chats"))

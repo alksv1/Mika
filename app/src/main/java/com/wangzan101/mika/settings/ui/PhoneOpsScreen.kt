@@ -72,9 +72,13 @@ fun PhoneOpsScreen(
     /** Mika 能读的文件夹(名字);为空时不显示这一行。 */
     folders: List<String>? = null,
     onOpenFolders: () -> Unit = {},
+    /** 页尾「兼容性自检」:手机操作不好用时来这里跑一遍。 */
+    onOpenSelfCheck: () -> Unit = {},
     /** 「应用访问」一行:禁用了几个 App(0 不写);为空时不显示。 */
     blockedApps: Int? = null,
     onOpenAppAccess: () -> Unit = {},
+    /** 「熄屏和锁屏时」一组(自动解锁、电池、精确闹钟),排在连接方式下面;安卓 12 以下也显示,提醒照样要靠它按时响。 */
+    screenOff: (@Composable () -> Unit)? = null,
     scrollState: ScrollState = rememberScrollState(),
 ) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onRefreshShizuku() }
@@ -86,6 +90,9 @@ fun PhoneOpsScreen(
         if (modern) {
             GroupLabel(stringResource(R.string.phone_connection))
             ConnectionRows(status, rootPresent, usbCommand, onCopyUsbCommand, onRepair, onGrantShizuku, onOpenShizukuGuide, onOpenRoot)
+        }
+        screenOff?.invoke()
+        if (modern) {
             if (blockedApps != null || onSplashSkip != null) {
                 GroupLabel(stringResource(R.string.phone_ops_group_during))
                 GroupCard {
@@ -117,6 +124,14 @@ fun PhoneOpsScreen(
                         .ifEmpty { null },
                     first = true,
                     onClick = onOpenFolders, modifier = Modifier.testTag("phone-folders"),
+                ) { RowChevron() }
+            }
+        }
+        if (modern) {
+            GroupCard(Modifier.padding(top = 12.dp)) {
+                ListRow(
+                    MikaIcons.ListChecks, stringResource(R.string.selfcheck_title), first = true,
+                    onClick = onOpenSelfCheck, modifier = Modifier.testTag("phone-self-check"),
                 ) { RowChevron() }
             }
         }
@@ -225,7 +240,7 @@ private fun PhoneOpsStatusCard(status: SystemStatus, problems: List<Problem>, on
     }
     val copy = StatusCopy.banner(problem)
     val calm = problem == Problem.FocusMayLeak ||
-        (problem as? Problem.PhoneHelper)?.status.let { it == BuiltinShellStatus.Paused || it == BuiltinShellStatus.Connecting }
+        (problem as? Problem.PhoneHelper)?.status == BuiltinShellStatus.Connecting
     StateCard(
         MikaIcons.Exclaim, copy.title, copy.detail, if (calm) TileTone.Neutral else TileTone.Bad,
         Modifier.testTag("phone-ops-status").focusHighlightTarget(SettingsFocusKey.ACCESSIBILITY),

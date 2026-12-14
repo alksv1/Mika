@@ -189,7 +189,7 @@ internal class LearnRunner(
                 notesApp = null
                 dayInFlight = null
                 spanInFlight = null
-                // 不再看守(完全退出):日志里没存的存上
+                // 不再看守(关闭 Mika):日志里没存的存上
                 if (on() && digest()) saveJournal()
                 buffer.abort()
                 publish(if (on()) LearnStatus.Paused else LearnStatus.Off)

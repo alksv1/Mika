@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ eb7eb50f49c5 -->
+<!-- translated-from: README.md @ dbfab32c28b5 -->
 
 <div dir="rtl">
 
@@ -148,7 +148,7 @@
 
 ## الهواتف المدعومة
 
-تعمل المحادثة والويب والملفات بدءًا من Android 10؛ ويتطلب التحكم في التطبيقات Android 12، و**يُنصح بـ Android 14 أو أحدث**. لست متأكدًا من أن هاتفك مناسب؟ شغّل الإعدادات › متقدم › **فحص التوافق الذاتي**: يستغرق نحو دقيقة، ويمكنك [إرسال النتائج إلينا](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) بنقرة واحدة.
+تعمل المحادثة والويب والملفات بدءًا من Android 10؛ ويتطلب التحكم في التطبيقات Android 12، و**يُنصح بـ Android 14 أو أحدث**. لست متأكدًا من أن هاتفك مناسب؟ شغّل الإعدادات › التحكم بالهاتف › **فحص التوافق الذاتي**: يستغرق نحو دقيقة، ويمكنك [إرسال النتائج إلينا](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) بنقرة واحدة.
 
 <details>
 <summary>المتطلبات بالتفصيل</summary>

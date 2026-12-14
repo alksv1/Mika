@@ -23,7 +23,6 @@
     <string name="recommendations_add">Görev ekle</string>
     <string name="recommendations_edit">Görevi düzenle</string>
     <string name="recommendations_empty">Kayıtlı görev yok</string>
-    <string name="recommendations_empty_sub">Eklenen görevler yeni bir sohbette görünür</string>
     <string name="recommendations_title_label">Başlık</string>
     <string name="recommendations_prompt_label">İstem</string>
     <string name="recommendations_delete">Sil</string>
@@ -300,7 +299,8 @@
     <string name="chat_example_schedule">Her sabah 8\'de hava durumunu kontrol etmemi hatırlat.</string>
     <string name="chat_empty_value">Bir cümle söyle, Mika halletsin</string>
     <string name="saved_task_save">Görev olarak kaydet</string>
-    <string name="task_field_add">Doldurulacak alan ekle</string>
+    <string name="task_field_add">Her seferinde doldurulacak boşluk</string>
+    <string name="task_field_hint">Örneğin "şehir": bu görevi her kullandığınızda önce ne yazılacağı sorulur.</string>
     <string name="task_field_name">Alan adı</string>
     <string name="task_field_name_invalid">Süslü parantez veya satır sonu olmadan 1–40 karakter kullanın.</string>
     <string name="task_field_insert">Ekle</string>
@@ -314,9 +314,6 @@
     <string name="plus_skills_empty">Henüz kişisel beceri yok. Mika\'nın tamamlanan görevlerden öğrendiği beceriler burada görünür.</string>
     <string name="plus_clipboard_empty">Panodan yapıştırılacak metin yok</string>
     <string name="plus_skill_directive">“%1$s” becerisini kullan: </string>
-    <string name="plus_reuse">Kayıtlılar</string>
-    <string name="plus_reuse_hint">İfadeler · listeler · akışlar</string>
-    <string name="plus_reuse_phrases">Kayıtlı ifadeler</string>
     <string name="drawer_calls">AI aramaları</string>
     <!-- 空对话滚动条里的灵感示例;点了填进输入框 -->
     <string name="chat_idea_maps">En yakın kafeye yol tarifi ver</string>
@@ -348,7 +345,6 @@
     <string name="chat_edited_resend">Yeniden gönder</string>
     <string name="chat_resend_edited_title">Düzenlenen mesajı yeniden gönder</string>
     <string name="chat_hide_edits">Düzenlemeleri gizle</string>
-    <string name="recommendations_home_group">Yeni sohbet ana sayfası</string>
     <string name="recommendations_edit_list">Düzenle</string>
     <string name="drawer_nav_drag_hint">Sıralamak için basılı tut</string>
     <string name="drawer_update">Güncelle</string>

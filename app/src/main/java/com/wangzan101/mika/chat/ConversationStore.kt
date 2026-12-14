@@ -488,7 +488,7 @@ class ConversationStore(
             runCatching { f.writeText(at.toString()) }.isSuccess
         } else {
             val removed = !f.exists() || f.delete()
-            // 手动恢复的时间单独记着:自动归档看到它,会给这个对话一段宽限
+            // 手动恢复的时间单独记着
             if (removed && dir.isDirectory) runCatching { restoreFile(conversationId).writeText(at.toString()) }
             removed
         }
@@ -501,49 +501,6 @@ class ConversationStore(
     private fun lastMessageAt(f: File): Long? {
         val records = read(f)?.takeIf { it.isNotEmpty() } ?: return null
         return records.maxOf { it.first.atMs ?: f.lastModified() }
-    }
-
-    internal data class ArchiveCandidate(val id: String, val version: Long)
-
-    /** 仅快照文件名和版本，不持锁读取所有对话正文。 */
-    internal fun autoArchiveCandidates(): List<ArchiveCandidate> {
-        ensureIndex()
-        return synchronized(this) {
-            metas!!.filter { it.value.saved }.keys.sorted().map { id -> ArchiveCandidate(id, archiveVersions[id] ?: 0L) }
-        }
-    }
-
-    /** 正文在锁外读取，写入前再次检查状态和文件是否变化。 */
-    internal fun archiveIfStillEligible(
-        candidate: ArchiveCandidate,
-        cutoff: Long,
-        at: Long,
-        isRunning: (String) -> Boolean = { false },
-    ): Boolean {
-        val id = candidate.id
-        val f = file(id)
-        fun eligible(): Boolean = !isRunning(id) &&
-            (archiveVersions[id] ?: 0L) == candidate.version &&
-            pinnedAt(id) == null && archivedAt(id) == null &&
-            (restoredAt(id)?.let { it >= cutoff } != true) &&
-            currentChat() != CurrentChat.Open(id)
-
-        val snapshot = synchronized(this) {
-            if (!eligible() || !f.isFile) return false
-            val modified = f.lastModified()
-            val size = f.length()
-            val cached = messageTimes[f.name]?.takeIf { it.modified == modified && it.size == size }
-            (cached ?: MessageTime(modified, size, null)) to (cached != null)
-        }
-        val (fileState, cached) = snapshot
-        val time = if (cached) fileState.time else runCatching { lastMessageAt(f) }.getOrNull()
-        return synchronized(this) {
-            if (!eligible() || !f.isFile || f.lastModified() != fileState.modified || f.length() != fileState.size) return false
-            if (time == null) return false
-            messageTimes[f.name] = fileState.copy(time = time)
-            if (time >= cutoff) return false
-            setArchived(id, archived = true, at = at)
-        }
     }
 
     /**

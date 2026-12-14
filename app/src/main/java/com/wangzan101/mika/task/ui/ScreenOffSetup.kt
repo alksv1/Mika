@@ -10,11 +10,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
@@ -24,44 +20,35 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.SecureFlagPolicy
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.wangzan101.mika.R
 import com.wangzan101.mika.device.CredentialUnlock
 import com.wangzan101.mika.device.ui.DeviceAccessSection
 import com.wangzan101.mika.i18n.tr
+import com.wangzan101.mika.i18n.trPlural
 import com.wangzan101.mika.settings.DeviceAccessSettings
+import com.wangzan101.mika.settings.ui.SettingsFocusKey
 import com.wangzan101.mika.task.TriggerRuntime
-import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
-import com.wangzan101.mika.ui.components.MikaDialog
 import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.RowValue
 import com.wangzan101.mika.ui.components.ValueTone
+import com.wangzan101.mika.ui.components.focusHighlightTarget
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 
 /**
- * 「熄屏时运行」:列出计划熄屏、锁屏时按时跑要的三项(精确闹钟、电池策略、锁屏解锁),哪项没好点哪项去处理。
- * 只读状态、跳到系统标准设置页;解锁凭据在带 FLAG_SECURE 的对话框里用 [DeviceAccessSection] 设,和任务运行页同一套。
- * [showAlarm] 为 false 时不列精确闹钟(计划页顶上已有那张提示卡)。
+ * 设置 › 手机操作里的「熄屏和锁屏时」一组:锁屏时自动解锁(开关和锁屏凭据,见 [DeviceAccessSection])、电池用量、精确闹钟。
+ * 管的是熄屏、锁屏时 Mika 还能不能干活,所有任务共用,不只定时任务。电池和闹钟只读状态、跳到系统标准设置页。
+ * 定时任务页只在有要处理的项时放一行 [ScreenOffSummaryRow],点了跳到这里。
  */
 @Composable
-internal fun ScreenOffSetupCard(settings: DeviceAccessSettings, showAlarm: Boolean = true) {
+internal fun ScreenOffGroup(settings: DeviceAccessSettings) {
     val context = LocalContext.current
-    val config by settings.config.collectAsState()
-    // 从系统设置回来时重读:刚改的权限、电池策略、锁屏方式要立刻反映出来
-    var resumes by remember { mutableIntStateOf(0) }
-    LifecycleResumeEffect(Unit) {
-        resumes++
-        onPauseOrDispose {}
-    }
-    val system = remember(resumes) { readSystem(context) }
-    val readiness = ScreenOffReadiness(system.exactAlarm, system.battery, unlockReadiness(config, system.deviceSecure, CredentialUnlock.supported()))
-    var configuring by remember { mutableStateOf(false) }
+    val readiness = rememberScreenOffReadiness(settings)
     var openFailed by remember { mutableStateOf(false) }
     fun open(vararg intents: Intent) {
         openFailed = !openFirst(context, *intents)
@@ -73,26 +60,16 @@ internal fun ScreenOffSetupCard(settings: DeviceAccessSettings, showAlarm: Boole
         note = tr(if (openFailed) R.string.plans_screen_off_open_failed else R.string.plans_screen_off_foot),
         noteColor = if (openFailed) MikaTheme.colors.bad else Color.Unspecified,
     ) {
-        if (showAlarm) {
-            ListRow(
-                MikaIcons.Alarm, tr(R.string.plans_screen_off_alarm), first = true,
-                onClick = { open(TriggerRuntime.exactAlarmSettings(context), appDetails) },
-                modifier = Modifier.testTag("plan-screen-off-alarm"),
-            ) {
-                RowValue(tr(if (readiness.exactAlarm) R.string.state_on else R.string.state_off),
-                    if (readiness.exactAlarm) ValueTone.Ok else ValueTone.Warn)
-                RowChevron()
-            }
-        }
+        DeviceAccessSection(settings, localTasks = true)
         ListRow(
-            MikaIcons.Leaf, tr(R.string.plans_screen_off_battery), first = !showAlarm,
+            MikaIcons.Leaf, tr(R.string.plans_screen_off_battery),
             subtitle = if (readiness.battery == PlanBatteryPolicy.Restricted) tr(R.string.plans_screen_off_battery_restricted_sub) else null,
             // 受限要在应用详情的电池页里改;其余去系统标准的「电池优化」列表
             onClick = {
                 if (readiness.battery == PlanBatteryPolicy.Restricted) open(appDetails)
                 else open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), appDetails)
             },
-            modifier = Modifier.testTag("plan-screen-off-battery"),
+            modifier = Modifier.testTag("plan-screen-off-battery").focusHighlightTarget(SettingsFocusKey.SCREEN_OFF_BATTERY),
         ) {
             when (readiness.battery) {
                 PlanBatteryPolicy.Restricted -> RowValue(tr(R.string.plans_screen_off_battery_restricted), ValueTone.Bad)
@@ -103,47 +80,42 @@ internal fun ScreenOffSetupCard(settings: DeviceAccessSettings, showAlarm: Boole
             RowChevron()
         }
         ListRow(
-            MikaIcons.Lock, tr(R.string.plans_screen_off_unlock),
-            subtitle = tr(when (readiness.unlock) {
-                PlanUnlockReadiness.Ready -> R.string.plans_screen_off_ready
-                PlanUnlockReadiness.NeedsCredential -> R.string.plans_screen_off_needs_setup
-                PlanUnlockReadiness.Blocked -> R.string.plans_screen_off_blocked
-                PlanUnlockReadiness.Off -> R.string.plans_screen_off_disabled
-                PlanUnlockReadiness.Unsupported -> R.string.plans_screen_off_unsupported
-            }),
-            onClick = { configuring = true },
-            modifier = Modifier.testTag("plan-screen-off-unlock"),
+            MikaIcons.Alarm, tr(R.string.plans_screen_off_alarm),
+            onClick = { open(TriggerRuntime.exactAlarmSettings(context), appDetails) },
+            modifier = Modifier.testTag("plan-screen-off-alarm").focusHighlightTarget(SettingsFocusKey.SCREEN_OFF_ALARM),
         ) {
-            when (readiness.unlock) {
-                PlanUnlockReadiness.Ready -> RowValue(tr(R.string.state_on), ValueTone.Ok)
-                PlanUnlockReadiness.NeedsCredential, PlanUnlockReadiness.Blocked -> RowValue(tr(R.string.plans_screen_off_fix), ValueTone.Warn)
-                PlanUnlockReadiness.Off -> RowValue(tr(R.string.state_off))
-                PlanUnlockReadiness.Unsupported -> RowValue(tr(R.string.plans_screen_off_unsupported_value), ValueTone.Warn)
-            }
+            RowValue(tr(if (readiness.exactAlarm) R.string.state_on else R.string.state_off),
+                if (readiness.exactAlarm) ValueTone.Ok else ValueTone.Warn)
             RowChevron()
         }
     }
-
-    if (configuring) ScreenOffUnlockDialog(settings, onDismiss = { configuring = false })
 }
 
-/**
- * 解锁设置对话框。对话框是独立窗口,活动窗口上的 FLAG_SECURE 管不到它:这里自己开 [SecureFlagPolicy.SecureOn],
- * 输入凭据时不进截图、录屏和最近任务缩略图。开关和凭据的保存失败由 [DeviceAccessSection] 自己显示。
- */
+/** 读三项条件;从系统设置回来时重读,刚改的权限、电池策略、锁屏方式要立刻反映出来。 */
 @Composable
-private fun ScreenOffUnlockDialog(settings: DeviceAccessSettings, onDismiss: () -> Unit) {
-    MikaDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(tr(R.string.plans_screen_off_unlock)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                DeviceAccessSection(settings, localTasks = true)
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("plan-screen-off-done")) { Text(tr(R.string.done)) } },
-        properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-    )
+private fun rememberScreenOffReadiness(settings: DeviceAccessSettings): ScreenOffReadiness {
+    val context = LocalContext.current
+    val config by settings.config.collectAsState()
+    var resumes by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        resumes++
+        onPauseOrDispose {}
+    }
+    val system = remember(resumes) { readSystem(context) }
+    return ScreenOffReadiness(system.exactAlarm, system.battery, unlockReadiness(config, system.deviceSecure, CredentialUnlock.supported()))
+}
+
+/** 定时任务页底下的一行:熄屏时有几项要处理;都好了就不显示。点它跳到手机操作的 [ScreenOffGroup]。 */
+@Composable
+internal fun ScreenOffSummaryRow(settings: DeviceAccessSettings, onClick: () -> Unit) {
+    val pending = rememberScreenOffReadiness(settings).pending
+    if (pending == 0) return
+    GroupCard(Modifier.padding(top = 12.dp)) {
+        ListRow(MikaIcons.Alarm, tr(R.string.plans_screen_off_row), first = true, onClick = onClick, modifier = Modifier.testTag("plan-screen-off")) {
+            RowValue(trPlural(R.plurals.plans_screen_off_pending, pending), ValueTone.Warn)
+            RowChevron()
+        }
+    }
 }
 
 private data class SystemState(val exactAlarm: Boolean, val battery: PlanBatteryPolicy, val deviceSecure: Boolean)

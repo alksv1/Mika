@@ -15,7 +15,6 @@ import com.wangzan101.mika.core.run.record.RunSummary
 import com.wangzan101.mika.core.run.trace.TraceStore
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import com.wangzan101.mika.core.workspace.DirQuota
-import com.wangzan101.mika.settings.FeatureFlags
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.File
@@ -55,7 +54,7 @@ class RunStore internal constructor(
         { context.applicationContext.getExternalFilesDir(null) },
         keep,
         System::currentTimeMillis,
-        encode = { png -> if (FeatureFlags.get(context).keepRunScreens()) toJpeg(png) else null },
+        encode = { png -> toJpeg(png) },
     )
 
     init { require(keep > 0) { "keep must be positive" } }

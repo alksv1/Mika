@@ -118,12 +118,12 @@ class SettingsSearchScreenTest {
 
         query = ""
         compose.waitForIdle()
-        compose.onNodeWithTag("settings-search-input").performTextInput("步数上限")
-        compose.onNodeWithTag("settings-search-${SettingsFocusKey.STEP_LIMIT}").performClick()
+        compose.onNodeWithTag("settings-search-input").performTextInput("Token 预算")
+        compose.onNodeWithTag("settings-search-${SettingsFocusKey.TOKEN_BUDGET}").performClick()
         assertEquals(
             listOf(
                 SettingsDestination.Proxy,
-                SettingsDestination.Page(SettingsPage.UsageLimits, SettingsFocusKey.STEP_LIMIT),
+                SettingsDestination.Page(SettingsPage.DuringWork, SettingsFocusKey.TOKEN_BUDGET),
             ),
             opened,
         )
@@ -135,7 +135,7 @@ class SettingsSearchScreenTest {
         assertEquals(
             listOf(
                 SettingsDestination.Proxy,
-                SettingsDestination.Page(SettingsPage.UsageLimits, SettingsFocusKey.STEP_LIMIT),
+                SettingsDestination.Page(SettingsPage.DuringWork, SettingsFocusKey.TOKEN_BUDGET),
                 SettingsDestination.Page(SettingsPage.Language, SettingsFocusKey.APPEARANCE),
             ),
             opened,

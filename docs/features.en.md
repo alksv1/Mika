@@ -6,32 +6,15 @@ Tell Mika what you want in one sentence, and it gets it done on your phone. This
 
 ## Saved tasks
 
-- Long-press one of your text messages and choose “Save as task”, then edit its title and instructions. You can also add, edit, or delete tasks in Settings › Data › Saved tasks.
-- Tap “＋” beside the composer, open “Saved”, and choose one under “Saved phrases”. It fills the current composer for editing before sending. Existing text requires confirmation before replacement.
-- While editing, place the cursor where the text should vary and choose “Add a fill-in field”, then name it (for example, “Contact” or “Time range”). Selected text can also be replaced by a field. Choosing this task asks for those values before filling the composer. Repeated names share one value, with up to 12 distinct fields.
+- Long-press one of your text messages and choose “Save as task”, then edit its title and instructions. You can also add, edit, or delete tasks in Sidebar › Saved tasks.
+- Tap “＋” beside the composer, open “Saved tasks”, and choose one. It fills the current composer for editing before sending. Existing text requires confirmation before replacement.
+- While editing, place the cursor where the text should vary and choose “Blank to fill each time”, then name it (for example, “Contact” or “Time range”). Selected text can also be replaced by a field. Choosing this task asks for those values before filling the composer. Repeated names share one value, with up to 12 distinct fields.
 - You can still edit before sending. Cancelling the form or draft replacement leaves the original input untouched. Entered values do not change the saved task and are requested afresh next time.
-- Tasks are stored locally, preserving the previous recommended-task list. Existing tasks remain literal until “Add a fill-in field” is used. Saving, filling and selecting tasks do not call a model or execute a task.
-
-## Checklist updates and reuse
-
-- Long-press a text reply from Mika and choose “Save to checklist”. Create a list or select an existing one, review the complete reply, and save it as a new version. Earlier versions remain available. “Saved checklists” is also under “＋” › “Saved”.
-- Choose “Add information” to put the current list and your additions into a draft update request. Send it through the existing chat flow, then long-press the complete updated reply and save it to the original checklist. There is no background overwrite or separate model call.
-- “Changes and history” keeps the latest 10 versions, showing added/rewritten and removed/replaced nonempty text lines plus the saved source reply. These are text differences, not judgments about which business facts are correct. Manual edits also create versions.
-- “Use next” combines your next instruction with the latest checklist in the composer. Existing drafts can be kept or replaced. The latest content can also be copied. Failed writes retain edits, and stale editors cannot overwrite newer versions.
-- Up to 30 lists are stored locally with encryption, independently of conversations; titles allow 100 characters and content allows 12000. Deleting a conversation does not delete its lists. Deleting a checklist removes its history as well.
-
-## Reusable multi-step tasks
-
-- Open “＋” › “Saved” › “Multi-step tasks” to create a task with 2–8 named steps. Edit, reorder, duplicate, or delete templates and supply requirements for each run. A running task uses an immutable template snapshot.
-- Steps use the existing phone task service in sequence, each in its own conversation. Each receives the run requirements and the previous step’s text result, with instructions to inspect the current screen before acting. Previous clicks are never replayed. Results should retain information needed downstream; attachments and workspace files are not automatically passed between steps in this first version.
-- Progress includes each step’s result and conversation, where you can answer questions, take over, or stop. While it runs, you can get back to the progress page from “＋” › “Saved” › “Multi-step tasks”. “Pause after this step” finishes the current step before pausing; continuing retains completed work.
-- Only a successful existing outcome judgment advances automatically. Failure, cancellation, an unknown judgment, or process interruption requires review. Inspect the conversation, supply an existing result, or explicitly retry that step. Retries keep prior attempts and use new execution IDs. Potentially completed messages are never automatically resent; model-based judgments cannot guarantee exactly-once actions in external apps.
-- Final text results are saved in run history and can be copied or inserted into the composer, protecting existing drafts. Run again with different requirements. Templates and history are encrypted locally; deleting a template retains its run history.
-- Limits: 30 templates, 50 runs, 10 attempts per step; titles 100 characters, step instructions 2000, run requirements 4000, and results 12000. At capacity, only the oldest completed run is pruned. Oversized results require editing before continuing. One multi-step task runs at a time, using existing queueing, phone permissions, and model settings.
+- Tasks are stored locally, preserving the previous recommended-task list. Existing tasks remain literal until a blank to fill is added. Saving, filling and selecting tasks do not call a model or execute a task.
 
 ## Mini apps
 
-- Tell Mika "build me a mini app for tracking expenses" and it makes a small tool you can keep using, with its own data and its own page. Open, create or import them in Settings › Capabilities › Mini apps.
+- Tell Mika "build me a mini app for tracking expenses" and it makes a small tool you can keep using, with its own data and its own page. Open, create or import them in Sidebar › More › Mini apps.
 - Looking, tapping and filling in a mini app never calls a model. Mika can also record into it and look things up from the chat (for example "lunch 35" goes into the expense tracker), and what it records can be undone.
 - Add data sources (scheduled, web condition, notification) to record things automatically. Every change makes a new version you can go back to; the change log shows who changed what.
 - Add one to the home screen or pin it to the floating capsule. Export it as a file to share, without data by default; others can import it and use it. Actions written as scripts need the Linux sandbox and only work on arm64 phones.
@@ -48,14 +31,14 @@ Any app installed on your phone works, with no per-app integration: Mika looks a
 - Recognizes the system asking "open with which app", a dual-installed app asking "which one", and one app opening another (e.g. jumping to a payment page). It carries on when it can, and stops to let you act on screen when you need to choose or handle it yourself.
 - Things only you should do (logging in, verification codes, payment) trigger a notification asking you to take over: the app moves to your main screen, you finish and hand it back, and Mika re-checks before continuing.
 - "Do this on this page …": Mika moves the app open on your screen onto the background screen and carries on from the page you were looking at, freeing your screen. When it is done it asks whether to put the app back on your screen. If the app cannot be moved, Mika opens the same app on the background screen as usual.
-- When you open an app yourself and it shows a splash ad, Mika taps "Skip". Turn this on or off in Settings › Capabilities › Phone control › Skip splash ads; it is on by default and uses Mika's accessibility service.
+- When you open an app yourself and it shows a splash ad, Mika taps "Skip". Turn this on or off in Settings › Phone control › Skip splash ads; it is on by default and uses Mika's accessibility service.
 - When a task is done, the apps Mika opened stay in the background on the page where it finished: you find them in recent apps, and the next time Mika opens one it continues from there. They never jump in front of what you are doing. An app that is playing sound or video at that moment is closed; say "keep the music playing" or "close it when you're done" and Mika does that instead.
 
 ## Read and write phone data directly
 
 Without opening an app, Mika reads and writes SMS (verification codes included), call logs, contacts, calendar, health data, photos and files, notifications, the clipboard, location, screen time and system settings. It can turn Wi-Fi, Bluetooth, mobile data and Do Not Disturb on or off, manage apps (force stop, clear data, disable, uninstall), send SMS, and record the audio the phone is playing.
 
-- Settings › Phone control › Phone data › "Grant all at once" has the built-in helper grant these permissions in one go. Sending SMS and deleting are done directly; uninstalling and clearing data ask you first.
+- Once the built-in helper is connected, Mika has it grant these permissions in one go; you don't need to tap anything. Sending SMS and deleting are done directly; uninstalling and clearing data ask you first.
 - A permission that can't be granted doesn't break anything: Mika opens the matching app and works there as before. See [phone data](dev/phone-data.md).
 
 ## Built-in browser
@@ -109,10 +92,9 @@ Open the call record to review, edit, save and copy the draft. It stays encrypte
 
 - "Remind me at 9 tomorrow morning", "check the weather every morning and tell me only if it will rain", "do X every Friday".
 - Conditions can compare with last time: "tell me when it drops by more than 50" compares with the price from the last time the condition started the task; "tell me every time it rains" speaks up on each rainy day; you can also say "at most once a day".
-- Runs at the scheduled time in the original conversation and sends the result back. The scheduled tasks page lets you create, edit, pause, run now or delete, with a preview of the next three occurrences. A daily or weekly plan can use several local times (e.g. `08:00, 12:30, 20:00`) under one identity and pause switch; add, change or remove them with the pickers next to the times, or type them directly. For the first run, pick a date in the calendar and then a time on the wheels. In its original conversation, you can also ask to edit its content, condition, reminder or recurrence.
+- Runs at the scheduled time in the original conversation and sends the result back. The scheduled tasks page lets you create, edit, pause, run now or delete: tasks that are on come first, then the ones that are off and one-time tasks that did not succeed; each row says what, when and the last result. A new task asks only what to do and when, with one line saying when it will run; condition, time window, time zone, wait until idle and allow calling one number sit under "More options". Whether tasks run on time with the screen off or locked (auto-unlock, battery usage, exact alarms) is set in the "Screen off and locked" group under Settings › Phone control; when something there needs fixing, the bottom of the page shows "May not run on time with the screen off", which takes you there. A daily or weekly plan can use several local times (e.g. `08:00, 12:30, 20:00`) under one identity and pause switch; add, change or remove them with the pickers next to the times, or type them directly. For the first run, pick a date in the calendar and then a time on the wheels. In its original conversation, you can also ask to edit its content, condition, reminder or recurrence.
 - Open a scheduled task's menu and select **Run history** to see the times and statuses of its last 10 recorded runs.
-- Choose **Copy as new plan** from a plan's menu to reuse its content, condition, and recurrence. The copy starts paused by default and sends results to the same conversation.
-- Under **Settings › Notifications**, turn on scheduled task quiet hours and choose start and end times. The window repeats daily in the device's local time and can span midnight. Tasks still run, results go back to the conversation, and scheduled results and reminders appear silently in the notification shade.
+- Choose **Make a copy** from a task's menu to reuse its content, condition, and recurrence. Adjust the time and save; results go to the same conversation.
 
 ## Talk while it works: interrupt or stop anytime
 
@@ -121,7 +103,7 @@ Open the call record to review, edit, save and copy the draft. It stays encrypte
 - While Mika works, just say it: add to or correct your request, ask how it is going, answer a question Mika asked, or say to stop, and Mika does that. Progress answers come from what is really happening, never guessed. Mika works from your whole sentence as you said it, never reworded, and never starts, answers or stops anything on its own without you asking.
 - When Mika needs you, a card shows in the conversation and you handle it right there: tap an option when it asks you to choose, "Allow this once" or "Refuse" when it needs your OK once (for the ones that don't spend money you can also tap "Allow for this task", and the same kind of action on the same target is not asked about again for the rest of the task), or "I’ll handle it" and then "Done" when it needs you on the phone.
 - When something is done, the result is written in full in the conversation; when it did not work out, Mika says why and what you can do next.
-- One message can start several things. Tasks that operate phone apps each use a background screen; beyond the limit in Settings › Preferences › Task running › "Phone tasks at once" they wait in line and start when the earlier ones finish. Chat and web-only tasks don't count toward the limit.
+- One message can start several things. Tasks that operate phone apps each use a background screen; beyond the limit in Settings › Task running › "Phone tasks at once" they wait in line and start when the earlier ones finish. Chat and web-only tasks don't count toward the limit.
 - When you leave the chat, results and the reasons things did not work out are still written back to the conversation; finishing, failing and needing you also send a notification.
 - Choose the model Mika replies with under "Settings › Models › Voice › Call mode", in "Think"; chat and calls both follow it. Under "Model source" pick Own model, Use Main model or Use Light model; without a light model it uses the main model. An own model can have "Backup models" that take over in order if the primary fails; with the main or light model, turn on "Use failover chain too" to use the fallbacks set for it in Models.
 - Tap "＋" in a chat: "Change model" picks a main model just for this chat, and "Thinking effort" sets its effort (only when the current main model has levels). It applies to the next task in this chat; a running task keeps its model.
@@ -152,21 +134,17 @@ Open the call record to review, edit, save and copy the draft. It stays encrypte
 
 ## Appearance
 
-- Settings › Preferences › Language & appearance lets you follow the system or always use light or dark, change the accent color and pick a background image from your photos. You can also replace the Logo with your own picture: the floating capsule and the logo inside the app change, the home-screen icon does not.
-
-## Pause Mika
-
-- When you want Mika fully stopped for a while, tap "Pause Mika" on the Settings home page, then "Pause". Pausing stops every running and queued task, skips plans that come due, and turns away new tasks from chat, computers and message channels. It also turns off Mika's accessibility service and wireless debugging and stops the phone helper. Nothing is uninstalled or deleted and the wireless-debugging pairing stays saved; tapping "Resume" on the same page reconnects with it.
+- Settings › Language & appearance lets you follow the system or always use light or dark, change the accent color and pick a background image from your photos. You can also replace the Logo with your own picture: the floating capsule and the logo inside the app change, the home-screen icon does not.
 
 ## Use it from WeChat, Telegram, Discord or Slack
 
-- Under Settings › Capabilities › Messaging channels you can connect WeChat, Telegram, Discord or Slack, message Mika from any device and run tasks remotely; it does the work on the phone and sends text and image results back.
+- Under Settings › Messaging channels you can connect WeChat, Telegram, Discord or Slack, message Mika from any device and run tasks remotely; it does the work on the phone and sends text and image results back.
 - Each channel connects directly with your own account or bot, with no shared relay server. By default only private chats from your paired account are accepted; Telegram, Discord and Slack can be opened up to groups step by step from the channel page (other people can chat, but can't use your phone unless you allow it).
 - WeChat links by QR code; Telegram, Discord and Slack use a bot you create yourself, paired in a private chat after you enter its token. See [Messaging channels](channels.en.md) for each channel's setup.
 
 ## Read notifications: flag the ones worth a look
 
-- Turn it on under Settings › Capabilities › Read notifications. Mika reads notifications from the apps you pick, sends them to the model you confirmed (the light model if you have one), and shows the few worth a look on the floating capsule. Tap them and they become one message from Mika in a conversation; just reply with the one you want handled. Off by default; it needs notification access: tap "Grant" and Mika's built-in helper grants it when it can, otherwise system settings open.
+- Turn it on under Settings › Read notifications. Mika reads notifications from the apps you pick, sends them to the model you confirmed (the light model if you have one), and shows the few worth a look on the floating capsule. Tap them and they become one message from Mika in a conversation; just reply with the one you want handled. Off by default; it needs notification access: tap "Grant" and Mika's built-in helper grants it when it can, otherwise system settings open.
 - Each app has one check: read or not. Checked apps are read and gathered from. The first time you turn it on, your default SMS app is picked for you, and apps that then post message notifications (recognised by Android's notification category and messaging style) are checked too, until you change the list yourself.
 - Tasks can ask about notifications: Mika keeps the notification text from the chosen apps encrypted on the phone for up to 2 days and builds daily, weekly and monthly digests, so a task can ask "who messaged me today?". Tasks don't get these attached automatically; they look them up when needed. Sensitive inferences (health, finances, religion, politics, sexuality, whether a contact is your partner) are never kept. Review and delete topics, contacts and digests under "What Mika has gathered".
 - Mika keeps its own daily token limit. Mika never speaks up unasked or replies for you. Turning it off stops reading and sending and deletes unhandled notifications and stored notification text; notification access itself stays until you revoke it in system settings.
@@ -190,7 +168,7 @@ The apps and websites that already have usage knowledge are listed in the collap
 
 ## Skills
 
-- A skill is Mika's write-up of how to do a kind of job. Under Settings › Capabilities › Skills you can view, enable or pause, edit the full text, share (as text or zip), restore the previous version and delete; skills that came from a source can check for updates.
+- A skill is Mika's write-up of how to do a kind of job. Under Settings › Skills you can view, enable or pause, edit the full text, share (as text or zip), restore the previous version and delete; skills that came from a source can check for updates.
 - Mika turns jobs it finished into new skills that go straight into My skills on trial: one that gets a job done becomes regular, one that keeps failing is turned off; switch it off or delete it if you don't want it. A way of working you ask Mika to write down is saved as a skill too.
 - Mika also keeps its own notes on how each app works and the tap routes that got jobs done, so it gets faster and steadier next time. It records, uses and retires these itself; they don't appear in Settings.
 - "Import a skill", the last row under My skills: paste a GitHub link (owner/repo works too), a link to a SKILL.md or zip file, or the full text of a skill, or pick a local file or folder; it goes straight to trial.
@@ -214,7 +192,7 @@ The apps and websites that already have usage knowledge are listed in the collap
 
 - Each conversation gets a workspace that can run Python, Node and shell commands, process files you send, and save results to your phone's Download/Mika folder.
 - To share PDFs, documents, audio clips, images or other files, select Mika in the Android share sheet. The files appear in a chat draft where you can add a message before sending. You can share up to 9 files at a time, up to 200 MiB each.
-- Settings › Capabilities › Files collects attachments and exported files from all conversations. Filter by name, conversation, source and file type, then open, share or add a file to a conversation's draft. File types are determined by extension: images, PDFs, audio, video and other files. Select several files to add them to one conversation's draft at once, or share them to another app together. It opens filtered to the current conversation. The file library does not back up files; when the original is deleted or access is lost, it shows as unavailable.
+- Sidebar › Files collects attachments and exported files from all conversations. Filter by name, conversation, source and file type, then open, share or add a file to a conversation's draft. File types are determined by extension: images, PDFs, audio, video and other files. Select several files to add them to one conversation's draft at once, or share them to another app together. It opens filtered to the current conversation. The file library does not back up files; when the original is deleted or access is lost, it shows as unavailable.
 - Long-press a conversation and choose "Terminal", or open Settings › Advanced › "Files & computing environment" tap a workspace row and choose "Open terminal", to run commands yourself in that conversation's workspace. It uses the same workspace and network setting as Mika's scripts; Mika cannot see what is in the terminal, and terminal commands do not go into the conversation or run records.
 - Online by default; turn off "Allow scripts to go online" (允许脚本联网) under Settings › Advanced › "Files & computing environment" (文件与计算环境) if you don't need it. arm64 devices only; on other devices the app installs normally and the sandbox shows "not supported on this device".
 - When it is online these commands also use **Settings › Advanced › Network proxy** (the same proxy Mika uses for model calls, updates and the in-app browser; see [Models and sign-in](models.en.md#network-proxy)).

@@ -6,8 +6,6 @@ import com.wangzan101.mika.i18n.trPlural
 import com.wangzan101.mika.core.agent.GoalChecklist
 import com.wangzan101.mika.core.agent.RunProgress
 import com.wangzan101.mika.settings.AccessibilityState
-import com.wangzan101.mika.settings.ChannelLevel
-import com.wangzan101.mika.settings.ChannelRow
 import com.wangzan101.mika.settings.NotificationSummary
 import com.wangzan101.mika.settings.Problem
 import com.wangzan101.mika.core.device.shell.BuiltinShellFailure
@@ -19,8 +17,7 @@ import com.wangzan101.mika.ui.components.ValueTone
 enum class Fix {
     OpenAccessibility, AllowNotifications, AddModel,
     /** 直接打开「需要你处理」/「任务结果」/「任务进度」频道的设置页,打开「在屏幕上弹出」;打不开退回应用通知总页。 */
-    OpenAttentionChannel, OpenResultChannel, OpenProgressChannel,
-    OpenLiveTaskSettings,
+    OpenAttentionChannel, OpenResultChannel,
     /** 「配对」通知频道的设置页:配对码要填在这类通知里。 */
     OpenPairingChannel,
     /** 本 App 的「应用信息」页:系统拦着不让开无障碍时,在这里允许受限制的设置。 */
@@ -28,8 +25,6 @@ enum class Fix {
     // 内置助手
     OpenPhoneSetup, RepairPhoneHelper, RetryPhoneHelper, OpenPhoneHelper,
     OpenAboutPhone, OpenDeveloperOptions, OpenUsbDebugging, OpenWirelessDebugging, OpenWifi,
-    /** 打开设置页(「暂停 Mika」在设置首页就有入口):Mika 暂停着时横幅点的就是它。 */
-    OpenPause,
 }
 
 /** 顶部横幅的一行字和右侧链接。 */
@@ -90,8 +85,6 @@ object StatusCopy {
         Problem.NoModel -> Fix.AddModel
         // 引导页把每一步都讲清楚了,不再弹说明
         is Problem.PhoneHelper -> when {
-            // Mika 暂停着:这不是故障,是用户亲手要的,去能恢复的那页。
-            p.status == BuiltinShellStatus.Paused -> Fix.OpenPause
             PhoneSetupCopy.canReconnect(p.status) -> Fix.RetryPhoneHelper
             (p.status as? BuiltinShellStatus.Failed)?.reason == BuiltinShellFailure.ShizukuNotInstalled ||
                 (p.status as? BuiltinShellStatus.Failed)?.reason == BuiltinShellFailure.ShizukuPermissionNeeded -> Fix.OpenPhoneHelper
@@ -106,7 +99,6 @@ object StatusCopy {
     /** 停止之后、交代还没写好时那一行小字(对话页和悬浮卡片一样)。 */
     val STOP_SUMMARIZING: String get() = tr(R.string.stop_summarizing)
     val NOTIFICATIONS: String get() = tr(R.string.notifications_title)
-    val PROGRESS_CHANNEL: String get() = tr(R.string.channel_progress)
 
     fun notificationSummary(s: NotificationSummary): Pair<String, ValueTone> = when (s) {
         NotificationSummary.Normal -> tr(R.string.notif_normal) to ValueTone.Ok
@@ -114,19 +106,8 @@ object StatusCopy {
         NotificationSummary.AllOff -> tr(R.string.state_turned_off) to ValueTone.Plain
     }
 
-    fun channelLevelValue(row: ChannelRow): Pair<String, ValueTone> = when (row.level) {
-        ChannelLevel.Off -> tr(R.string.state_turned_off) to if (row.warn) ValueTone.Warn else ValueTone.Plain
-        ChannelLevel.HeadsUp -> tr(R.string.notif_heads_up) to ValueTone.Ok
-        ChannelLevel.Quiet -> tr(R.string.notif_quiet) to if (row.warn) ValueTone.Warn else ValueTone.Plain
-    }
-
     val NOTIF_APP_SUBTITLE_ON: String get() = tr(R.string.notif_app_on)
     val NOTIF_APP_SUBTITLE_OFF: String get() = tr(R.string.notif_app_off)
-    val NOTIF_ATTENTION_WHEN: String get() = tr(R.string.notif_attention_when)
-    val NOTIF_RESULT_WHEN: String get() = tr(R.string.notif_result_when)
-    val NOTIF_PROGRESS_WHEN: String get() = tr(R.string.notif_progress_when)
-    val NOTIF_FOOTER: String get() = tr(R.string.notif_footer)
-    val NOTIF_NOT_POPPING: String get() = tr(R.string.notif_not_popping)
 
     val ATTENTION_CHANNEL: String get() = tr(R.string.channel_attention)
     val RESULT_CHANNEL: String get() = tr(R.string.channel_result)
@@ -175,12 +156,6 @@ object StatusCopy {
                     tr(R.string.banner_failed), PhoneSetupCopy.failure(st.reason).title,
                     if (PhoneSetupCopy.canReconnect(st)) PhoneSetupCopy.RECONNECT else tr(R.string.fix_it),
                 )
-            // Mika 暂停着:标题说在暂停,下面一句说停了什么。
-            BuiltinShellStatus.Paused -> BannerCopy(
-                tr(R.string.pause_paused_title),
-                tr(R.string.pause_paused_body),
-                tr(R.string.view),
-            )
             BuiltinShellStatus.Running -> error("not a problem")
         }
         is Problem.Accessibility -> when (p.state) {

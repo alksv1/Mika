@@ -160,7 +160,7 @@ class ProactiveRuntime(
         }
     }
 
-    /** 在跑(功能开着,且不在「完全退出」期间)时才有的看守:锁屏广播与状态收集。 */
+    /** 在跑(功能开着)时才有的看守:锁屏广播与状态收集。 */
     private var watching: Job? = null
     private var receiver: BroadcastReceiver? = null
     /** 别的显示组醒着时主屏灭了没有 SCREEN_OFF:看主屏自己的状态变化补上。 */
@@ -171,20 +171,16 @@ class ProactiveRuntime(
     /** 总开关:入口在设置首页,每个版本都看得到、关得掉。 */
     private fun wanted(): Boolean = flags.proactive()
 
-    /**
-     * 功能开着时,进程起来、或用户从「完全退出」回来时调一次(MikaApp 只在开关开着时调)。
-     * [paused] 为 true(完全退出期间)时只把组件状态对齐开关,不开始看守。
-     */
-    fun start(paused: Boolean) {
+    /** 功能开着时,进程起来时调一次(MikaApp 只在开关开着时调)。 */
+    fun start() {
         val on = wanted()
         _enabled.value = on
         if (on) enableComponent()
-        if (on && !paused) scope.launch { begin() }
+        if (on) scope.launch { begin() }
     }
 
     /**
-     * 「完全退出」时调:停下看守并请系统解绑,开关和白名单都不动。之后系统为别的服务把进程拉起来、
-     * 又把监听绑上时,[onConnected] 看到没在看守会再解绑;用户重新打开 Mika 时由 [start] 恢复。
+     * 导入备份后关闭 Mika 时调([com.wangzan101.mika.MikaRestart]):停下看守并请系统解绑,开关和白名单都不动。
      */
     fun pause() {
         scope.launch {
@@ -339,7 +335,7 @@ class ProactiveRuntime(
         service = s
         connected.value = true
         if (watching == null) {
-            // 功能关着,或在完全退出期间被系统拉起:不读,请系统解绑
+            // 功能关着,或没在看守:不读,请系统解绑
             unbind()
             return@launch
         }

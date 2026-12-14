@@ -23,7 +23,6 @@
     <string name="recommendations_add">작업 추가</string>
     <string name="recommendations_edit">작업 편집</string>
     <string name="recommendations_empty">추천 작업이 없습니다</string>
-    <string name="recommendations_empty_sub">추가하면 새 대화 홈에 표시됩니다</string>
     <string name="recommendations_title_label">제목</string>
     <string name="recommendations_prompt_label">프롬프트</string>
     <string name="recommendations_delete">삭제</string>
@@ -285,7 +284,8 @@
     <string name="chat_example_schedule">매일 아침 8시에 오늘 날씨 확인하라고 알림해 줘</string>
     <string name="chat_empty_value">한마디면 Mika가 해결해 드려요</string>
     <string name="saved_task_save">작업으로 저장</string>
-    <string name="task_field_add">입력 항목 추가</string>
+    <string name="task_field_add">매번 채울 빈칸</string>
+    <string name="task_field_hint">예: "도시" — 이 작업을 쓸 때마다 먼저 무엇을 채울지 물어봐요.</string>
     <string name="task_field_name">항목 이름</string>
     <string name="task_field_name_invalid">중괄호나 줄바꿈 없이 1~40자로 입력하세요.</string>
     <string name="task_field_insert">삽입</string>
@@ -299,9 +299,6 @@
     <string name="plus_skills_empty">아직 개인 스킬이 없습니다. 완료한 작업에서 Mika가 배운 스킬이 여기에 표시됩니다.</string>
     <string name="plus_clipboard_empty">클립보드에 붙여넣을 텍스트가 없습니다</string>
     <string name="plus_skill_directive">"%1$s" 스킬 사용:</string>
-    <string name="plus_reuse">자주 쓰는 항목</string>
-    <string name="plus_reuse_hint">문구 · 목록 · 흐름</string>
-    <string name="plus_reuse_phrases">자주 쓰는 문구</string>
     <string name="drawer_calls">AI 전화</string>
     <!-- 空对话滚动条里的灵感示例;点了填进输入框 -->
     <string name="chat_idea_maps">가장 가까운 카페로 길 안내해 줘</string>
@@ -333,7 +330,6 @@
     <string name="chat_edited_resend">다시 보내기</string>
     <string name="chat_resend_edited_title">수정한 메시지 다시 보내기</string>
     <string name="chat_hide_edits">수정 내역 숨기기</string>
-    <string name="recommendations_home_group">새 대화 첫 화면</string>
     <string name="recommendations_edit_list">편집</string>
     <string name="drawer_nav_drag_hint">길게 눌러 순서 변경</string>
     <string name="drawer_update">업데이트</string>

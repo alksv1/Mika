@@ -22,15 +22,8 @@
         <item quantity="other">%1$d üstte açılmayacak</item>
     </plurals>
     <string name="state_turned_off">Kapalı</string>
-    <string name="notif_heads_up">Üstte açılır</string>
-    <string name="notif_quiet">Yalnızca gölgede</string>
     <string name="notif_app_on">Mika bildirim gönderebilir</string>
     <string name="notif_app_off">Mika bildirim gönderemiyor, bu yüzden ilerleme veya uyarıları göremezsiniz</string>
-    <string name="notif_attention_when">Devralmanız, onaylamanız veya yanıtlamanız gerektiğinde</string>
-    <string name="notif_result_when">Bir görev bittiğinde</string>
-    <string name="notif_progress_when">Bir görev çalışırken, her zaman gölgede</string>
-    <string name="notif_footer">Sistem ayarlarını açmak için bir öğeye dokun; açılır bildirimleri ve sesi orada değiştirebilirsin.</string>
-    <string name="notif_not_popping">Açılır bildirim olarak gösterilmiyor, kaçırması kolay. Açmak için dokunun</string>
     <string name="channel_result">Görev sonuçları</string>
     <string name="heads_up_action">Aç</string>
     <string name="heads_up_title">\“%1$s\” bildirimleri üstte açılmayacak</string>

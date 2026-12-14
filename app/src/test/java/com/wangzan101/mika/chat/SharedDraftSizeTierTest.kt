@@ -19,20 +19,19 @@ class SharedDraftSizeTierTest {
         RandomAccessFile(it, "rw").use { out -> out.setLength(300L shl 20) }
     }
 
-    @Test fun largeDraftSurvivesRestartAndLoweringTheUploadTier() {
+    /** 以前把上传上限调高时存下的大草稿(比现在的上限大),重启后照样读得回来、还能再存。 */
+    @Test fun largeDraftSurvivesRestartAboveTheCurrentLimit() {
         val flags = FeatureFlags(FeatureFlagsCapsuleTest.MemoryPrefs())
-        flags.setAttachmentMaxMb(1024)
         val directory = tmp.newFolder()
         val store = SharedDraftStore(directory)
         val file = largeFile(store.attachmentFile("large.bin")!!)
-        assertTrue(file.length() < flags.attachmentMaxBytes())
+        assertTrue(file.length() > flags.attachmentMaxBytes())
         val draft = SharedDraft("conversation", "analyze", listOf(
             SharedDraftAttachment(file.name, file.name, file.length(), photo = false),
         ))
         assertTrue(store.save(draft))
         assertEquals(draft, SharedDraftStore(directory).read())
 
-        flags.setAttachmentMaxMb(200)
         val restored = SharedDraftStore(directory)
         restored.cleanup()
         assertEquals(draft, restored.read())
@@ -40,19 +39,17 @@ class SharedDraftSizeTierTest {
         assertTrue(restored.save(draft.copy(text = "edited")))
     }
 
-    @Test fun copyUsesTheSelectedTierAndCleansUpIfTheNextImportExceedsIt() = runTest {
+    @Test fun copyUsesTheGivenLimitAndCleansUpIfTheImportExceedsIt() = runTest {
         val flags = FeatureFlags(FeatureFlagsCapsuleTest.MemoryPrefs())
         val directory = tmp.newFolder()
         val source = largeFile(File(directory, "source.bin"))
         val temporary = File(directory, "copy.tmp")
         val destination = File(directory, "copy.bin")
-        flags.setAttachmentMaxMb(1024)
         val size = source.inputStream().use {
-            SharedDraftCopy.copy(it, temporary, destination, maxBytes = flags.attachmentMaxBytes()) { 10L shl 30 }
+            SharedDraftCopy.copy(it, temporary, destination, maxBytes = 1024L shl 20) { 10L shl 30 }
         }
         assertEquals(source.length(), size)
         assertEquals(size, destination.length())
-        flags.setAttachmentMaxMb(200)
         val failedDestination = File(directory, "rejected.bin")
         val error = runCatching {
             source.inputStream().use {

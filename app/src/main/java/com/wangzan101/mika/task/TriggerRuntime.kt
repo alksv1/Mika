@@ -30,13 +30,10 @@ import com.wangzan101.mika.core.trigger.EditedSchedule
 import com.wangzan101.mika.core.trigger.afterCheck
 import com.wangzan101.mika.core.trigger.conditionCheckGoal
 import com.wangzan101.mika.core.trigger.revertFire
-import com.wangzan101.mika.core.run.PauseFlag
 import com.wangzan101.mika.core.run.RunId
 import com.wangzan101.mika.core.run.RunPhase
 import com.wangzan101.mika.core.run.StoredRun
 import com.wangzan101.mika.core.run.neverStartedScheduled
-import com.wangzan101.mika.settings.FeatureFlags
-import com.wangzan101.mika.settings.MikaPause
 import java.io.File
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
@@ -89,24 +86,10 @@ object TriggerRuntime {
     }
 
     @Synchronized fun rearm(context: Context) {
-        if (FeatureFlags.get(context).schedulesSuspended()) arm(context, null)
-        else engine(context, store(context)).rearm(System.currentTimeMillis())
+        engine(context, store(context)).rearm(System.currentTimeMillis())
     }
 
-    /** 完全退出时只撤系统闹钟,不改计划与待处理账本;下次打开 App 由 [rearm] 接着排。 */
-    @Synchronized fun suspendAlarms(context: Context) = arm(context, null)
-
     @Synchronized fun fire(context: Context) {
-        // 已发出的广播可能晚于退出到达:不要认领时段,也不要发提醒,重新打开后仍可按原账本恢复
-        val flags = FeatureFlags.get(context)
-        if (flags.quitRequested()) {
-            if (!flags.quitKeepsSchedules()) {
-                arm(context, null)
-                return
-            }
-            // 定时任务跑完后自动退出的:下一个定时任务到点,Mika 自己恢复再开跑
-            com.wangzan101.mika.MikaQuit.resumeForSchedule(context)
-        }
         engine(context, store(context)).fire(System.currentTimeMillis())
     }
 
@@ -131,14 +114,6 @@ object TriggerRuntime {
         val store = store(context)
         if (store.windows().none { it.key == key }) return
         if (store.mark(key, TriggerWindowState.Failed, reason.take(160))) finishQueuedRuns(context, key)
-        engine(context, store).rearm(System.currentTimeMillis())
-    }
-
-    /** 暂停期间到了任务服务门口的时段(派发后、开跑前用户暂停了):记成「因暂停跳过」,恢复后不补跑。 */
-    @Synchronized fun skippedPaused(context: Context, key: String) {
-        val store = store(context)
-        if (store.windows().none { it.key == key }) return
-        if (store.mark(key, TriggerWindowState.Skipped, PauseFlag.REASON)) finishQueuedRuns(context, key)
         engine(context, store).rearm(System.currentTimeMillis())
     }
 
@@ -169,11 +144,6 @@ object TriggerRuntime {
             return
         }
         outcome as ConditionOutcome.Checked
-        // 检查办完时用户已暂停:不执行动作,也不记这次检查的结论(恢复后的下一次检查照常比较)
-        if (MikaPause.get(context).paused()) {
-            store.mark(window.key, TriggerWindowState.Skipped, PauseFlag.REASON)
-            return
-        }
         val trigger = store.get(window.triggerId) ?: return
         val decision = trigger.afterCheck(outcome, System.currentTimeMillis(), slotMs = window.dueAtMs)
         store.upsert(decision.next)
@@ -219,7 +189,6 @@ object TriggerRuntime {
     @Synchronized fun runNow(context: Context, id: String) {
         val store = store(context)
         val trigger = store.get(id) ?: error(tr(R.string.trigger_deleted))
-        if (MikaPause.get(context).paused()) error(tr(R.string.pause_blocked_plan))
         val window = store.claimNow(id, System.currentTimeMillis()) ?: error(tr(R.string.trigger_busy))
         try {
             if (trigger.reminderText != null) deliverReminder(context, store, trigger, window.key)
@@ -272,15 +241,13 @@ object TriggerRuntime {
 
     /**
      * 这个时段派出去的任务一次都没开始执行(派出后任务服务还没登记、或它还排着队时进程被回收/重启,或排着队时任务服务没了):按原来的时段重新派发,当它还在排队。
-     * 重派照常先留交接记录([startTrigger]),旧记录由它替下;派不出去、或用户已经「完全退出」时按「未能启动」交代(窗口记 Failed),
+     * 重派照常先留交接记录([startTrigger]),旧记录由它替下;派不出去时按「未能启动」交代(窗口记 Failed),
      * 不写成「结果待确认」,也不把窗口留在进行中(留着的话 claimDue/claimNow 会一直跳过这个计划)。
      */
     private fun restartQueued(context: Context, store: FileTriggerStore, trigger: TriggerDefinition, window: TriggerWindow) {
         // 条件计划在检查阶段派的是只读检查;检查通过后的动作那一次按 ActionDispatched 认
         val checking = window.state != TriggerWindowState.ActionDispatched
         try {
-            // 完全退出:这一次不再开跑(任务服务门口也会拒绝),和派不出去一样按「未能启动」交代
-            check(!FeatureFlags.get(context).quitRequested()) { "Mika quit before the queued run started" }
             startTrigger(context, trigger, window.key, checking)
         } catch (error: Exception) {
             runCatching { reportStartFailure(context, store, trigger, window.key, error) }
@@ -307,8 +274,7 @@ object TriggerRuntime {
     }
 
     private fun engine(context: Context, store: FileTriggerStore) = TriggerEngine(store,
-        { at -> arm(context, at) }, isIdle = { !((context.applicationContext as MikaApp).taskState.busy.value) },
-        paused = MikaPause.get(context)) { trigger, window ->
+        { at -> arm(context, at) }, isIdle = { !((context.applicationContext as MikaApp).taskState.busy.value) }) { trigger, window ->
             if (trigger.reminderText != null) deliverReminder(context, store, trigger, window.key)
             else try { startTrigger(context, trigger, window.key) }
                 catch (e: Exception) { reportStartFailure(context, store, trigger, window.key, e); throw e }
@@ -375,7 +341,7 @@ object TriggerRuntime {
             runCatching { notifications.notify(key.hashCode(), Notification.Builder(context, TaskService.CHANNEL_RESULT)
                 .setSmallIcon(R.drawable.ic_notification).setContentTitle(title)
                 .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
-                .setContentIntent(open).setAutoCancel(true).applyScheduledQuietHours(context).build()) }
+                .setContentIntent(open).setAutoCancel(true).build()) }
                 .onFailure { Log.w("MikaTrigger", "reminder notification failed", it) }
         }
     }
@@ -385,7 +351,7 @@ object TriggerRuntime {
         val intent = Intent(context, TriggerAlarmReceiver::class.java).setAction(ACTION)
         val pending = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         alarms.cancel(pending)
-        val at = atMs?.takeUnless { FeatureFlags.get(context).schedulesSuspended() }
+        val at = atMs
         if (at != null) {
             if (canScheduleExactly(context)) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
             else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)

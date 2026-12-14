@@ -23,7 +23,6 @@
     <string name="recommendations_add">Tambah tugas</string>
     <string name="recommendations_edit">Edit tugas</string>
     <string name="recommendations_empty">Belum ada tugas rekomendasi</string>
-    <string name="recommendations_empty_sub">Tugas yang ditambahkan muncul di chat baru</string>
     <string name="recommendations_title_label">Judul</string>
     <string name="recommendations_prompt_label">Prompt</string>
     <string name="recommendations_delete">Hapus</string>
@@ -285,7 +284,8 @@
     <string name="chat_example_schedule">Setiap pagi jam 8, ingatkan saya untuk memeriksa cuaca.</string>
     <string name="chat_empty_value">Cukup satu kalimat, Mika yang menyelesaikannya</string>
     <string name="saved_task_save">Simpan sebagai tugas</string>
-    <string name="task_field_add">Tambah isian</string>
+    <string name="task_field_add">Isian yang diisi tiap kali</string>
+    <string name="task_field_hint">Misalnya "kota": setiap kali tugas ini dipakai, kamu ditanya dulu mau diisi apa.</string>
     <string name="task_field_name">Nama isian</string>
     <string name="task_field_name_invalid">Gunakan 1–40 karakter, tanpa kurung kurawal atau baris baru.</string>
     <string name="task_field_insert">Sisipkan</string>
@@ -299,9 +299,6 @@
     <string name="plus_skills_empty">Belum ada skill pribadi. Skill yang dipelajari Mika dari tugas yang selesai akan muncul di sini.</string>
     <string name="plus_clipboard_empty">Tidak ada teks untuk ditempel dari papan klip</string>
     <string name="plus_skill_directive">Gunakan skill “%1$s”: </string>
-    <string name="plus_reuse">Tersimpan</string>
-    <string name="plus_reuse_hint">Frasa · daftar · alur</string>
-    <string name="plus_reuse_phrases">Frasa tersimpan</string>
     <string name="drawer_calls">Panggilan AI</string>
     <!-- 空对话滚动条里的灵感示例;点了填进输入框 -->
     <string name="chat_idea_maps">Arahkan ke kedai kopi terdekat</string>
@@ -333,7 +330,6 @@
     <string name="chat_edited_resend">Kirim ulang</string>
     <string name="chat_resend_edited_title">Kirim ulang pesan yang diedit</string>
     <string name="chat_hide_edits">Sembunyikan editan</string>
-    <string name="recommendations_home_group">Beranda obrolan baru</string>
     <string name="recommendations_edit_list">Edit</string>
     <string name="drawer_nav_drag_hint">Tekan lama untuk mengurutkan</string>
     <string name="drawer_update">Perbarui</string>
