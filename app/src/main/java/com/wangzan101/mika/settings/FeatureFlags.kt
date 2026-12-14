@@ -14,7 +14,6 @@ import com.wangzan101.mika.core.agent.SpeedFlags
 import com.wangzan101.mika.core.cap.phone.OperatingPace
 import com.wangzan101.mika.core.learn.knowledge.GuideCatalog
 import com.wangzan101.mika.core.model.usage.ProactiveBudget
-import com.wangzan101.mika.core.model.usage.TokenBudgetLimits
 import com.wangzan101.mika.task.ParallelCapability
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -46,7 +45,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         edit.commit()
     }
 
-    // 下面这几项是 Mika 内部定的默认值,不给调(设置 › 任务运行只放要用户拿主意的);以前改过的也按默认。
+    // 下面这几项是 Mika 内部定的默认值,不给调(设置里只放要用户拿主意的);以前改过的也按默认。
 
     /** 最多几个任务同时操作手机(手机座位);真正的座位数还要看设备,见 ParallelCapability。 */
     fun parallelMax(): Int = ParallelCapability.DEFAULT_MAX
@@ -79,25 +78,12 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     fun attachmentLimits() = com.wangzan101.mika.cap.sandbox.AttachmentLimits(attachmentMaxBytes(), workspaceMaxBytes())
 
 
-    /** 每个任务允许已报告的输入加输出 Token 总量;null 表示不限制,下次任务起生效。 */
-    fun taskTokenBudget(): Long? = prefs.getLong(TASK_TOKEN_BUDGET, 0L).takeIf(TokenBudgetLimits::valid)
-
-    fun setTaskTokenBudget(limit: Long?) {
-        prefs.edit().putLong(TASK_TOKEN_BUDGET, limit?.takeIf(TokenBudgetLimits::valid) ?: 0L).commit()
-    }
-
     /** 主动能力每天(本地日历日,各服务商合计)允许已报告的 Token:Mika 内部定的默认值,不给调;以前改过的也按默认。 */
     fun proactiveDailyTokenBudget(): Long = ProactiveBudget.limitOf(0L)
 
     /** 干活时屏幕保持常亮;一直开(Mika 内部定的,不给调)。 */
     fun keepScreenOn(): Boolean = true
 
-
-    fun showTaskCost(): Boolean = prefs.getBoolean(SHOW_TASK_COST, false)
-
-    fun setShowTaskCost(on: Boolean) {
-        prefs.edit().putBoolean(SHOW_TASK_COST, on).apply()
-    }
 
     /** 干活时把被操作的 App 静音;一直开(Mika 内部定的,不给调)。 */
     fun muteTarget(): Boolean = true
@@ -402,8 +388,6 @@ class FeatureFlags(private val prefs: SharedPreferences) {
                 f.copy(inlineScreen = true, batchSteps = true, adaptiveVision = true, replay = true, lightSteps = true, tablesAtBirth = true)
             },
         )
-        private const val TASK_TOKEN_BUDGET = "task_token_budget"
-        private const val SHOW_TASK_COST = "show_task_cost"
         private const val OPERATING_PACE = "operating_pace"
         private const val APP_PACE_OVERRIDES = "app_pace_overrides"
         private const val PROACTIVE = "proactive"

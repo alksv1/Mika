@@ -22,6 +22,7 @@
     <string name="device_access_save_failed">保存できませんでした。スマホのストレージを確認して、もう一度お試しください。</string>
     <string name="device_local_title">ロック中は自動でロック解除</string>
     <string name="device_local_sub">タスクがスマホを操作するときに画面をつけてロックを解除します</string>
+    <string name="device_local_credential_missing">ロック画面のパスワードが未保存です。タップして保存</string>
     <string name="device_local_unlock_failed">タスクがスマホのスリープ解除またはロック解除をできませんでした。自分でロックを解除するか、設定 › スマホの操作 で「ロック中は自動でロック解除」スイッチと保存済みの画面ロックの認証情報を確認してください。</string>
     <string name="device_unlock_keys_refused">タスクは画面ロックの PIN／パスワード画面まで進みましたが、Android が Mika のキー入力を拒否したため、何も入力されていません。入力ミスとは扱われず、次のタスクでもう一度試します。%1$s</string>
     <string name="device_local_unlock_paused">自動ロック解除は一時停止中です。設定 › スマホの操作 で画面ロックの認証情報をもう一度保存すると再開します。</string>

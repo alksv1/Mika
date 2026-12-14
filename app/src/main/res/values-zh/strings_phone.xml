@@ -207,12 +207,11 @@
     <string name="phone_trouble_wireless_allow">问是否允许时选「允许」，勾上「始终允许使用此网络」</string>
     <string name="phone_trouble_wireless_wifi">不需要能上网，连着 Wi-Fi 就行</string>
     <string name="phone_success_sub">Mika 可以替你操作 App 了</string>
-    <string name="phone_ops_group_during">平时</string>
+    <string name="phone_ops_group_work">做事时</string>
     <string name="phone_via_usb">USB 调试</string>
     <string name="phone_wireless_paired">已配对</string>
     <string name="phone_wireless_not_paired">没配对</string>
     <string name="phone_start_usb">用电脑启动（USB）</string>
-    <string name="phone_root_none">这台手机没有</string>
     <string name="phone_helper_via">经 %1$s 连着</string>
     <string name="phone_connection">连接方式</string>
     <string name="phone_ops_ready">可以操作这台手机</string>

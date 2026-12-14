@@ -207,12 +207,11 @@
     <string name="phone_trouble_wireless_allow">Saat diminta, pilih “Izinkan” dan centang “Selalu izinkan di jaringan ini”</string>
     <string name="phone_trouble_wireless_wifi">Tidak perlu internet, cukup Wi-Fi</string>
     <string name="phone_success_sub">Mika kini bisa memakai aplikasi untuk Anda</string>
-    <string name="phone_ops_group_during">Sehari-hari</string>
+    <string name="phone_ops_group_work">Saat bekerja</string>
     <string name="phone_via_usb">Debugging USB</string>
     <string name="phone_wireless_paired">Tersambung</string>
     <string name="phone_wireless_not_paired">Belum tersambung</string>
     <string name="phone_start_usb">Mulai dari komputer (USB)</string>
-    <string name="phone_root_none">Tidak ada di ponsel ini</string>
     <string name="phone_helper_via">Terhubung lewat %1$s</string>
     <string name="phone_connection">Koneksi</string>
     <string name="phone_ops_ready">Mika bisa mengoperasikan ponsel ini</string>

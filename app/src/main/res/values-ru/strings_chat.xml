@@ -295,7 +295,6 @@
     <string name="chat_usage_view_details">Посмотреть расход токенов</string>
     <string name="chat_task_cost_estimate">Около %1$s</string>
     <string name="chat_task_cost_partial">%1$s (частично)</string>
-    <string name="chat_task_cost_unavailable">Не удалось оценить стоимость</string>
     <string name="follow_up_steer">Направить</string>
     <string name="follow_up_queue">В очередь</string>
     <string name="follow_up_queue_hint">Начнётся после текущей задачи</string>

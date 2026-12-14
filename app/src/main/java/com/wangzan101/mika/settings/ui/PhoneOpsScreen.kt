@@ -37,16 +37,24 @@ import com.wangzan101.mika.ui.components.RowValue
 import com.wangzan101.mika.ui.components.TileTone
 import com.wangzan101.mika.ui.components.ValueTone
 import com.wangzan101.mika.ui.components.focusHighlightTarget
+import com.wangzan101.mika.ui.components.FoldRow
+import com.wangzan101.mika.ui.components.LocalFocusTarget
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.memory.ui.Link
+import com.wangzan101.mika.core.cap.phone.OperatingPace
 
 /**
- * 设置 › 手机操作:一页说完,不再分二级页。从上往下:
+ * 设置 › 手机操作:一页说完,不再分二级页;正常时用不着看的行不常驻。从上往下:
  * - 状态卡:无障碍、内置助手、系统版本合在一起说,就绪写经哪条路连着;有问题写哪里坏了,给和设置首页同一个修复按钮。
- * - 连接方式:无线调试(写配对状态,点了重新配对)、用电脑启动(点开显示命令)、Shizuku(点了授权或看教程)、root。
+ * - 连接方式:一行写在用哪条,点开就地展开几条路——无线调试(写配对状态,点了重新配对)、用电脑启动(点开显示命令)、
+ *   Shizuku(点了授权或看教程)、root(手机有 root 才出现)。没连上、或从搜索找无线调试 / Shizuku 进来时默认展开。
  *   Shizuku 不用选:装好并授权就优先用,用不了退回无线调试。断开在系统的无线调试、Shizuku 里做,这里不放。
- * - 平时:自动跳过开屏广告。
- * - 文件夹:Mika 能读的文件夹。
+ * - 做事时:应用访问(能碰哪些 App)、操作节奏(一行,点进去选);下面一句说口袋模式(一直开着,不给开关)。
+ *   付款一律先问,不再有「自主模式」。
+ * - 熄屏和锁屏时:见 ScreenOffSetup.kt。
+ * - 页底一张卡:自动跳过开屏广告(你自己打开 App 时生效)、文件夹(Mika 能读的文件夹)、兼容性自检。
  * 保持在线那几项(替我打开无障碍、不受省电限制、重启后自动恢复、自动打开无线调试)一直开着,不给开关;
  * 手机数据的权限连上后自动补齐,也不占一行。
  */
@@ -77,6 +85,11 @@ fun PhoneOpsScreen(
     /** 「应用访问」一行:禁用了几个 App(0 不写);为空时不显示。 */
     blockedApps: Int? = null,
     onOpenAppAccess: () -> Unit = {},
+    /** 「做事时」里的操作节奏:右边写全局档位,点了打开操作节奏页;为空时不显示。 */
+    operatingPace: OperatingPace? = null,
+    onOpenPace: () -> Unit = {},
+    /** 手机有距离和光线传感器时,「做事时」下面说一句口袋模式(一直开着)。 */
+    pocketAvailable: Boolean = false,
     /** 「熄屏和锁屏时」一组(自动解锁、电池、精确闹钟),排在连接方式下面;安卓 12 以下也显示,提醒照样要靠它按时响。 */
     screenOff: (@Composable () -> Unit)? = null,
     scrollState: ScrollState = rememberScrollState(),
@@ -88,49 +101,38 @@ fun PhoneOpsScreen(
         PhoneOpsStatusCard(status, check.problems, onProblem)
         // 安卓 12 以下手机操作不可用(状态卡已说明),不列连接方式、应用访问和开屏广告
         if (modern) {
-            GroupLabel(stringResource(R.string.phone_connection))
+            Spacer(Modifier.height(12.dp))
             ConnectionRows(status, rootPresent, usbCommand, onCopyUsbCommand, onRepair, onGrantShizuku, onOpenShizukuGuide, onOpenRoot)
+            WorkRows(blockedApps, onOpenAppAccess, operatingPace, onOpenPace, pocketAvailable)
         }
         screenOff?.invoke()
-        if (modern) {
-            if (blockedApps != null || onSplashSkip != null) {
-                GroupLabel(stringResource(R.string.phone_ops_group_during))
-                GroupCard {
-                    // 能碰哪些 App 是手机操作的一部分:放在平时一组最上面
-                    blockedApps?.let { n ->
-                        ListRow(MikaIcons.Apps, stringResource(R.string.appaccess_title), first = true, onClick = onOpenAppAccess, modifier = Modifier.testTag("phone-app-access")) {
-                            if (n > 0) RowValue(stringResource(R.string.appaccess_blocked_count, n))
-                            RowChevron()
-                        }
-                    }
-                    onSplashSkip?.let { change ->
-                        val label = stringResource(R.string.settings_splash_skip)
-                        ListRow(
-                            MikaIcons.TouchControl, label, stringResource(R.string.settings_splash_skip_sub), first = blockedApps == null,
-                            onClick = { change(!splashSkip) },
-                            modifier = Modifier.focusHighlightTarget(SettingsFocusKey.SPLASH_SKIP),
-                        ) {
-                            MikaSwitch(splashSkip, change, Modifier.semantics { contentDescription = label })
-                        }
-                    }
+        // 不常改的几项合成一张卡,不另起组标题
+        val splash = if (modern) onSplashSkip else null
+        if (splash != null || folders != null || modern) GroupCard(Modifier.padding(top = 12.dp)) {
+            var first = true
+            fun takeFirst(): Boolean = first.also { first = false }
+            splash?.let { change ->
+                val label = stringResource(R.string.settings_splash_skip)
+                ListRow(
+                    MikaIcons.TouchControl, label, stringResource(R.string.settings_splash_skip_sub), first = takeFirst(),
+                    onClick = { change(!splashSkip) },
+                    modifier = Modifier.focusHighlightTarget(SettingsFocusKey.SPLASH_SKIP),
+                ) {
+                    MikaSwitch(splashSkip, change, Modifier.semantics { contentDescription = label })
                 }
             }
-        }
-        folders?.let { names ->
-            GroupCard(Modifier.padding(top = 12.dp)) {
+            folders?.let { names ->
                 ListRow(
-                    MikaIcons.Folder, stringResource(R.string.device_dirs_entry),
-                    names.joinToString(stringResource(R.string.phone_data_list_separator), limit = 3, truncated = "…")
-                        .ifEmpty { null },
-                    first = true,
+                    MikaIcons.Folder, stringResource(R.string.device_dirs_entry), first = takeFirst(),
                     onClick = onOpenFolders, modifier = Modifier.testTag("phone-folders"),
-                ) { RowChevron() }
+                ) {
+                    if (names.isNotEmpty()) RowValue(names.joinToString(stringResource(R.string.phone_data_list_separator), limit = 3, truncated = "…"))
+                    RowChevron()
+                }
             }
-        }
-        if (modern) {
-            GroupCard(Modifier.padding(top = 12.dp)) {
+            if (modern) {
                 ListRow(
-                    MikaIcons.ListChecks, stringResource(R.string.selfcheck_title), first = true,
+                    MikaIcons.ListChecks, stringResource(R.string.selfcheck_title), first = takeFirst(),
                     onClick = onOpenSelfCheck, modifier = Modifier.testTag("phone-self-check"),
                 ) { RowChevron() }
             }
@@ -138,7 +140,41 @@ fun PhoneOpsScreen(
     }
 }
 
-/** 连接方式一组:四条启动内置助手的路,右边写各自在这台手机上的状态;标题和状态已经说清的不再写副标题。 */
+/** 「做事时」一组:应用访问、操作节奏,下面一句说口袋模式。 */
+@Composable
+private fun WorkRows(
+    blockedApps: Int?, onOpenAppAccess: () -> Unit,
+    operatingPace: OperatingPace?, onOpenPace: () -> Unit,
+    pocketAvailable: Boolean,
+) {
+    if (blockedApps == null && operatingPace == null) return
+    GroupLabel(stringResource(R.string.phone_ops_group_work))
+    GroupCard(note = if (pocketAvailable) stringResource(R.string.pocket_mode_summary) else null) {
+        var first = true
+        fun takeFirst(): Boolean = first.also { first = false }
+        blockedApps?.let { n ->
+            ListRow(MikaIcons.Apps, stringResource(R.string.appaccess_title), first = takeFirst(), onClick = onOpenAppAccess, modifier = Modifier.testTag("phone-app-access")) {
+                if (n > 0) RowValue(stringResource(R.string.appaccess_blocked_count, n))
+                RowChevron()
+            }
+        }
+        operatingPace?.let { pace ->
+            ListRow(
+                MikaIcons.Clock, stringResource(R.string.settings_pace), first = takeFirst(),
+                onClick = onOpenPace,
+                modifier = Modifier.focusHighlightTarget(SettingsFocusKey.OPERATING_PACE).testTag("work-pace"),
+            ) {
+                RowValue(paceName(pace))
+                RowChevron()
+            }
+        }
+    }
+}
+
+/**
+ * 连接方式:一行写此刻经哪条路连着,点开就地展开几条启动内置助手的路,右边写各自在这台手机上的状态。
+ * 没连上时、或从搜索 / 修复按钮找无线调试、Shizuku 进来时默认展开。root 只在手机有 root 时出现。
+ */
 @Composable
 private fun ConnectionRows(
     status: SystemStatus,
@@ -151,14 +187,28 @@ private fun ConnectionRows(
     onOpenRoot: () -> Unit,
 ) {
     var usbOpen by rememberSaveable { mutableStateOf(false) }
+    val focusId = LocalFocusTarget.current?.current?.id
+    var open by rememberSaveable {
+        mutableStateOf(status.builtinShell != BuiltinShellStatus.Running || focusId == SettingsFocusKey.WIRELESS || focusId == SettingsFocusKey.SHIZUKU)
+    }
     val helper = status.builtinShell
     val paired = status.wirelessPaired ?: (helper != BuiltinShellStatus.NotPaired)
     val shizuku = status.shizuku
     val installed = shizuku.installed || shizuku.running
     GroupCard {
+        FoldRow(
+            title = stringResource(R.string.phone_connection),
+            expanded = open,
+            onToggle = { open = !open },
+            icon = MikaIcons.Globe,
+            trailingText = if (helper == BuiltinShellStatus.Running) helperChannel(status) else null,
+            first = true,
+            bottomBreathingSpace = 0.dp,
+            headerModifier = Modifier.testTag("phone-connection"),
+        ) {
         // 点了就是重新配对:配对状态和重新配对是同一件事,不分两行
         ListRow(
-            MikaIcons.Globe, stringResource(R.string.phone_transport_wireless), first = true, onClick = onRepair,
+            MikaIcons.Globe, stringResource(R.string.phone_transport_wireless), onClick = onRepair,
             modifier = Modifier.testTag("phone-wireless").focusHighlightTarget(SettingsFocusKey.WIRELESS),
         ) {
             RowValue(
@@ -207,17 +257,14 @@ private fun ConnectionRows(
             )
             RowChevron()
         }
-        // root 常驻:没有的手机也看得到有这条路
-        ListRow(
+        // root 只在手机有 root 时出现
+        if (rootPresent) ListRow(
             MikaIcons.Key, PhoneSetupCopy.ROOT_GROUP,
-            onClick = if (rootPresent) onOpenRoot else null, modifier = Modifier.testTag("helper-start-root"),
+            onClick = onOpenRoot, modifier = Modifier.testTag("helper-start-root"),
         ) {
-            if (rootPresent) {
-                RowValue(PhoneSetupCopy.ROOT_AVAILABLE)
-                RowChevron()
-            } else {
-                RowValue(stringResource(R.string.phone_root_none))
-            }
+            RowValue(PhoneSetupCopy.ROOT_AVAILABLE)
+            RowChevron()
+        }
         }
     }
 }

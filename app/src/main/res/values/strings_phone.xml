@@ -207,12 +207,11 @@
     <string name="phone_trouble_wireless_allow">When asked, tap “Allow” and tick “Always allow on this network”</string>
     <string name="phone_trouble_wireless_wifi">No internet needed, just Wi-Fi</string>
     <string name="phone_success_sub">Mika can now use apps for you</string>
-    <string name="phone_ops_group_during">Everyday</string>
+    <string name="phone_ops_group_work">While working</string>
     <string name="phone_via_usb">USB debugging</string>
     <string name="phone_wireless_paired">Paired</string>
     <string name="phone_wireless_not_paired">Not paired</string>
     <string name="phone_start_usb">Start from a computer (USB)</string>
-    <string name="phone_root_none">Not on this phone</string>
     <string name="phone_helper_via">Connected via %1$s</string>
     <string name="phone_connection">Connection</string>
     <string name="phone_ops_ready">Mika can use this phone</string>

@@ -837,7 +837,6 @@ private fun MikaRoot(
                 }
         }
         Route.Settings -> {
-            val autonomous by app.approvals.autonomous.collectAsState()
             // 设置用简约列表:浅灰页面、纯白分组、图标不垫底块
             SettingsScreen(store, status, release, onFix, onBack = back, onOpenMemory = { nav.push(Route.Memory) }, onOpenSkills = { nav.push(Route.Skills) },
                 onOpenRun = { runId = it; nav.push(Route.Run) },
@@ -846,7 +845,6 @@ private fun MikaRoot(
                 onOpenPlans = { nav.push(Route.Plans) },
                 onOpenMiniApps = { nav.push(Route.MiniApps) },
                 onOpenPersonas = if (personasOn) ({ nav.push(Route.Persona) }) else null,
-                autonomous = autonomous, onAutonomous = app.approvalControl::setAutonomous,
                 updateVersion = updateState.update?.version, onOpenAbout = { nav.push(Route.About) },
                 onOpenVoiceCatalog = { nav.push(Route.VoiceServices) },
                 mcpServers = app.mcpServers,

@@ -21,6 +21,7 @@
     <string name="device_access_save_failed">沒能儲存，請檢查手機儲存空間後重試。</string>
     <string name="device_local_title">鎖定時自動解鎖</string>
     <string name="device_local_sub">任務要操作手機時亮屏解鎖</string>
+    <string name="device_local_credential_missing">還沒存鎖屏密碼，點這裡存</string>
     <string name="device_local_unlock_failed">任務沒能喚醒或解鎖手機。請手動解鎖，或在 設定 › 手機操作 裡檢查「鎖定時自動解鎖」開關和已儲存的螢幕鎖定憑證。</string>
     <string name="device_unlock_keys_refused">任務已經到了鎖定畫面的密碼頁，但系統拒絕了 Mika 的按鍵，密碼一個字都沒輸進去。這不算輸錯，下次任務會照常再試。%1$s</string>
     <string name="device_local_unlock_paused">自動解鎖已暫停。在 設定 › 手機操作 裡重新儲存螢幕鎖定憑證即可恢復。</string>

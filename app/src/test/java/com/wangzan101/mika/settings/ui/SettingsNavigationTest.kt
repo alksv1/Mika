@@ -32,7 +32,7 @@ class SettingsNavigationTest {
 
         for (page in listOf(
             SettingsPage.Advanced, SettingsPage.PhoneOps,
-            SettingsPage.Calls, SettingsPage.MessagingChannels, SettingsPage.DuringWork, SettingsPage.Capsule,
+            SettingsPage.Calls, SettingsPage.MessagingChannels, SettingsPage.Capsule,
             SettingsPage.Language, SettingsPage.Recommendations,
             SettingsPage.Proactive, SettingsPage.Backup,
         )) assertEquals("$page 应返回设置首页", SettingsPage.Home, page.parent())
@@ -41,7 +41,7 @@ class SettingsNavigationTest {
             SettingsPage.Wechat, SettingsPage.Telegram, SettingsPage.Discord, SettingsPage.Slack,
         )) assertEquals("$page 应返回消息渠道", SettingsPage.MessagingChannels, page.parent())
 
-        assertEquals(SettingsPage.DuringWork, SettingsPage.AppPace.parent())
+        assertEquals(SettingsPage.PhoneOps, SettingsPage.AppPace.parent())
         assertEquals(SettingsPage.Capsule, SettingsPage.CapsuleEntries.parent())
 
         for (page in listOf(

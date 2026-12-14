@@ -161,6 +161,7 @@ class CallRuntime(internal val app: MikaApp) {
 
     init {
         scope.launch { loadVoiceProfiles() }
+        scope.launch { withContext(Dispatchers.IO) { moveCallNotesToInstructions() } }
         scope.launch {
             ScreenAccessibility.instance.collect { service ->
                 if (settings.state.value.incomingScope == IncomingScope.TYPES) {
@@ -556,3 +557,23 @@ internal class CallStopReason {
         if (value == expected) value = reason
     }
 }
+
+/**
+ * 以前开场白弹窗里的「通话目的与说明」并进了「给 AI 交代」:写过的转成一条一直有效的交代(超过一条的长度就分几条),
+ * 转好后清掉旧的。两者本来都对所有电话生效,转过去通话时 AI 拿到的内容不变;没转成时旧的照旧生效,下次启动再转。
+ */
+internal fun CallRuntime.moveCallNotesToInstructions() {
+    val notes = settings.state.value.systemPrompt.trim()
+    if (notes.isEmpty()) return
+    runCatching {
+        val title = app.getString(R.string.calls_notes_moved_title)
+        val situation = app.getString(R.string.calls_notes_moved_situation)
+        notes.chunked(CallNotesChunk).forEach { part ->
+            instructions.save(com.wangzan101.mika.calls.instructions.CallInstruction("", title, situation, part))
+        }
+        synchronized(settings) { settings.save(settings.state.value.copy(systemPrompt = "")) }
+    }
+}
+
+/** 一条交代的回答最多 800 字。 */
+private const val CallNotesChunk = 800

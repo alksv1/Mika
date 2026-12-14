@@ -21,6 +21,7 @@
     <string name="device_access_save_failed">تعذّر الحفظ. تحقّق من مساحة تخزين الهاتف وحاول مرة أخرى.</string>
     <string name="device_local_title">فتح القفل تلقائيًا عند القفل</string>
     <string name="device_local_sub">يوقظ الهاتف ويفتح قفله عندما تحتاج مهمة إلى استخدامه</string>
+    <string name="device_local_credential_missing">لم تُحفظ كلمة مرور قفل الشاشة بعد. اضغط لحفظها</string>
     <string name="device_local_unlock_failed">تعذّر على المهمة إيقاظ الهاتف أو إلغاء قفله. ألغِ قفله بنفسك، أو تحقّق من «التحكم بالهاتف أثناء القفل» وبيانات اعتماد قفل الشاشة المحفوظة ضمن الإعدادات › التحكم بالهاتف.</string>
     <string name="device_unlock_keys_refused">وصلت المهمة إلى رمز PIN أو كلمة مرور قفل الشاشة، لكن Android رفض ضغطات المفاتيح من Mika، فلم يُكتب شيء. لا يُحتسب ذلك محاولة خاطئة؛ وستحاول المهمة التالية مجددًا. %1$s</string>
     <string name="device_local_unlock_paused">فتح القفل التلقائي متوقف مؤقتًا. لاستئنافه، احفظ بيانات اعتماد قفل الشاشة مجددًا ضمن الإعدادات › التحكم بالهاتف.</string>

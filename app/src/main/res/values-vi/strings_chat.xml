@@ -256,7 +256,6 @@
     <string name="chat_usage_view_details">Xem mức dùng token</string>
     <string name="chat_task_cost_estimate">Ước tính %1$s</string>
     <string name="chat_task_cost_partial">%1$s (một phần)</string>
-    <string name="chat_task_cost_unavailable">Không có thông tin chi phí</string>
     <string name="follow_up_steer">Điều hướng</string>
     <string name="follow_up_queue">Xếp hàng</string>
     <string name="follow_up_queue_hint">Bắt đầu sau khi tác vụ hiện tại hoàn thành</string>

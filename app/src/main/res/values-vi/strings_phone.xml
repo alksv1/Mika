@@ -207,12 +207,11 @@
     <string name="phone_trouble_wireless_allow">Khi được hỏi, chọn “Cho phép” và đánh dấu “Luôn cho phép trên mạng này”</string>
     <string name="phone_trouble_wireless_wifi">Không cần internet, chỉ cần Wi-Fi</string>
     <string name="phone_success_sub">Giờ Mika có thể dùng ứng dụng thay bạn</string>
-    <string name="phone_ops_group_during">Hằng ngày</string>
+    <string name="phone_ops_group_work">Khi làm việc</string>
     <string name="phone_via_usb">Gỡ lỗi USB</string>
     <string name="phone_wireless_paired">Đã ghép nối</string>
     <string name="phone_wireless_not_paired">Chưa ghép nối</string>
     <string name="phone_start_usb">Khởi động từ máy tính (USB)</string>
-    <string name="phone_root_none">Máy này không có</string>
     <string name="phone_helper_via">Kết nối qua %1$s</string>
     <string name="phone_connection">Cách kết nối</string>
     <string name="phone_ops_ready">Mika có thể thao tác điện thoại này</string>

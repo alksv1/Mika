@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.core.safety.gate.ConfirmationGate
 import com.wangzan101.mika.core.agent.RetryingChatModel
 import com.wangzan101.mika.diag.MikaLog
 import android.os.Build
@@ -78,7 +79,6 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
     val basePrompt = pr.basePrompt
     val personaLabel = pr.personaLabel
     val runSpec = pr.runSpec
-    val runApproval = t.runApproval
     val promptHook = t.promptHook
     val tools = t.tools
 
@@ -113,11 +113,8 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         maxSteps = env.evalHooks.maxSteps ?: runSpec.stepBudget ?: AgentLoop.UNLIMITED_STEPS,
         reviewFinalAnswer = false,
         inputTimeoutMs = TaskService.INPUT_TIMEOUT_MS,
-        // 询问 / 自主:询问时只有花钱的一步先问(有确认关卡和 request_confirmation);自主时连付款也不问。
-        // 开工时询问、中途换成自主的,下一步起不再问;开工时自主的,换成询问留给下一个任务
-        confirmations = runApproval.gate(),
-        approvals = runApproval,
-        autonomous = runApproval.startedAutonomous,
+        // 付款一律先问(确认关卡和 request_confirmation);不再有「自主模式」
+        confirmations = ConfirmationGate(),
         deskNote = brief,
         deskWords = withContext(Dispatchers.IO) {
             val store = com.wangzan101.mika.chat.ConversationStore.shared(service)

@@ -207,12 +207,11 @@
     <string name="phone_trouble_wireless_allow">هنگام درخواست «اجازه» را انتخاب و «همیشه در این شبکه مجاز باشد» را علامت بزنید</string>
     <string name="phone_trouble_wireless_wifi">اینترنت لازم نیست، فقط Wi-Fi</string>
     <string name="phone_success_sub">میکا اکنون می‌تواند برایتان با برنامه‌ها کار کند</string>
-    <string name="phone_ops_group_during">در استفادهٔ روزمره</string>
+    <string name="phone_ops_group_work">هنگام انجام کار</string>
     <string name="phone_via_usb">اشکال‌زدایی USB</string>
     <string name="phone_wireless_paired">جفت شده</string>
     <string name="phone_wireless_not_paired">جفت نشده</string>
     <string name="phone_start_usb">راه‌اندازی از رایانه (USB)</string>
-    <string name="phone_root_none">این گوشی ندارد</string>
     <string name="phone_helper_via">وصل از طریق %1$s</string>
     <string name="phone_connection">روش اتصال</string>
     <string name="phone_ops_ready">میکا می‌تواند با این گوشی کار کند</string>

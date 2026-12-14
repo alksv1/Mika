@@ -90,7 +90,8 @@ class SettingsSearchIndexTest {
         assertEquals("plans", SettingsSearch.search(items, "定时").first().item.entry.id)
         assertEquals("proxy", SettingsSearch.search(items, "代理").first().item.entry.id)
         assertEquals("appearance", SettingsSearch.search(items, "深色").first().item.entry.id)
-        assertEquals("token_budget", SettingsSearch.search(items, "Token 预算").first().item.entry.id)
+        // 每个任务的 Token 预算、显示任务费用不再是设置项
+        assertTrue(entries.none { it.id == "task_token_budget" || it.id == "show_task_cost" })
         assertEquals("helper", SettingsSearch.search(items, "无线调试").first().item.entry.id)
         assertEquals("helper", SettingsSearch.search(items, "内置助手").first().item.entry.id)
         assertEquals("voice_tts", SettingsSearch.search(items, "朗读").first().item.entry.id)
@@ -102,14 +103,12 @@ class SettingsSearchIndexTest {
         assertTrue(sandbox.path.startsWith(ResFileTexts.chinese.strings.getValue("settings_advanced")))
     }
 
-    /** 任务运行只有一页:操作节奏、Token 预算、显示费用搜到后都打开任务运行并定位到那一项。 */
+    /** 操作节奏搜到后打开手机操作并定位;自主模式、口袋模式不再是设置,搜不到。 */
     @Test
-    fun duringWorkItemsLiveOnTheOnePage() {
-        for (key in listOf(SettingsFocusKey.OPERATING_PACE, SettingsFocusKey.TOKEN_BUDGET, SettingsFocusKey.SHOW_TASK_COST)) {
-            val e = entries.single { it.id == key }
-            assertEquals(key, SettingsDestination.Page(SettingsPage.DuringWork, key), e.destination)
-            assertEquals(key, com.wangzan101.mika.R.string.settings_during_work, e.path.last())
-        }
+    fun workItemsLiveInPhoneOpsAndModels() {
+        val e = entries.single { it.id == SettingsFocusKey.OPERATING_PACE }
+        assertEquals(SettingsDestination.Page(SettingsPage.PhoneOps, SettingsFocusKey.OPERATING_PACE), e.destination)
+        assertTrue(entries.none { it.id == "autonomous" || it.id == "pocket_guard" })
     }
 
     /** 侧栏格子里的功能不在设置里;搜索照样找得到,位置写「侧栏」,不写一个设置里找不到的分组。 */
@@ -123,7 +122,7 @@ class SettingsSearchIndexTest {
         assertTrue(entries.filter { it.id !in sidebar }.none { it.path.firstOrNull() == com.wangzan101.mika.R.string.settings_path_sidebar })
     }
 
-    /** 首页不写组名,搜索路径也不写:路径里只有上级页(模型、高级、任务运行……)或「侧栏」。 */
+    /** 首页不写组名,搜索路径也不写:路径里只有上级页(模型、高级、手机操作……)或「侧栏」。 */
     @Test
     fun pathsNeverNameHomeGroups() {
         val groupNames = setOf("能力", "远程", "偏好", "系统", "数据与隐私")

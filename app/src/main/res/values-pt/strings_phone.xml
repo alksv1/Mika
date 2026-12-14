@@ -207,12 +207,11 @@
     <string name="phone_trouble_wireless_allow">Quando perguntar, escolha “Permitir” e marque “Sempre permitir nesta rede”</string>
     <string name="phone_trouble_wireless_wifi">Não precisa de internet, só do Wi-Fi</string>
     <string name="phone_success_sub">Agora o Mika pode usar apps por você</string>
-    <string name="phone_ops_group_during">No dia a dia</string>
+    <string name="phone_ops_group_work">Enquanto trabalha</string>
     <string name="phone_via_usb">Depuração USB</string>
     <string name="phone_wireless_paired">Pareado</string>
     <string name="phone_wireless_not_paired">Não pareado</string>
     <string name="phone_start_usb">Iniciar pelo computador (USB)</string>
-    <string name="phone_root_none">Não neste celular</string>
     <string name="phone_helper_via">Conectado por %1$s</string>
     <string name="phone_connection">Conexão</string>
     <string name="phone_ops_ready">O Mika pode usar este telefone</string>

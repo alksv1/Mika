@@ -256,7 +256,6 @@
     <string name="chat_usage_view_details">トークン使用量を表示</string>
     <string name="chat_task_cost_estimate">約 %1$s</string>
     <string name="chat_task_cost_partial">%1$s（一部）</string>
-    <string name="chat_task_cost_unavailable">費用を見積もれません</string>
     <string name="follow_up_steer">ガイド</string>
     <string name="follow_up_queue">待機</string>
     <string name="follow_up_queue_hint">現在のタスクが終わると自動で開始します</string>

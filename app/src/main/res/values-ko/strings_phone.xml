@@ -207,12 +207,11 @@
     <string name="phone_trouble_wireless_allow">물어보면 “허용”을 선택하고 “이 네트워크에서 항상 허용”에 체크하세요</string>
     <string name="phone_trouble_wireless_wifi">인터넷은 필요 없어요. Wi-Fi에만 연결되면 돼요</string>
     <string name="phone_success_sub">이제 Mika가 앱을 대신 사용할 수 있어요</string>
-    <string name="phone_ops_group_during">평소</string>
+    <string name="phone_ops_group_work">작업할 때</string>
     <string name="phone_via_usb">USB 디버깅</string>
     <string name="phone_wireless_paired">페어링됨</string>
     <string name="phone_wireless_not_paired">페어링 안 됨</string>
     <string name="phone_start_usb">컴퓨터로 시작(USB)</string>
-    <string name="phone_root_none">이 휴대폰에는 없음</string>
     <string name="phone_helper_via">%1$s(으)로 연결됨</string>
     <string name="phone_connection">연결 방식</string>
     <string name="phone_ops_ready">이 휴대폰을 조작할 수 있어요</string>

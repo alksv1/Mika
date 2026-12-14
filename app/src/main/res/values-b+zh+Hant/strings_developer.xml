@@ -2,9 +2,6 @@
 <resources>
     <string name="dev_deep_links">直接開啟要去的頁面</string>
     <string name="dev_deep_links_sub">用連結直達，不一層層點</string>
-    <string name="dev_group">做事方式</string>
-    <string name="dev_autonomy">自主模式</string>
-    <string name="dev_autonomy_sub">開著時付款也不先問你</string>
     <string name="dev_grounding">看圖定位已驗證</string>
     <string name="dev_grounding_sub">看圖模型 %1$s 實測過框得準再開啟；關著時，它框出的位置要另有佐證才會去點。</string>
     <string name="dev_experiments">實驗</string>

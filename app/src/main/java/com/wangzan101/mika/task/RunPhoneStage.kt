@@ -63,7 +63,7 @@ internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
     var accessGuard by a::accessGuard
     val appAccess = (service.application as MikaApp).appAccess
     val metrics = phoneRuntime.mainScreenMetrics()
-    // 在 App 里操作的节奏(设置 › 任务运行,未覆盖的 App 跟随全局;评测、真机验收按钩子覆盖,
+    // 在 App 里操作的节奏(设置 › 手机操作 › 操作节奏,未覆盖的 App 跟随全局;评测、真机验收按钩子覆盖,
     // 钩子设了档位时按应用覆盖不参与——评测要的是确定)
     val hooked = env.evalHooks.operatingPace
     val pace = AppPacePlan(hooked ?: FeatureFlags.get(service).operatingPace(), if (hooked == null) FeatureFlags.get(service).appPaceOverrides() else emptyMap())

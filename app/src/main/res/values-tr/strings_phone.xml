@@ -207,12 +207,11 @@
     <string name="phone_trouble_wireless_allow">Sorulduğunda “İzin ver”i seçin ve “Bu ağda her zaman izin ver”i işaretleyin</string>
     <string name="phone_trouble_wireless_wifi">İnternet gerekmez, Wi-Fi yeterli</string>
     <string name="phone_success_sub">Mika artık uygulamaları sizin için kullanabilir</string>
-    <string name="phone_ops_group_during">Günlük</string>
+    <string name="phone_ops_group_work">Çalışırken</string>
     <string name="phone_via_usb">USB hata ayıklama</string>
     <string name="phone_wireless_paired">Eşlendi</string>
     <string name="phone_wireless_not_paired">Eşlenmedi</string>
     <string name="phone_start_usb">Bilgisayardan başlat (USB)</string>
-    <string name="phone_root_none">Bu telefonda yok</string>
     <string name="phone_helper_via">%1$s üzerinden bağlı</string>
     <string name="phone_connection">Bağlantı</string>
     <string name="phone_ops_ready">Mika bu telefonu kullanabilir</string>

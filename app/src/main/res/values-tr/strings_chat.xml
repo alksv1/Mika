@@ -269,7 +269,6 @@
     <string name="chat_usage_view_details">Token kullanımını görüntüle</string>
     <string name="chat_task_cost_estimate">Tahmini %1$s</string>
     <string name="chat_task_cost_partial">%1$s (kısmi)</string>
-    <string name="chat_task_cost_unavailable">Maliyet kullanılamıyor</string>
     <string name="follow_up_steer">Yönlendir</string>
     <string name="follow_up_queue">Sıraya al</string>
     <string name="follow_up_queue_hint">Mevcut görev bittikten sonra başlar</string>

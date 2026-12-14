@@ -12,7 +12,6 @@
     <string name="calls_sim">撥出使用的 SIM 卡</string>
     <string name="calls_default">預設</string>
     <string name="calls_key_missing">尚未設定</string>
-    <string name="calls_profile">通話配置</string>
     <string name="calls_auto_answer">自動接聽來電</string>
     <string name="calls_all_incoming">接聽所有來電</string>
     <string name="calls_all_note">包含名單外號碼及隱藏號碼的來電</string>
@@ -33,8 +32,7 @@
     <string name="calls_save">儲存</string>
     <string name="calls_cancel">取消</string>
     <string name="calls_greeting">開場白</string>
-    <string name="calls_instructions">通話目的與指示</string>
-    <string name="calls_duration">AI 最長通話時間（0 為不限，15–600 秒）</string>
+    <string name="calls_greeting_empty">不說開場白，等對方先開口</string>
     <string name="calls_speaker">音色 ID</string>
     <string name="calls_audio_route">通話音訊路徑</string>
     <string name="calls_tool_state">通話狀態</string>
@@ -88,6 +86,9 @@
     <string name="calls_history_search">搜尋號碼、結果或原文</string>
     <string name="calls_history_write_failed">本機通話記錄儲存失敗，最近的變動可能無法保留。</string>
     <string name="calls_instructions_entry">給 AI 交代</string>
+    <string name="calls_notes_moved_situation">所有電話</string>
+    <string name="calls_notes_moved_title">通話說明</string>
+    <string name="calls_instructions_count">%1$d 條</string>
     <string name="calls_live_transcript">即時文字</string>
     <string name="calls_live_waiting">正在等待對話…</string>
     <string name="calls_cancel_ai_answer">取消 AI 接聽</string>

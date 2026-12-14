@@ -2,9 +2,6 @@
 <resources>
     <string name="dev_deep_links">Abrir directamente la página de destino</string>
     <string name="dev_deep_links_sub">Va directo con un enlace</string>
-    <string name="dev_group">Cómo trabaja Mika</string>
-    <string name="dev_autonomy">Modo autónomo</string>
-    <string name="dev_autonomy_sub">Activado, Mika no pregunta ni antes de pagar</string>
     <string name="dev_grounding">Localización visual verificada</string>
     <string name="dev_grounding_sub">Actívalo cuando el modelo de visión %1$s se haya probado y localice las cosas con precisión; desactivado, las posiciones que marca necesitan otra comprobación antes de que Mika toque.</string>
     <string name="dev_experiments">Experimentos</string>

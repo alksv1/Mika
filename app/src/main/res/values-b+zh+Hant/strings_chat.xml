@@ -256,7 +256,6 @@
     <string name="chat_usage_view_details">查看 Token 用量</string>
     <string name="chat_task_cost_estimate">約 %1$s</string>
     <string name="chat_task_cost_partial">%1$s（部分）</string>
-    <string name="chat_task_cost_unavailable">暫無法估算費用</string>
     <string name="follow_up_steer">引導</string>
     <string name="follow_up_queue">排隊</string>
     <string name="follow_up_queue_hint">目前任務結束後自動開始</string>

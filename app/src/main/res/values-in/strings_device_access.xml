@@ -21,6 +21,7 @@
     <string name="device_access_save_failed">Gagal menyimpan. Periksa penyimpanan ponsel lalu coba lagi.</string>
     <string name="device_local_title">Buka kunci otomatis saat terkunci</string>
     <string name="device_local_sub">Menyalakan dan membuka kunci ponsel saat tugas perlu memakainya</string>
+    <string name="device_local_credential_missing">Kata sandi layar kunci belum disimpan. Ketuk untuk menyimpan</string>
     <string name="device_local_unlock_failed">Tugas tidak dapat membangunkan atau membuka kunci ponsel. Buka kunci sendiri, atau periksa “Buka kunci otomatis saat terkunci” dan kredensial kunci layar tersimpan di Setelan › Kontrol ponsel.</string>
     <string name="device_unlock_keys_refused">Tugas sudah sampai di PIN atau sandi kunci layar, tetapi Android menolak penekanan tombol dari Mika, jadi tidak ada yang diketik. Ini tidak dihitung sebagai percobaan salah; tugas berikutnya akan mencoba lagi. %1$s</string>
     <string name="device_local_unlock_paused">Buka kunci otomatis dijeda. Untuk melanjutkannya, simpan ulang kredensial kunci layar di Setelan › Kontrol ponsel.</string>

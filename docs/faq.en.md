@@ -45,7 +45,7 @@ Some screens (e.g. payment or password entry) block screenshots, so Mika cannot 
 WeChat has its own risk controls. When it detects automated operation it may show a security warning or even restrict login. When using Mika with WeChat, keep the pace moderate and avoid many actions in a short time; be careful with your main or other important accounts. If a warning appears, stop the automation first and follow the steps WeChat shows.
 
 **Only one side can be heard on AI calls?**
-Built-in automatic call recording or AI call assistants can take the call audio first, so Mika can only hear or only speak in one direction. Turn them off and try again. On Xiaomi, Redmi and POCO phones: in the Phone app settings, turn off automatic call recording and the AI call assistant (Xiao Ai calls). The phone call audio page in call settings and call records that look one-way show this tip too.
+Built-in automatic call recording or AI call assistants can take the call audio first, so Mika can only hear or only speak in one direction. Turn them off and try again. On Xiaomi, Redmi and POCO phones: in the Phone app settings, turn off automatic call recording and the AI call assistant (Xiao Ai calls). If you said the sound was wrong after a call, the setup checklist at the top of the AI calls page gains a "Phone call audio" step; that page and call records that look one-way show this tip too.
 
 ## Models
 

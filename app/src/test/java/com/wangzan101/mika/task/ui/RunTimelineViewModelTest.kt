@@ -108,16 +108,15 @@ class RunTimelineViewModelTest {
         assertNull(ready(unlimited).header.stepLimit)
     }
 
-    @Test fun headerCarriesTheTokenBudgetAndUsesAllMeteredCallsWhenAvailable() {
+    @Test fun headerUsesAllMeteredCallsWhenAvailable() {
         val id = run("查天气") {
-            event(RunEvent.TaskStarted(clock, "查天气", "m1", tokenBudget = 500_000))
+            event(RunEvent.TaskStarted(clock, "查天气", "m1"))
             event(RunEvent.ModelReply(clock + 1_000, 1, "", null, null, 100, 20, 0, 900, repliedAtMs = clock + 1_000))
             event(RunEvent.ModelCalls(clock + 2_000, calls = 3, unreported = 0,
                 inputTokens = 300, outputTokens = 80, cachedTokens = 40, httpCalls = 3, httpUnreported = 0))
             event(RunEvent.TaskEnded(clock + 3_000, "succeeded", "晴"))
         }
         val header = ready(id).header
-        assertEquals(500_000L, header.tokenBudget)
         assertEquals("主循环和旁路调用合计；缓存输入不再加一次", 380L, header.tokensUsed)
 
         val legacy = run("旧记录") {

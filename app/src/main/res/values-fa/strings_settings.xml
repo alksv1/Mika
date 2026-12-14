@@ -22,7 +22,6 @@
     <string name="settings_model">مدل</string>
     <string name="settings_not_set">تنظیم نشده</string>
     <string name="settings_phone_ops">کنترل گوشی</string>
-    <string name="settings_during_work">هنگام اجرای کار</string>
     <string name="settings_saved_data">داده‌های ذخیره‌شده</string>
     <string name="settings_advanced">پیشرفته</string>
     <string name="settings_sandbox">محیط فایل‌ها و پردازش</string>
@@ -37,6 +36,7 @@
     <string name="settings_status">وضعیت</string>
     <string name="settings_a11y">سرویس دسترس‌پذیری</string>
     <string name="settings_pace">سرعت انجام کار</string>
+    <string name="settings_pace_all_apps">همهٔ برنامه‌ها</string>
     <string name="settings_pace_fast">سریع (پیش‌فرض)</string>
     <string name="settings_pace_fast_short">سریع</string>
     <string name="settings_pace_fast_detail">بدون مکث بین مراحل</string>
@@ -204,13 +204,10 @@
     <string name="mcp_custom_timeout">مهلت اتصال (ثانیه)</string>
     <string name="mcp_custom_preview">طول پیش‌نمایش نتیجه</string>
     <string name="mcp_custom_budget">بودجه هزینه هر کار</string>
-    <string name="settings_task_token_budget">سقف توکن برای هر کار</string>
-    <string name="settings_task_token_budget_sub">فقط توکن‌های ورودی و خروجی گزارش‌شده توسط ارائه‌دهنده حساب می‌شوند. با رسیدن به سقف، درخواست دیگری ارسال نمی‌شود. درخواست در حال اجرا ممکن است مصرف را از سقف بگذراند؛ تماس‌های بدون مصرف گزارش‌شده صفر حساب می‌شوند.</string>
     <string name="settings_token_budget_apply">استفاده</string>
     <string name="settings_token_budget_custom">سقف توکن دلخواه</string>
     <string name="settings_token_budget_invalid">یک عدد صحیح از %1$s تا %2$s وارد کنید.</string>
     <string name="settings_token_budget_unlimited">بدون محدودیت</string>
-    <string name="settings_show_task_cost">نمایش هزینه کار</string>
     <string name="settings_path_sidebar">نوار کناری</string>
     <string name="settings_extensions">افزونه‌ها</string>
     <string name="settings_advanced_other">سایر</string>
@@ -223,7 +220,6 @@
     <string name="settings_search_empty">تنظیمات مطابقی یافت نشد</string>
     <string name="settings_splash_skip">رد کردن تبلیغ شروع</string>
     <string name="settings_splash_skip_sub">وقتی خودتان برنامه‌ای را باز می‌کنید، Mika «رد کردن» را می‌زند</string>
-    <string name="settings_work_group_pocket">در جیب</string>
     <plurals name="settings_memory_count">
         <item quantity="one">%1$d مورد</item>
         <item quantity="other">%1$d مورد</item>

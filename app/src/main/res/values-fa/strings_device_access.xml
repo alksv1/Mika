@@ -21,6 +21,7 @@
     <string name="device_access_save_failed">ذخیره نشد. فضای ذخیره‌سازی گوشی را بررسی کنید و دوباره تلاش کنید.</string>
     <string name="device_local_title">باز کردن خودکار قفل</string>
     <string name="device_local_sub">وقتی کاری به گوشی نیاز دارد، صفحه را روشن و قفل را باز می‌کند</string>
+    <string name="device_local_credential_missing">رمز صفحه قفل هنوز ذخیره نشده است. برای ذخیره ضربه بزنید</string>
     <string name="device_local_unlock_failed">کار نتوانست صفحهٔ گوشی را روشن یا قفل آن را باز کند. خودتان قفل را باز کنید، یا «باز کردن خودکار قفل» و اطلاعات قفل صفحهٔ ذخیره‌شده را در تنظیمات › کنترل گوشی بررسی کنید.</string>
     <string name="device_unlock_keys_refused">کار به صفحهٔ PIN یا گذرواژهٔ قفل صفحه رسید، اما Android فشردن کلیدهای Mika را رد کرد و چیزی وارد نشد. این تلاش اشتباه حساب نمی‌شود و کار بعدی دوباره امتحان می‌کند. %1$s</string>
     <string name="device_local_unlock_paused">باز کردن قفل خودکار متوقف است. برای از سرگیری، اطلاعات قفل صفحه را دوباره در تنظیمات › کنترل گوشی ذخیره کنید.</string>

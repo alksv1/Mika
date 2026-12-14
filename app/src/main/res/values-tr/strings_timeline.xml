@@ -94,6 +94,4 @@
     <string name="timeline_running">Çalışıyor</string>
     <string name="timeline_step_limit">Adımlar</string>
     <string name="timeline_step_limit_value">%1$d / %2$d</string>
-    <string name="timeline_token_budget">Token bütçesi</string>
-    <string name="timeline_token_budget_value">%1$s / %2$s</string>
 </resources>

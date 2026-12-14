@@ -59,7 +59,7 @@ class SettingsBackTest {
 
     @Test
     fun screenOffSettingsLiveInPhoneOpsOnly() {
-        // 熄屏和锁屏时(自动解锁、电池、精确闹钟)在手机操作里,任务运行里不再有锁屏一组
+        // 熄屏和锁屏时(自动解锁、电池、精确闹钟)在手机操作里
         settings(openPage = SettingsPage.PhoneOps)
         compose.onNodeWithText("熄屏和锁屏时").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("锁屏时自动解锁").performScrollTo().assertIsDisplayed()
@@ -67,11 +67,6 @@ class SettingsBackTest {
         compose.onNodeWithText("精确闹钟").performScrollTo().assertIsDisplayed()
     }
 
-    @Test
-    fun duringWorkHasNoLockScreenGroup() {
-        settings(openPage = SettingsPage.DuringWork)
-        compose.onNodeWithText("锁屏时自动解锁").assertDoesNotExist()
-    }
 
     private class TrivialCipher : KeyCipher {
         override fun encrypt(plain: ByteArray) = plain

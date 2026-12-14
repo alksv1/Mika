@@ -21,6 +21,7 @@
     <string name="device_access_save_failed">Could not save. Check the phone storage and try again.</string>
     <string name="device_local_title">Unlock automatically when locked</string>
     <string name="device_local_sub">Wakes and unlocks the phone when a task needs to use it</string>
+    <string name="device_local_credential_missing">No lock screen password saved yet. Tap to save it</string>
     <string name="device_local_unlock_failed">The task couldn’t wake or unlock the phone. Unlock it yourself, or check “Unlock automatically when locked” and the saved screen-lock credential under Settings › Phone control.</string>
     <string name="device_unlock_keys_refused">The task reached the screen-lock PIN or password, but Android refused Mika’s key presses, so nothing was typed. This doesn’t count as a wrong attempt; the next task will try again. %1$s</string>
     <string name="device_local_unlock_paused">Automatic unlock is paused. To resume it, save the screen-lock credential again under Settings › Phone control.</string>

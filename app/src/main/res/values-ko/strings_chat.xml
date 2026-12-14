@@ -256,7 +256,6 @@
     <string name="chat_usage_view_details">토큰 사용량 보기</string>
     <string name="chat_task_cost_estimate">약 %1$s</string>
     <string name="chat_task_cost_partial">%1$s(일부)</string>
-    <string name="chat_task_cost_unavailable">비용을 추정할 수 없음</string>
     <string name="follow_up_steer">이끌기</string>
     <string name="follow_up_queue">대기</string>
     <string name="follow_up_queue_hint">현재 작업이 끝나면 자동으로 시작합니다</string>

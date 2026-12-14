@@ -256,7 +256,6 @@
     <string name="chat_usage_view_details">Lihat penggunaan token</string>
     <string name="chat_task_cost_estimate">Perkiraan %1$s</string>
     <string name="chat_task_cost_partial">%1$s (sebagian)</string>
-    <string name="chat_task_cost_unavailable">Biaya tidak tersedia</string>
     <string name="follow_up_steer">Arahkan</string>
     <string name="follow_up_queue">Antrekan</string>
     <string name="follow_up_queue_hint">Dimulai setelah tugas saat ini selesai</string>

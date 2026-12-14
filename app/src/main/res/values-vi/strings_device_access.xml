@@ -21,6 +21,7 @@
     <string name="device_access_save_failed">Không thể lưu. Kiểm tra bộ nhớ điện thoại và thử lại.</string>
     <string name="device_local_title">Tự động mở khóa khi đang khóa</string>
     <string name="device_local_sub">Bật màn hình và mở khóa khi tác vụ cần thao tác điện thoại</string>
+    <string name="device_local_credential_missing">Chưa lưu mật khẩu màn hình khóa. Chạm để lưu</string>
     <string name="device_local_unlock_failed">Tác vụ không thể đánh thức hoặc mở khóa điện thoại. Hãy tự mở khóa, hoặc kiểm tra “Tự động mở khóa khi đang khóa” và thông tin khóa màn hình đã lưu trong Cài đặt › Điều khiển điện thoại.</string>
     <string name="device_unlock_keys_refused">Tác vụ đã đến màn hình nhập mã PIN hoặc mật khẩu khóa màn hình, nhưng Android từ chối các lần nhấn phím của Mika nên chưa có gì được nhập. Lần này không bị tính là nhập sai; tác vụ sau sẽ thử lại. %1$s</string>
     <string name="device_local_unlock_paused">Tự động mở khóa đang tạm dừng. Để tiếp tục, hãy lưu lại thông tin khóa màn hình trong Cài đặt › Điều khiển điện thoại.</string>

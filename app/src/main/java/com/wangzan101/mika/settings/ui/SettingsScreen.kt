@@ -128,9 +128,6 @@ fun SettingsScreen(
     onOpenPlans: () -> Unit = {},
     /** 小应用列表页(设置「能力」里「小应用」一行)。 */
     onOpenMiniApps: () -> Unit = {},
-    /** 任务运行里的「自主模式」:当前值和换它的办法。 */
-    autonomous: Boolean = false,
-    onAutonomous: (Boolean) -> Unit = {},
     /** 查到的新版本号;有它时「关于 Mika」一行写「x 可更新」带红点。 */
     updateVersion: String? = null,
     onOpenAbout: () -> Unit = {},
@@ -203,17 +200,7 @@ fun SettingsScreen(
     val slack = remember { (context.applicationContext as com.wangzan101.mika.MikaApp).slack }
     val flags = remember { FeatureFlags.get(context) }
     var splashSkip by remember { mutableStateOf(flags.splashSkip()) }
-    val pocketPrefs = remember { context.getSharedPreferences(com.wangzan101.mika.pocket.PocketGuardManager.PREFS, 0) }
-    // 口袋模式:防误触和做完锁屏合成一个开关;以前开了其中任一项的算开着,改的时候两项一起写
-    var pocket by remember {
-        mutableStateOf(
-            pocketPrefs.getBoolean(com.wangzan101.mika.pocket.PocketGuardManager.ENABLED, false) ||
-                pocketPrefs.getBoolean(com.wangzan101.mika.pocket.PocketGuardManager.LOCK_ON_COMPLETION, false),
-        )
-    }
-    var showTaskCost by remember { mutableStateOf(flags.showTaskCost()) }
     var operatingPace by remember { mutableStateOf(flags.operatingPace()) }
-    var tokenBudget by remember { mutableStateOf(flags.taskTokenBudget()) }
     val capsuleMode by remember(flags) { flags.capsuleModeChanges() }.collectAsState(flags.capsuleMode())
     var capsuleIdleOpacity by remember { mutableStateOf(flags.capsuleIdleOpacity()) }
     var capsuleCardScale by remember { mutableStateOf(flags.capsuleCardScale()) }
@@ -326,7 +313,6 @@ fun SettingsScreen(
             mcpServersCount = mcpServerList?.size, onOpenMcpServers = { page = SettingsPage.McpServers },
             memorySummary = rememberMemorySummary(remember { MemoryRuntime.of(context) }).value,
             onOpenMemory = onOpenMemory, onOpenSkills = onOpenSkills,
-            onOpenDuringWork = { page = SettingsPage.DuringWork },
             capsuleMode = capsuleMode, onOpenCapsule = { page = SettingsPage.Capsule },
             onOpenNotifications = { fix(notificationsFix(status)) },
             language = language, onOpenLanguage = { page = SettingsPage.Language },
@@ -402,28 +388,14 @@ fun SettingsScreen(
                 onOpenSelfCheck = { page = SettingsPage.SelfCheck },
                 blockedApps = remember { (context.applicationContext as com.wangzan101.mika.MikaApp).appAccess.state }.collectAsState().value.blocked.size,
                 onOpenAppAccess = { page = SettingsPage.AppAccess },
+                operatingPace = operatingPace, onOpenPace = { page = SettingsPage.AppPace },
+                pocketAvailable = remember { com.wangzan101.mika.pocket.PocketGuardManager.sensorsAvailable(context) },
                 screenOff = { com.wangzan101.mika.task.ui.ScreenOffGroup((context.applicationContext as com.wangzan101.mika.MikaApp).deviceAccess.settings) },
                 scrollState = pageScrolls.of(SettingsPage.PhoneOps),
             )
         }
         SettingsPage.Calls -> CallSettingsScreen((context.applicationContext as com.wangzan101.mika.MikaApp).calls, onBack = back, onOpenVoiceCatalog = onOpenVoiceCatalog)
-        SettingsPage.DuringWork -> DuringWorkScreen(
-            onBack = back,
-            autonomous = autonomous, onAutonomous = onAutonomous,
-            pocket = pocket, onPocket = {
-                pocketPrefs.edit()
-                    .putBoolean(com.wangzan101.mika.pocket.PocketGuardManager.ENABLED, it)
-                    .putBoolean(com.wangzan101.mika.pocket.PocketGuardManager.LOCK_ON_COMPLETION, it)
-                    .apply()
-                pocket = it
-            },
-            operatingPace = operatingPace, onOperatingPace = { flags.setOperatingPace(it); operatingPace = it },
-            onOpenAppPace = { page = SettingsPage.AppPace },
-            tokenBudget = tokenBudget, onTokenBudget = { flags.setTaskTokenBudget(it); tokenBudget = it },
-            showTaskCost = showTaskCost, onShowTaskCost = { flags.setShowTaskCost(it); showTaskCost = it },
-            scrollState = pageScrolls.of(SettingsPage.DuringWork),
-        )
-        SettingsPage.AppPace -> AppPaceScreen(operatingPace, flags, onBack = back)
+        SettingsPage.AppPace -> AppPaceScreen(operatingPace, onGlobal = { flags.setOperatingPace(it); operatingPace = it }, flags, onBack = back)
         SettingsPage.Language -> LanguageScreen(language, onLanguage = { AppLanguage.set(context, it) }, onBack = back)
         SettingsPage.Recommendations -> RecommendedTasksScreen(recommendedTasks, onBack = back)
         SettingsPage.Capsule -> CapsuleScreen(
@@ -559,7 +531,6 @@ internal fun SettingsContent(
     /** 记忆页(「数据与隐私」第一行)、技能页(「能力」最后一行)的入口;为空时不显示那一行。 */
     onOpenMemory: (() -> Unit)? = null,
     onOpenSkills: (() -> Unit)? = null,
-    onOpenDuringWork: () -> Unit = {},
     /** 悬浮胶囊此刻的选择,写在「悬浮胶囊」一行的右边。 */
     capsuleMode: CapsuleMode = CapsuleMode.DEFAULT,
     onOpenCapsule: () -> Unit = {},
@@ -644,7 +615,8 @@ internal fun SettingsContent(
             }
         }
 
-        // Mika 怎么对你:人格(行尾是现在在用的,主界面上没有别的地方显示它)、记忆(Mika 记得你什么)、做事的方式
+        // Mika 是谁、记得什么:人格(行尾是现在在用的,主界面上没有别的地方显示它)、记忆
+        if (onOpenPersonas != null || onOpenMemory != null) {
         CardGap()
         GroupCard {
             onOpenPersonas?.let { open ->
@@ -663,10 +635,7 @@ internal fun SettingsContent(
                     RowChevron()
                 }
             }
-            ListRow(
-                MikaIcons.Moon, stringResource(R.string.settings_during_work), first = onOpenPersonas == null && onOpenMemory == null,
-                onClick = onOpenDuringWork,
-            ) { RowChevron() }
+        }
         }
 
         // 界面:悬浮胶囊、语言与外观、通知

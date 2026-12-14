@@ -64,7 +64,7 @@ class SettingsScreenTest {
         compose.setContent {
             SettingsContent(
                 status = status, androidRelease = "14", mainModel = mainModel, onBack = {}, onProblem = onProblem,
-                onOpenModels = { opened += "models" }, onOpenPhoneOps = { opened += "phone" }, onOpenDuringWork = { opened += "work" },
+                onOpenModels = { opened += "models" }, onOpenPhoneOps = { opened += "phone" },
                 onOpenMessagingChannels = { opened += "messaging" }, onOpenProactive = { opened += "proactive" },
                 capsuleMode = CapsuleMode.DuringTasks, onOpenCapsule = { opened += "capsule" }, onOpenNotifications = { opened += "notifications" },
                 onOpenLanguage = { opened += "language" },
@@ -108,7 +108,7 @@ class SettingsScreenTest {
             SettingsContent(
                 status = ready, androidRelease = "14", mainModel = "DeepSeek", onBack = {}, onProblem = {}, onOpenModels = {},
                 onOpenCalls = {}, onOpenMessagingChannels = {}, onOpenProactive = {},
-                onOpenDuringWork = {}, capsuleMode = CapsuleMode.Always, onOpenCapsule = {}, onOpenNotifications = {},
+                capsuleMode = CapsuleMode.Always, onOpenCapsule = {}, onOpenNotifications = {},
                 onOpenBackup = {}, onOpenPersonas = {}, onOpenAdvanced = {},
                 versionName = "0.1.0", onOpenAbout = {},
             )
@@ -144,15 +144,15 @@ class SettingsScreenTest {
         home(opened = opened)
         // 首页:能力、远程、偏好、系统;定时任务、文件这些打开来做事的在侧栏
         // 技能在「能力」末尾(MCP 服务器后面),记忆在「偏好」里人格下面、通知上面;连接电脑在「远程」里接在消息渠道后面
-        for (t in listOf("模型", "手机操作", "读取通知", "MCP 服务器", "技能", "消息渠道", "连接电脑", "任务运行", "悬浮胶囊", "语言与外观", "记忆", "通知", "高级", "关于 Mika")) {
+        for (t in listOf("模型", "手机操作", "读取通知", "MCP 服务器", "技能", "消息渠道", "连接电脑", "悬浮胶囊", "语言与外观", "记忆", "通知", "高级", "关于 Mika")) {
             homeRow(t).performClick()
         }
-        assertEquals(listOf("models", "phone", "proactive", "mcp", "skills", "messaging", "computer", "work", "capsule", "language", "memory", "notifications", "advanced", "about"), opened)
+        assertEquals(listOf("models", "phone", "proactive", "mcp", "skills", "messaging", "computer", "capsule", "language", "memory", "notifications", "advanced", "about"), opened)
         // 技能写有几个,记忆写有几条
         compose.onNodeWithText("3 个").assertExists()
         compose.onNodeWithText("12 条").assertExists()
         // 应用访问在手机操作页里,首页不再单列
-        for (t in listOf("定时任务", "文件", "小应用", "记忆与技能", "常用任务", "应用访问")) compose.onAllNodesWithText(t).assertCountEquals(0)
+        for (t in listOf("定时任务", "文件", "小应用", "记忆与技能", "常用任务", "应用访问", "任务运行")) compose.onAllNodesWithText(t).assertCountEquals(0)
     }
 
     /** 高级只留两组:扩展(插件、文件与计算环境)和其他(网络代理、开发者选项),各行打开原来的子页;兼容性自检和脚本建定时任务不在这里。 */
@@ -205,15 +205,18 @@ class SettingsScreenTest {
         compose.onNodeWithText("不支持").assertIsDisplayed()
     }
 
-    /** 任务运行 › 操作节奏:快(默认)、标准、像人三选一,点了回调新值。 */
+    /** 手机操作 › 做事时的操作节奏:一行,右边写全局档位,点了打开操作节奏页。 */
     @Test
-    fun operatingPaceIsOneChoiceOfThree() {
-        val picked = mutableListOf<OperatingPace>()
-        compose.setContent { DuringWorkScreen(onBack = {}, onOperatingPace = { picked += it }) }
-        compose.onNodeWithText("操作节奏").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("像人").performScrollTo().performClick()
-        compose.onNodeWithText("快（默认）").performScrollTo().performClick()
-        assertEquals(listOf(OperatingPace.HUMAN, OperatingPace.FAST), picked)
+    fun operatingPaceIsOneRowOpeningItsPage() {
+        var opened = 0
+        compose.setContent {
+            PhoneOpsScreen(ready, "14", onProblem = {}, onBack = {}, operatingPace = OperatingPace.HUMAN, onOpenPace = { opened++ })
+        }
+        compose.onNodeWithText("做事时").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("work-pace").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("像人").assertIsDisplayed()
+        compose.onNodeWithTag("work-pace").performClick()
+        assertEquals(1, opened)
     }
 
     /** 首页「悬浮胶囊」一行写着当前的选择。 */
@@ -268,23 +271,6 @@ class SettingsScreenTest {
         assertEquals(listOf(SpeedFlags(deepLinks = true)), changed)
         scrollTo("小应用库自检")
         compose.onNodeWithText("小应用库自检").assertIsDisplayed()
-    }
-
-    /** 「自主模式」在任务运行最前面,默认关;点开关或整行都切换。 */
-    @Test
-    fun autonomousSwitchComesFirstAndToggles() {
-        val toggled = mutableListOf<Boolean>()
-        var on by mutableStateOf(false)
-        compose.setContent {
-            DuringWorkScreen(onBack = {}, autonomous = on, onAutonomous = { toggled += it; on = it })
-        }
-        compose.onNodeWithText(AutonomyCopy.GROUP).assertIsDisplayed()
-        compose.onNodeWithText(AutonomyCopy.TITLE).assertIsDisplayed()
-        compose.onNodeWithTag("work-autonomous").assertIsOff().performClick()
-        compose.onNodeWithTag("work-autonomous").assertIsOn()
-        compose.onNodeWithText(AutonomyCopy.TITLE).performClick()
-        compose.onNodeWithTag("work-autonomous").assertIsOff()
-        assertEquals(listOf(true, false), toggled)
     }
 
     /** 「看图定位已验证」挪到开发者选项:有看图模型才出现,点了切换。 */
@@ -408,7 +394,10 @@ class SettingsScreenTest {
         compose.onAllNodesWithText("安卓 14").assertCountEquals(0)
     }
 
-    /** 手机操作页一页说完:状态卡、连接方式四行、应用访问、跳过开屏广告、文件夹;没有二级页,没有断开;无障碍等旧行都不再占行。 */
+    /**
+     * 手机操作页一页说完:状态卡、连接方式(连着时收成一行,点开就地展开;root 只在有时出现)、应用访问、页底一张卡;
+     * 没有二级页,没有断开;无障碍等旧行都不再占行。
+     */
     @Test
     fun phoneOpsShowsStatusConnectionSplashAndFolders() {
         var opened = 0
@@ -429,15 +418,17 @@ class SettingsScreenTest {
         for (gone in listOf("无障碍服务", "手机数据", "高级设置", "保持在线", "断开并收回授权", "已就绪")) {
             compose.onAllNodesWithText(gone).assertCountEquals(0)
         }
-        compose.onNodeWithText("连接方式").assertExists()
+        // 连着时收成一行,写经哪条路;点开才有几条路,没 root 的手机不列 root
+        compose.onAllNodesWithTag("phone-wireless").assertCountEquals(0)
+        compose.onNodeWithTag("phone-connection").performScrollTo().performClick()
         compose.onNodeWithTag("phone-wireless").performScrollTo().performClick()
         compose.onNodeWithTag("phone-shizuku-status").performScrollTo().performClick()
-        compose.onNodeWithTag("helper-start-root").performScrollTo().assertExists()
+        compose.onAllNodesWithTag("helper-start-root").assertCountEquals(0)
         compose.onNodeWithTag("helper-start-usb").performScrollTo().performClick()
         compose.onNodeWithText("adb shell sh /x").assertExists()
         compose.onNodeWithText("自动跳过开屏广告").performScrollTo().assertExists()
         compose.onNodeWithTag("phone-folders").performScrollTo().performClick()
-        // 应用访问在「平时」一组,写禁用了几个,点了打开应用访问页
+        // 应用访问在「做事时」一组,写禁用了几个,点了打开应用访问页
         compose.onNodeWithText("已禁用 2 个").performScrollTo().assertExists()
         compose.onNodeWithTag("phone-app-access").performScrollTo().performClick()
         // 页尾兼容性自检,点了打开自检页
@@ -455,24 +446,34 @@ class SettingsScreenTest {
         compose.onNodeWithTag("phone-ops-status").performScrollTo().assertIsDisplayed()
     }
 
+    /** 内置助手没连上时连接方式默认展开,有 root 的手机列出 root。 */
+    @Test
+    fun connectionOpensWhenHelperIsDown() {
+        compose.setContent {
+            PhoneOpsScreen(ready.copy(builtinShell = BuiltinShellStatus.WirelessDebuggingOff), "14", onProblem = {}, onBack = {}, rootPresent = true)
+        }
+        compose.onNodeWithTag("phone-wireless").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("helper-start-root").performScrollTo().assertIsDisplayed()
+    }
+
     /**
-     * 任务运行只有一页:自主模式、口袋模式(一个开关)、操作节奏、费用;亮屏、静音、并行、步数这些不放出来,
-     * 也没有「用量和上限」「高级设置」两个子页。
+     * 「做事时」只有应用访问和操作节奏:自主模式去掉(付款一律先问),口袋模式一直开着、只在下面说一句;
+     * 亮屏、静音、并行、步数这些照旧不放出来;安卓 12 以下手机操作用不了,「做事时」整组不显示。
      */
     @Test
-    fun duringWorkIsOnePage() {
-        val pocket = mutableListOf<Boolean>()
-        compose.setContent { DuringWorkScreen(onBack = {}, onPocket = { pocket += it }) }
-        for (t in listOf("屏幕保持常亮", "被操作的 App 静音", "同时操作手机", "每个任务的步数上限", "用量和上限", "高级设置", "任务做完自动锁屏")) {
+    fun workRowsLiveInPhoneOps() {
+        var status by mutableStateOf(ready)
+        compose.setContent {
+            PhoneOpsScreen(status, "14", onProblem = {}, onBack = {}, blockedApps = 0, operatingPace = OperatingPace.FAST, pocketAvailable = true)
+        }
+        for (t in listOf("屏幕保持常亮", "被操作的 App 静音", "同时操作手机", "每个任务的步数上限", "任务做完自动锁屏", "每个任务的 Token 预算", "自主模式", "口袋模式")) {
             compose.onAllNodesWithText(t).assertCountEquals(0)
         }
-        compose.onNodeWithText("口袋模式").assertIsDisplayed()
-        compose.onNodeWithText("每个任务的 Token 预算").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("显示任务费用").performScrollTo().assertIsDisplayed()
-        if (com.wangzan101.mika.pocket.PocketGuardManager.sensorsAvailable(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext)) {
-            compose.onNodeWithTag("work-pocket-guard").performScrollTo().performClick()
-            assertEquals(listOf(true), pocket)
-        }
+        compose.onNodeWithTag("work-pace").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("放进口袋自动黑屏防误触", substring = true).performScrollTo().assertIsDisplayed()
+        status = ready.copy(sdkInt = 30)
+        compose.onAllNodesWithText("做事时").assertCountEquals(0)
+        compose.onAllNodesWithTag("work-pace").assertCountEquals(0)
     }
 
     /** 悬浮胶囊:两条滑杆说明删掉,三模式差异说明保留。 */

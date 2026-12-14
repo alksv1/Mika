@@ -269,7 +269,6 @@
     <string name="chat_usage_view_details">View token usage</string>
     <string name="chat_task_cost_estimate">Est. %1$s</string>
     <string name="chat_task_cost_partial">%1$s (partial)</string>
-    <string name="chat_task_cost_unavailable">Cost unavailable</string>
     <string name="follow_up_steer">Steer</string>
     <string name="follow_up_queue">Queue</string>
     <string name="follow_up_queue_hint">Starts after the current task finishes</string>

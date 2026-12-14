@@ -20,7 +20,7 @@ Whether a model can see images: if the provider's model list says, Mika goes by 
 
 ## Check task cost
 
-When using the official DeepSeek API, turn on **Show task cost** under the Cost group of **Settings › Task running**. After a new task ends, the estimate appears in Chinese yuan next to the token count. Mika uses the official price table and the usage recorded for the task. It shows a range during possible weekday peak hours and marks estimates as partial when some requests cannot be priced. Check your DeepSeek bill for the final charge.
+When using the official DeepSeek API, open a finished task's details and look under "More details": the "Cost" row shows an estimate in Chinese yuan, with nothing to turn on. Other providers cannot be priced, so the row does not appear. Mika uses the official price table and the usage recorded for the task. It shows a range during possible weekday peak hours and marks estimates as partial when some requests cannot be priced. Check your DeepSeek bill for the final charge.
 
 ## Jev decision model (optional)
 

@@ -77,8 +77,6 @@ data class TimelineHeader(
     val persona: String? = null,
     /** 用了几步(和 [stepLimit] 一起显示);步数用完后的最后一轮收尾记作第上限加一步,不算一步,所以不超过上限。 */
     val stepsUsed: Int = 0,
-    /** 整个运行共享的已报告 Token 预算；旧记录或不限制为 null。 */
-    val tokenBudget: Long? = null,
     /** 全部计量调用的已报告输入加输出；运行中尚无总计事件时先显示主循环用量。 */
     val tokensUsed: Long = 0,
     val usedMemory: List<String> = emptyList(),
@@ -137,7 +135,6 @@ class RunTimelineViewModel(
             stepLimit = started?.stepLimit,
             persona = events.filterIsInstance<RunEvent.State>().lastOrNull { it.name == "persona" }?.detail,
             stepsUsed = metrics?.steps?.let { n -> started?.stepLimit?.let { minOf(n, it) } ?: n } ?: 0,
-            tokenBudget = started?.tokenBudget,
             tokensUsed = metrics?.let { m ->
                 if (m.allInputTokens != null || m.allOutputTokens != null) (m.allInputTokens ?: 0) + (m.allOutputTokens ?: 0) else m.tokens
             } ?: 0,

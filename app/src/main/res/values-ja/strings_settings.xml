@@ -11,7 +11,6 @@
     <string name="settings_model">モデル</string>
     <string name="settings_not_set">未設定</string>
     <string name="settings_phone_ops">スマホの操作</string>
-    <string name="settings_during_work">タスクの実行</string>
     <string name="settings_saved_data">保存したデータ</string>
     <string name="settings_advanced">詳細設定</string>
     <string name="settings_sandbox">ファイルと計算環境</string>
@@ -26,6 +25,7 @@
     <string name="settings_status">状態</string>
     <string name="settings_a11y">ユーザー補助サービス</string>
     <string name="settings_pace">操作のペース</string>
+    <string name="settings_pace_all_apps">すべてのアプリ</string>
     <string name="settings_pace_fast">速い(デフォルト)</string>
     <string name="settings_pace_fast_short">速い</string>
     <string name="settings_pace_fast_detail">ステップ間で止まりません</string>
@@ -193,9 +193,6 @@
     <string name="mcp_custom_timeout">接続タイムアウト(秒)</string>
     <string name="mcp_custom_preview">結果プレビューの長さ</string>
     <string name="mcp_custom_budget">タスクあたりのコスト上限</string>
-    <string name="settings_show_task_cost">タスクの費用を表示</string>
-    <string name="settings_task_token_budget">タスクごとの Token 予算</string>
-    <string name="settings_task_token_budget_sub">プロバイダーが報告した入力・出力 Token のみを集計します。予算に達すると次のリクエストを開始しません。実行中のリクエストで予算を超える場合があり、使用量が報告されない呼び出しは 0 として扱います。</string>
     <string name="settings_token_budget_unlimited">制限なし</string>
     <string name="settings_token_budget_custom">カスタム Token 予算</string>
     <string name="settings_token_budget_apply">使用</string>
@@ -211,7 +208,6 @@
     <string name="settings_search_empty">一致する設定はありません</string>
     <string name="settings_splash_skip">起動広告を自動スキップ</string>
     <string name="settings_splash_skip_sub">自分でアプリを開いたとき「スキップ」を押します</string>
-    <string name="settings_work_group_pocket">ポケットの中</string>
     <plurals name="settings_memory_count">
         <item quantity="other">%1$d 件</item>
     </plurals>

@@ -118,24 +118,11 @@ class SettingsSearchScreenTest {
 
         query = ""
         compose.waitForIdle()
-        compose.onNodeWithTag("settings-search-input").performTextInput("Token 预算")
-        compose.onNodeWithTag("settings-search-${SettingsFocusKey.TOKEN_BUDGET}").performClick()
-        assertEquals(
-            listOf(
-                SettingsDestination.Proxy,
-                SettingsDestination.Page(SettingsPage.DuringWork, SettingsFocusKey.TOKEN_BUDGET),
-            ),
-            opened,
-        )
-
-        query = ""
-        compose.waitForIdle()
         compose.onNodeWithTag("settings-search-input").performTextInput("深色")
         compose.onNodeWithTag("settings-search-${SettingsFocusKey.APPEARANCE}").performClick()
         assertEquals(
             listOf(
                 SettingsDestination.Proxy,
-                SettingsDestination.Page(SettingsPage.DuringWork, SettingsFocusKey.TOKEN_BUDGET),
                 SettingsDestination.Page(SettingsPage.Language, SettingsFocusKey.APPEARANCE),
             ),
             opened,

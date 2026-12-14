@@ -207,12 +207,11 @@
     <string name="phone_trouble_wireless_allow">確認が出たら「許可」を選び、「このネットワークで常に許可」にチェック</string>
     <string name="phone_trouble_wireless_wifi">インターネット接続は不要。Wi-Fi につながっていれば大丈夫です</string>
     <string name="phone_success_sub">Mika がアプリを操作できるようになりました</string>
-    <string name="phone_ops_group_during">普段</string>
+    <string name="phone_ops_group_work">作業中</string>
     <string name="phone_via_usb">USB デバッグ</string>
     <string name="phone_wireless_paired">ペア設定済み</string>
     <string name="phone_wireless_not_paired">未ペア設定</string>
     <string name="phone_start_usb">パソコンから起動（USB）</string>
-    <string name="phone_root_none">このスマホにはありません</string>
     <string name="phone_helper_via">%1$s で接続中</string>
     <string name="phone_connection">接続方法</string>
     <string name="phone_ops_ready">このスマホを操作できます</string>

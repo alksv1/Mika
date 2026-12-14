@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task.ui
 
+import com.wangzan101.mika.ui.components.LocalFocusTarget
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import android.app.ActivityManager
@@ -41,8 +42,9 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 
 /**
- * 设置 › 手机操作里的「熄屏和锁屏时」一组:锁屏时自动解锁(开关和锁屏凭据,见 [DeviceAccessSection])、电池用量、精确闹钟。
- * 管的是熄屏、锁屏时 Mika 还能不能干活,所有任务共用,不只定时任务。电池和闹钟只读状态、跳到系统标准设置页。
+ * 设置 › 手机操作里的「熄屏和锁屏时」一组:锁屏时自动解锁(开关和锁屏凭据合一行,见 [DeviceAccessSection])、电池用量、精确闹钟。
+ * 管的是熄屏、锁屏时 Mika 还能不能干活,所有任务共用,不只定时任务。电池和闹钟只读状态、跳到系统标准设置页;
+ * 它们只在要处理时出现(电池受限、闹钟没开),或从搜索找它们进来时亮出来。
  * 定时任务页只在有要处理的项时放一行 [ScreenOffSummaryRow],点了跳到这里。
  */
 @Composable
@@ -54,6 +56,9 @@ internal fun ScreenOffGroup(settings: DeviceAccessSettings) {
         openFailed = !openFirst(context, *intents)
     }
     val appDetails = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+    val focusId = LocalFocusTarget.current?.current?.id
+    val showBattery = remember { focusId == SettingsFocusKey.SCREEN_OFF_BATTERY } || readiness.battery == PlanBatteryPolicy.Restricted
+    val showAlarm = remember { focusId == SettingsFocusKey.SCREEN_OFF_ALARM } || !readiness.exactAlarm
 
     GroupLabel(tr(R.string.plans_screen_off_title))
     GroupCard(
@@ -61,7 +66,7 @@ internal fun ScreenOffGroup(settings: DeviceAccessSettings) {
         noteColor = if (openFailed) MikaTheme.colors.bad else Color.Unspecified,
     ) {
         DeviceAccessSection(settings, localTasks = true)
-        ListRow(
+        if (showBattery) ListRow(
             MikaIcons.Leaf, tr(R.string.plans_screen_off_battery),
             subtitle = if (readiness.battery == PlanBatteryPolicy.Restricted) tr(R.string.plans_screen_off_battery_restricted_sub) else null,
             // 受限要在应用详情的电池页里改;其余去系统标准的「电池优化」列表
@@ -79,7 +84,7 @@ internal fun ScreenOffGroup(settings: DeviceAccessSettings) {
             }
             RowChevron()
         }
-        ListRow(
+        if (showAlarm) ListRow(
             MikaIcons.Alarm, tr(R.string.plans_screen_off_alarm),
             onClick = { open(TriggerRuntime.exactAlarmSettings(context), appDetails) },
             modifier = Modifier.testTag("plan-screen-off-alarm").focusHighlightTarget(SettingsFocusKey.SCREEN_OFF_ALARM),
