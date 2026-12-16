@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.DocumentsContract as Docs
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wangzan101.mika.ChineseUi
@@ -80,6 +81,44 @@ class GrantedFolderFilesDeviceTest {
             assertEquals(grant.path, GrantedFolderFiles(context).grants().single { it.name == testName }.path)
             compose.waitUntil(10_000) { compose.onAllNodesWithText(testName).fetchSemanticsNodes().isNotEmpty() }
             snapshot("authorized")
+            // Settings controls: description save/clear and the per-folder write switch persist across store instances.
+            compose.onNodeWithText(testName).performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("文件夹简介").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("文件夹简介").performClick()
+            compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(hasSetTextAction()).performTextReplacement("学习资料")
+            compose.onNodeWithText("保存").performClick()
+            compose.waitUntil(10_000) { DeviceDirectoryStore(preferences).description(grant.path) == "学习资料" }
+            compose.waitForIdle()
+            compose.onNodeWithText(testName).performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("文件夹简介").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("文件夹简介").performClick()
+            compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(hasSetTextAction()).performTextReplacement("")
+            compose.onNodeWithText("保存").performClick()
+            compose.waitUntil(10_000) { DeviceDirectoryStore(preferences).description(grant.path).isEmpty() }
+            compose.waitForIdle()
+            compose.onNodeWithText(testName).performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("允许写入").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription("允许写入").performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithText("只读").fetchSemanticsNodes().isNotEmpty() &&
+                    !GrantedFolderFiles(context, DeviceDirectoryStore(preferences)).grants().single { it.path == grant.path }.writable
+            }
+            compose.waitForIdle()
+            expectError("folder_access_denied") { folders.write("${grant.path}/readonly.md", "x".toByteArray(), null, false) }
+            compose.onNodeWithContentDescription("允许写入").performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithText("可读写").fetchSemanticsNodes().isNotEmpty() &&
+                    GrantedFolderFiles(context, DeviceDirectoryStore(preferences)).grants().single { it.path == grant.path }.writable
+            }
+            compose.waitForIdle()
+            Espresso.pressBack()
+            compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("允许写入").fetchSemanticsNodes().isEmpty() }
+            // Nested/Download paths are invalid roots: reject them before touching the persisted write setting.
+            expectError("invalid_folder") { folders.setWriteEnabled("${grant.path}/nested", false) }
+            expectError("invalid_folder") { folders.setWriteEnabled(FolderFiles.DOWNLOAD, true) }
+            assertTrue(GrantedFolderFiles(context, DeviceDirectoryStore(preferences)).grants().single { it.path == grant.path }.writable)
             val screen = Proxy.newProxyInstance(ScreenPort::class.java.classLoader, arrayOf(ScreenPort::class.java)) { _, m, _ ->
                 when (m.name) {
                     "getAppAccess" -> com.wangzan101.mika.core.device.access.AppAccessPolicy.ALLOW

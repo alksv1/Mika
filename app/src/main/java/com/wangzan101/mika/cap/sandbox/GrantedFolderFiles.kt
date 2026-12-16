@@ -90,14 +90,21 @@ class GrantedFolderFiles(
 
     /** Write policy changes and writes share the same process-wide lock, including across task instances. */
     fun setWriteEnabled(path: String, enabled: Boolean) = synchronized(lock) {
-        if (enabled && guarded { resolveGrant(path).access } == WriteAccess.ProviderReadOnly)
+        val tree = guarded { resolveRoot(path) }
+        if (enabled && tree.access == WriteAccess.ProviderReadOnly)
             fail("folder_access_denied", "The provider only allows read access to this folder.")
         store.setWriteEnabled(path, enabled)
     }
 
-    fun requireRoot(path: String) = guarded {
+    fun requireRoot(path: String) {
+        guarded { resolveRoot(path) }
+    }
+
+    private fun resolveRoot(path: String): Tree {
+        if (path == FolderFiles.DOWNLOAD) fail("invalid_folder", "Choose a listed root folder.")
         val tree = resolveGrant(path)
         if (tree.parts.isNotEmpty() || !tree.root.directory) fail("invalid_folder", "Choose a listed root folder.")
+        return tree
     }
 
     fun authorize(uri: Uri, flags: Int, replacing: String? = null) = synchronized(lock) {
@@ -293,20 +300,11 @@ class GrantedFolderFiles(
         val uri = existing?.let { document(tree.uri, it.id) } ?: Docs.createDocument(resolver,
             document(tree.uri, parent.id), if (name.endsWith(".md", true)) "text/markdown" else "text/plain", name)
             ?: fail("folder_write_failed", "The file could not be created.")
-        try {
-            if (metadata(uri).name != name) fail("folder_name_changed", "The provider changed the requested file name.")
-            writeBytes(uri, bytes)
-            if (!readText(uri, metadata(uri)).contentEquals(bytes)) throw IOException("Read-back mismatch")
-        } catch (error: Exception) {
-            // SAF has no cross-provider atomic replace. Best-effort restore, and never report a failed write as success.
-            val restored = try {
-                if (old == null) Docs.deleteDocument(resolver, uri)
-                else { writeBytes(uri, old); readText(uri, metadata(uri)).contentEquals(old) }
-            } catch (_: Exception) { false }
-            fail("folder_write_failed", if (restored) "Saving failed; the previous contents were preserved."
-                else "Saving failed and the file may have changed. Read it before trying again.")
-        }
-        bytes
+        commitVerifiedWrite(old, bytes,
+            check = { if (metadata(uri).name != name) fail("folder_name_changed", "The provider changed the requested file name.") },
+            write = { writeBytes(uri, it) },
+            read = { readText(uri, metadata(uri)) },
+            delete = { Docs.deleteDocument(resolver, uri) })
     }
 
     private fun writeBytes(uri: Uri, bytes: ByteArray) {

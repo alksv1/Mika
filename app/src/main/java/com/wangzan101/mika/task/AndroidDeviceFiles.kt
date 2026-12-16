@@ -3,6 +3,7 @@ package com.wangzan101.mika.task
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import com.wangzan101.mika.cap.phone.shell.HelperHub
+import com.wangzan101.mika.cap.phone.shell.validDeviceFileName
 import com.wangzan101.mika.cap.sandbox.AndroidSandbox
 import com.wangzan101.mika.cap.sandbox.AttachmentLimits
 import com.wangzan101.mika.cap.sandbox.GrantedFolderFiles
@@ -88,6 +89,44 @@ internal fun rootPage(grants: List<DeviceFileEntry>, downloadAvailable: Boolean,
     return DeviceFilePage(page, if (remaining.size > limit) page.last().path else null)
 }
 
+/** Search roots use the same availability rule as listing roots: offline Download is not advertised. */
+internal fun deviceSearchRoots(grantRoots: Map<String, Boolean>, downloadAvailable: Boolean): Map<String, Boolean> = buildMap {
+    putAll(grantRoots)
+    if (downloadAvailable) put(FolderFiles.DOWNLOAD, true)
+}
+
+/** Keep helper filenames inside Download even if a buggy or outdated helper returns something else. */
+internal fun parseDownloadEntries(names: List<String>?, sizes: LongArray?, modified: LongArray?): List<DeviceFileEntry> {
+    if (names == null) throw SandboxError("helper_error", "Missing file list.", true)
+    val validSizes = sizes?.takeIf { it.size == names.size }
+    val validModified = modified?.takeIf { it.size == names.size }
+    return names.mapIndexedNotNull { index, name ->
+        if (!validDeviceFileName(name)) return@mapIndexedNotNull null
+        DeviceFileEntry(name, "${FolderFiles.DOWNLOAD}/$name", false,
+            validSizes?.get(index)?.takeIf { it >= 0 }, validModified?.get(index)?.takeIf { it >= 0 })
+    }
+}
+
+internal fun parseDownloadReply(reply: Bundle): List<DeviceFileEntry> =
+    parseDownloadEntries(reply.getStringArrayList("names"), reply.getLongArray("sizes"), reply.getLongArray("modified"))
+
+/** Actionable messages for helper failures; search responses keep the short status codes. */
+internal fun helperStatusMessage(status: String): String = when (status) {
+    "helper_unavailable" -> "Phone helper is unavailable. Reconnect the built-in helper and try again. If it still fails, update Mika."
+    "helper_incompatible" -> "The phone helper is incompatible with this version of Mika. Update Mika, reconnect the built-in helper, and try again."
+    "policy_unsynced" -> "Download access is not synced with the phone helper. Toggle “Read files in Download” off and on, reconnect the helper, or update Mika if the helper is outdated, then try again."
+    "policy_changed" -> "Download access changed while reading. Check the folder settings and try again."
+    "policy_disabled" -> "Reading Download is turned off. Enable “Read files in Download” in Mika settings first."
+    "denied" -> "The phone helper denied access. Check that Download access is on and the file is directly in Download."
+    "not_found" -> "The file no longer exists in Download."
+    "not_file" -> "Only regular files directly in Download can be opened."
+    "not_directory" -> "Download is unavailable on this device."
+    "invalid" -> "The phone helper rejected the request. Update Mika and the built-in helper, then try again."
+    "io_error" -> "The phone helper could not read this file. Try again."
+    "helper_error" -> "The phone helper returned an unexpected response. Reconnect the built-in helper and try again."
+    else -> "Could not access the device file ($status)."
+}
+
 internal class AndroidDeviceFiles(
     private val hub: HelperHub,
     private val directoryStore: DeviceDirectoryStore,
@@ -130,21 +169,11 @@ internal class AndroidDeviceFiles(
         requireDownload()
         val reply = callHelper { hub.listFiles(cursor, count) }
         requireOk(reply)
-        DeviceFilePage(downloadEntries(reply), reply.getString("next"))
-    }
-
-    private fun downloadEntries(reply: Bundle): List<DeviceFileEntry> {
-        val names = reply.getStringArrayList("names") ?: throw failure("helper_error", "Missing file list.")
-        val sizes = reply.getLongArray("sizes")
-        val modified = reply.getLongArray("modified")
-        return names.mapIndexed { i, name ->
-            DeviceFileEntry(name, "${FolderFiles.DOWNLOAD}/$name", false, sizes?.getOrNull(i), modified?.getOrNull(i))
-        }
+        DeviceFilePage(parseDownloadReply(reply), reply.getString("next"))
     }
 
     override suspend fun search(query: DeviceFileSearchQuery): DeviceFileSearchResult = withContext(Dispatchers.IO) {
-        val roots = folders?.roots().orEmpty().toMutableMap()
-        if (directoryStore.download().enabled) roots[FolderFiles.DOWNLOAD] = true
+        val roots = deviceSearchRoots(folders?.roots().orEmpty(), downloadAvailable)
         searchDirectories(query, roots, android.os.SystemClock::elapsedRealtime) { scope ->
             if (scope.path != FolderFiles.DOWNLOAD) return@searchDirectories granted().search(scope)
             requireDownload()
@@ -154,7 +183,7 @@ internal class AndroidDeviceFiles(
             val status = reply.getString("status") ?: "helper_error"
             if (status != "ok") DeviceFileSearchResult(emptyList(), reply.getInt("visited"), false,
                 failed = mapOf(FolderFiles.DOWNLOAD to status))
-            else DeviceFileSearchResult(downloadEntries(reply), reply.getInt("visited"), reason != null, reason)
+            else DeviceFileSearchResult(parseDownloadReply(reply), reply.getInt("visited"), reason != null, reason)
         }
     }
 
@@ -181,13 +210,15 @@ internal class AndroidDeviceFiles(
 
     private fun requireOk(response: Bundle) {
         val status = response.getString("status") ?: "helper_error"
-        if (status != "ok") throw failure(status, "Could not access the device file ($status).")
+        if (status != "ok") throw failure(status, helperStatusMessage(status))
     }
 
     private inline fun <T> callHelper(block: () -> T): T = try {
         block()
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
-        throw failure("helper_unavailable", "Phone helper is unavailable. Reconnect it and try again.")
+        throw failure("helper_unavailable", helperStatusMessage("helper_unavailable"))
     }
 
     private fun failure(code: String, message: String) = SandboxError(code, message, recoverable = true)

@@ -585,9 +585,11 @@ class ShellService(
     override fun setDeviceFilePolicy(protocol: Int, session: String?, revision: Long, enabled: Boolean): Bundle = asCallAudioShell {
         synchronized(filePolicyLock) {
             fun reply(status: String) = Bundle().apply {
-                putString("status", status); putInt("protocol", 2); putString("session", session); putLong("revision", revision)
+                putString("status", status); putInt("protocol", DEVICE_FILE_POLICY_PROTOCOL)
+                putString("session", session); putLong("revision", revision)
             }
-            if (protocol != 2 || session.isNullOrBlank() || session.length > 64 || revision < 0) return@synchronized reply("invalid")
+            if (protocol != DEVICE_FILE_POLICY_PROTOCOL || session.isNullOrBlank() || session.length > 64 || revision < 0)
+                return@synchronized reply("invalid")
             val previous = filePolicy?.takeIf { it.session == session }
             if (previous != null && revision <= previous.revision) {
                 return@synchronized reply(if (revision == previous.revision && enabled == previous.policy.enabled) "ok" else "stale_policy")

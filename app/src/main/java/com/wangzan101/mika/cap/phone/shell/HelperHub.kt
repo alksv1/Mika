@@ -67,22 +67,43 @@ class HelperHub internal constructor(
     /** Revoke a previously installed policy even if the user never opens Download again. */
     fun syncDownload() = synchronized(deviceFilesLock) {
         val policy = directoryStore.download()
-        runCatching { shell.value?.setDeviceFilePolicy(2, deviceFilesSession, policy.revision, policy.enabled) }
+        runCatching {
+            shell.value?.setDeviceFilePolicy(DEVICE_FILE_POLICY_PROTOCOL, deviceFilesSession, policy.revision, policy.enabled)
+        }
         Unit
     }
 
+    private fun policyStatus(status: String) = Bundle().apply { putString("status", status) }
+
     /** Reinstall the current policy before each operation, including after a reconnect. */
     private inline fun deviceFileCall(block: (IMikaShell) -> Bundle): Bundle = synchronized(deviceFilesLock) {
-        val sh = shell.value ?: throw IOException("Phone helper unavailable")
+        val sh = shell.value ?: return@synchronized policyStatus("helper_unavailable")
         val policy = directoryStore.download()
-        val ack = sh.setDeviceFilePolicy(2, deviceFilesSession, policy.revision, policy.enabled)
-        if (ack?.getString("status") != "ok" || ack.getInt("protocol") != 2 || ack.getString("session") != deviceFilesSession ||
-            ack.getLong("revision", -1) != policy.revision || !policy.enabled || policy != directoryStore.download())
-            return@synchronized Bundle().apply { putString("status", "policy_unsynced") }
+        if (!policy.enabled) return@synchronized policyStatus("policy_disabled")
+        val ack = try {
+            sh.setDeviceFilePolicy(DEVICE_FILE_POLICY_PROTOCOL, deviceFilesSession, policy.revision, policy.enabled)
+        } catch (_: Exception) {
+            val alive = runCatching { sh.asBinder().pingBinder() }.getOrDefault(false)
+            return@synchronized policyStatus(if (alive) "helper_incompatible" else "helper_unavailable")
+        }
+        when (DeviceFilePolicySync.classify(
+            protocol = ack?.getInt("protocol", 0),
+            status = ack?.getString("status"),
+            session = ack?.getString("session"),
+            revision = ack?.getLong("revision", -1),
+            expectedSession = deviceFilesSession,
+            expectedRevision = policy.revision,
+            enabled = policy.enabled,
+        )) {
+            DeviceFilePolicySync.Synced -> Unit
+            DeviceFilePolicySync.Unsynced -> return@synchronized policyStatus("policy_unsynced")
+            DeviceFilePolicySync.Incompatible -> return@synchronized policyStatus("helper_incompatible")
+        }
+        if (policy != directoryStore.download()) return@synchronized policyStatus("policy_changed")
         val response = block(sh)
         if (shell.value !== sh || directoryStore.download() != policy) {
             response.getParcelable<ParcelFileDescriptor>("fd")?.close()
-            Bundle().apply { putString("status", "policy_changed") }
+            policyStatus("policy_changed")
         } else response
     }
 
