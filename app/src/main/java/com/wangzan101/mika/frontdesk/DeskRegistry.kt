@@ -18,6 +18,7 @@ import com.wangzan101.mika.core.frontdesk.ReportPolicy
 import com.wangzan101.mika.core.frontdesk.deskBackground
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.miniapp.MiniApps
+import com.wangzan101.mika.task.ConfirmationNotifier
 import com.wangzan101.mika.task.SteerNote
 import com.wangzan101.mika.task.SteerState
 import com.wangzan101.mika.task.TaskRun
@@ -74,6 +75,7 @@ class DeskRegistry(
             documentsOf = { id -> DeskResultFiles.documents(app, app.conversations, id) },
             projectOf = app.workspaceResolver::projectIdOf,
             closing = app.taskState.closing,
+            appLabel = { ConfirmationNotifier.appLabel(app, it) },
         ),
         DeskNotifier(app.conversations) { DeskNotifier.post(app, it) },
         AppDeskMemory(
@@ -181,6 +183,7 @@ private class TaskRunDesk(private val app: MikaApp, private val run: TaskRun) : 
     override val conversationId: String get() = run.conversationId
     override val key: String get() = run.key
     override val state: StateFlow<TaskState> get() = run.state
+    override val activities get() = run.activities
     override val runId: String? get() = run.runId.value
     override fun steer(words: String): Boolean = steerLocally(words, run::steer) { run.steers.value }
     override fun answer(words: String) = TaskService.answer(app, words, run.key)

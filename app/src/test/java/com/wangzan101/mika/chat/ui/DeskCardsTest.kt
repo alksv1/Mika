@@ -57,4 +57,10 @@ class DeskCardsTest {
         assertEquals(TimelineState.Current, steps[0].cardState(last = true, waiting = false))
         assertEquals(TimelineState.Paused, steps[0].cardState(last = true, waiting = true))
     }
+
+    @Test fun rawUrlAndUnknownToolStayOutOfActionText() {
+        val attempt = RunEvent.Activity(100, 1, "act", "private_tool", "https://example.org/path?token=secret", failed = true)
+        val step = deskActionSteps(listOf(attempt), { it }, { it }).single()
+        assertEquals("其他操作 · example.org · 没成功", step.text)
+    }
 }

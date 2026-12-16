@@ -144,10 +144,11 @@ internal object ChatReduce {
         return out
     }
 
-    /** 活动对象给人看的说法:包名换成 App 名,「网站 域名」只留域名。 */
+    /** 活动对象给人看的说法:包名换成 App 名,网页只留域名(打开网页失败时对象可能是带查询参数的整条网址)。 */
     internal fun where(target: String, appLabel: (String) -> String): String? = when {
         target.isBlank() -> null
         target.startsWith(SITE_PREFIX) -> target.removePrefix(SITE_PREFIX)
+        target.startsWith("https://") || target.startsWith("http://") -> runCatching { java.net.URI(target).host }.getOrNull()
         com.wangzan101.mika.core.tool.PACKAGE_NAME_RE.matches(target) -> appLabel(target)
         else -> target
     }

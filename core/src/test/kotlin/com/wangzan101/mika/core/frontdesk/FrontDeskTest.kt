@@ -2,6 +2,7 @@ package com.wangzan101.mika.core.frontdesk
 
 import com.wangzan101.mika.core.agent.FailKind
 import com.wangzan101.mika.core.agent.GateReason
+import com.wangzan101.mika.core.agent.RunProgress
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
 import com.wangzan101.mika.core.safety.gate.IrrevAction
@@ -305,6 +306,37 @@ class FrontDeskTest {
         val done = desk.active.value.single()
         assertEquals(null, done.need)
         assertEquals(7, done.steps.size)
+    }
+
+    @Test
+    fun waitingForTheNextReplyKeepsTheLastProgressAndItsTime() = runTest {
+        val state = port.add("t1", running(" [1,2] ").copy(reason = "核对「明天」 （30，40）"))
+        val desk = desk()
+        desk.track("t1", "查日程")
+        runCurrent()
+        val first = desk.active.value.single()
+        assertEquals("核对「明天」", first.line)
+        now = 1_000
+        state.value = TaskState.Running(2, "phone_observe", preview = "还没说完")
+        runCurrent()
+        assertEquals(first, desk.active.value.single())
+
+        now = 2_000
+        val progress = RunProgress.Task("已核对", 2, 4, "下午")
+        state.value = TaskState.Running(2, "", progress = progress)
+        runCurrent()
+        val updated = desk.active.value.single()
+        assertEquals(2_000L, updated.updatedAt)
+        assertEquals("已核对 · 2/4 · 下午", updated.line)
+        now = 3_000
+        state.value = TaskState.Running(3, "task_progress", progress = progress)
+        runCurrent()
+        assertEquals(updated, desk.active.value.single())
+        assertTrue(DeskBoard.render(desk.active.value)!!.endsWith("核对「明天」 → 已核对 · 2/4 · 下午"))
+
+        state.value = TaskState.Held(GateReason.queued("等候"))
+        runCurrent()
+        assertEquals(null, desk.active.value.single().line)
     }
 
     @Test

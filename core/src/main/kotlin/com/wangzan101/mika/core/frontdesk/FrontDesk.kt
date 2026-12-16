@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.frontdesk
 
+import com.wangzan101.mika.core.agent.RunProgress
 import com.wangzan101.mika.core.agent.TaskState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -9,6 +10,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -26,7 +30,7 @@ data class DeskStep(val text: String, val atMs: Long, val failed: Boolean = fals
 data class DeskNeed(val prompt: String?, val options: List<String>? = null, val action: ActionKind? = null)
 
 /**
- * 前台列出的一件任务:[line] 是当前一句话(任务写的原话),[position] 是排队时排第几(从 1 起)。
+ * 前台列出的一件任务:[line] 是当前一句话,[position] 是排队时排第几(从 1 起)。
  * [goal] 是交给后台的原话;[startedAt] 是开始做的时刻(排队时为 null);[steps] 是到此刻走过的每一步
  * (一步不丢,最新的在最后);[need] 是要你处理时在等你做的事;[updatedAt] 是最近一次有变化的时刻。
  */
@@ -43,6 +47,8 @@ data class DeskTaskView(
     val updatedAt: Long = 0L,
     /** 在等手机座位时占着手机的那个对话:点这一行跳过去;不在等座位时为 null。 */
     val jumpTo: String? = null,
+    /** 卡片只列实际做过的事;任务板的 [steps] 还包含任务自己报的进度和提问。 */
+    val actions: List<DeskStep> = emptyList(),
 )
 
 /**
@@ -126,11 +132,13 @@ class FrontDesk(
             var previous: TaskState? = if (report) null else current
             // 排过队才说「开始了」:派单当场就开始的,派单结果里已经告诉用户在办了,再说一遍是重复。
             var queued = phaseOf(taskId, current) == DeskTaskPhase.Queued
-            // 收到终态那一条就停止订阅,之后状态流再变也不再理会。
-            states.transformWhile { emit(it); it !is TaskState.Terminal }.collect { next ->
+            // 等登记、还没做过事时也照常收状态。收到终态就停止跟这次运行的两个流。
+            val actions = tasks.actions(taskId).onStart { emit(emptyList()) }.distinctUntilChanged()
+            val updates = states.combine(actions) { state, steps -> state to steps }
+            updates.transformWhile { emit(it); it.first !is TaskState.Terminal }.collect { (next, actions) ->
                 val classified = DeskEvents.classify(taskId, previous, next)
+                updateView(taskId, title, next, previous, actions)
                 previous = next
-                updateView(taskId, title, next)
                 // 停下、没办成:等任务把交代写好,一起带回这条聊天(卡片上的终态已经先标出来了)
                 val event = when (classified) {
                     is DeskEvent.Cancelled -> classified.copy(note = tasks.closingNote(taskId, TaskState.Cancelled)?.trim()?.ifBlank { null })
@@ -150,25 +158,35 @@ class FrontDesk(
     private fun phaseOf(taskId: String, state: TaskState): DeskTaskPhase =
         if (state == TaskState.Idle && tasks.queuePosition(taskId) == null) DeskTaskPhase.Running else deskPhaseOf(state)
 
-    private fun updateView(taskId: String, title: String, state: TaskState) {
+    private fun updateView(
+        taskId: String, title: String, state: TaskState, previous: TaskState? = null, actions: List<DeskStep> = emptyList(),
+    ) {
         val now = clock()
+        val current = lineOf(state)
         views.update { list ->
             val phase = phaseOf(taskId, state)
-            val line = lineOf(state)
             val old = list.firstOrNull { it.taskId == taskId }
             val moving = phase == DeskTaskPhase.Running || phase == DeskTaskPhase.NeedsYou
-            // 全程:和上一步说的不一样才算新的一步;每一步都留着
-            val steps = old?.steps.orEmpty().let { s ->
-                if (line != null && moving && s.lastOrNull()?.text != line) s + DeskStep(line, now) else s
+            // 一次可能收到好几个子步。等下一轮模型时 note 还是上一步的,预览也不是新进度。
+            val added = actions.drop(old?.actions?.size ?: 0)
+            val line = when {
+                state !is TaskState.Running -> current
+                added.isNotEmpty() -> added.last().text
+                previous is TaskState.Running && (current == null || state.waitingAfter(previous)) -> old?.line
+                else -> current
             }
+            val history = old?.steps.orEmpty()
+            val recorded = if (added.isEmpty()) history else history + added.dropWhile { it.text == history.lastOrNull()?.text }
+            val steps = if (moving && line != null && recorded.lastOrNull()?.text != line) recorded + DeskStep(line, now) else recorded
             val startedAt = old?.startedAt ?: now.takeIf { phase != DeskTaskPhase.Queued }
-            val changed = old == null || old.state != phase || old.line != line
+            val changed = old == null || old.state != phase || old.line != line || added.isNotEmpty()
             val view = DeskTaskView(
                 taskId, title, phase, line, null,
                 goal = old?.goal ?: ledger.get(taskId)?.words?.ifBlank { null },
                 startedAt = startedAt, steps = steps, need = needOf(state),
                 updatedAt = if (changed) now else old!!.updatedAt,
                 jumpTo = (state as? TaskState.Held)?.reason?.takeIf { it.waitingSeat }?.ref,
+                actions = actions,
             )
             val replaced = if (old != null) list.map { if (it.taskId == taskId) view else it } else list + view
             // 一件任务开始会让后面排队的往前挪,排队位置每次都整体重取。
@@ -217,8 +235,12 @@ class FrontDesk(
         }
     }
 
+    private fun TaskState.Running.waitingAfter(before: TaskState.Running): Boolean =
+        tool == null && mcpConnector == null && deskLine(narration) == null && deskLine(reason) == null &&
+            progress is RunProgress.Task && progress.display == (before.progress as? RunProgress.Task)?.display
+
     private fun lineOf(state: TaskState): String? = when (state) {
-        is TaskState.Running -> deskLine(state.narration)
+        is TaskState.Running -> deskLine(tasks.runningLine(state))
         is TaskState.Held -> if (state.reason.queued) null else deskLine(state.reason.why)
         is TaskState.WaitingInput -> deskLine(state.prompt)
         is TaskState.WaitingTakeover -> deskLine(state.message)

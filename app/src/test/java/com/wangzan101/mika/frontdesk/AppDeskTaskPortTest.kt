@@ -1,11 +1,22 @@
 package com.wangzan101.mika.frontdesk
 
+import com.wangzan101.mika.R
 import com.wangzan101.mika.chat.ConversationStore
+import com.wangzan101.mika.chat.ui.DeskCards
+import com.wangzan101.mika.chat.ui.Exchange
+import com.wangzan101.mika.chat.ui.ExchangeStatus
 import com.wangzan101.mika.core.agent.FailKind
 import com.wangzan101.mika.core.agent.GateReason
+import com.wangzan101.mika.core.agent.RunProgress
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.agent.Turn
+import com.wangzan101.mika.core.frontdesk.DeskTaskPhase
+import com.wangzan101.mika.core.frontdesk.DeskTools
 import com.wangzan101.mika.core.frontdesk.DispatchOutcome
+import com.wangzan101.mika.core.run.record.RunEvent
+import com.wangzan101.mika.i18n.ChineseTexts
+import com.wangzan101.mika.i18n.tr
+import com.wangzan101.mika.settings.ui.StatusCopy
 import com.wangzan101.mika.task.TaskCapacity
 import com.wangzan101.mika.task.TaskCenterState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,6 +27,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -27,10 +41,12 @@ import org.junit.rules.TemporaryFolder
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppDeskTaskPortTest {
     @get:Rule val tmp = TemporaryFolder()
+    @get:Rule val texts = ChineseTexts()
 
     private class FakeRun(override val conversationId: String, initial: TaskState, override val key: String = "run-$conversationId") : DeskRun {
         val flow = MutableStateFlow(initial)
         override val state: StateFlow<TaskState> get() = flow
+        override val activities = MutableStateFlow<List<RunEvent.Activity>>(emptyList())
         val steered = mutableListOf<String>()
         val answered = mutableListOf<String>()
         var cancelled = false
@@ -51,7 +67,73 @@ class AppDeskTaskPortTest {
         val runs = MutableStateFlow<List<DeskRun>>(emptyList())
         val starts = mutableListOf<Start>()
         val port = AppDeskTaskPort(store, runs, { runs.value }, { w, c, b -> starts += Start(w, c, b) }, { limit },
-            scope.backgroundScope, { "没开始" }, { "中断了" }, timeoutMs, carryResult = carryResult)
+            scope.backgroundScope, { "没开始" }, { "中断了" }, timeoutMs, carryResult = carryResult,
+            appLabel = { if (it == "com.chat") "聊天" else it })
+    }
+
+    @Test fun cardAndBoardFollowTheDispatchedRunEvenWhenItRegistersLater() = runTest {
+        val rig = Rig(this)
+        var now = 100L
+        val registry = DeskRegistry(rig.store, rig.port, DeskNotifier(rig.store) {}, { null },
+            clock = { now }, context = backgroundScope.coroutineContext)
+        val result = registry.executor("p", AnyWords).execute(DeskTools.DISPATCH, buildJsonObject { put("words", "查日程") })
+        val id = result["task_id"]!!.jsonPrimitive.content
+        val turns = listOf(Exchange("查日程", emptyList(), ExchangeStatus.Working, live = true, deskReply = "", deskTasks = listOf(id)))
+        val desk = registry.desk("p")
+        val background = registry.background("p")
+        fun card() = DeskCards.of(turns, desk.active.value).at(0).single()
+        runCurrent()
+        assertTrue(card().actions.isEmpty())
+        assertNull(card().line)
+
+        val run = FakeRun(id, TaskState.Running(1, "phone_launch_app", tool = "phone_launch_app"))
+        val other = FakeRun("other", TaskState.Running(1, ""))
+        rig.runs.value = listOf(other, run)
+        runCurrent()
+        assertEquals(tr(R.string.tool_open_app), card().line)
+        assertTrue(card().actions.isEmpty())
+        now = 200L
+        other.activities.value = listOf(RunEvent.Activity(now, 1, "act", "phone_tap", "别的任务"))
+        run.activities.value = listOf(RunEvent.Activity(now, 1, "act", "phone_launch_app", "com.chat"))
+        runCurrent()
+        val opened = card()
+        assertEquals("打开 App · 聊天", opened.actions.single().text)
+        assertEquals(opened.actions.last().text, opened.line)
+        assertEquals(now, opened.updatedAt)
+
+        now = 300L
+        run.flow.value = TaskState.Running(2, "phone_launch_app", preview = "草稿")
+        runCurrent()
+        assertEquals(opened, card())
+        run.activities.value += listOf(
+            RunEvent.Activity(now, 2, "observe", "phone_observe", "com.chat", title = "日程 [20,40]"),
+            RunEvent.Activity(now, 2, "observe", "web_observe", "网站 example.org", title = "天气"),
+            RunEvent.Activity(now, 2, "act", "mcp_private__read", mcpConnector = "日历"),
+        )
+        runCurrent()
+        val steps = listOf("打开 App · 聊天", "看了聊天的日程", "看了example.org的天气", "已调用 日历 MCP")
+        assertEquals(steps, card().actions.map { it.text })
+        assertEquals(steps.last(), card().line)
+        val board = background.render("到哪了？")!!
+        assertTrue(board, board.endsWith(steps.joinToString(" → ")))
+        assertFalse(board, "phone_" in board || "mcp_private" in board || "别的任务" in board || "草稿" in board)
+
+        run.flow.value = TaskState.Cancelled
+        runCurrent()
+        assertEquals(DeskTaskPhase.Cancelled, card().state)
+        assertEquals(0, run.activities.subscriptionCount.value)
+    }
+
+    @Test fun liveProgressUsesTheConnectorAndLocalizedActionsWithoutRawToolNames() = runTest {
+        val port = Rig(this).port
+        val running = TaskState.Running(1, "mcp_private__read", tool = "mcp_private__read")
+        assertNull(port.runningLine(running))
+        assertEquals(StatusCopy.callingMcp("日历"), port.runningLine(running.copy(mcpConnector = "日历", narration = "查看")))
+        for (progress in listOf(RunProgress.Batch(3), RunProgress.Replay(2, 5), RunProgress.WaitingForApp("日历"))) {
+            assertEquals(StatusCopy.progress(progress), port.runningLine(running.copy(progress = progress)))
+        }
+        assertEquals("找日程", port.runningLine(running.copy(reason = "找日程 [10,20]")))
+        assertEquals("查明天", port.runningLine(running.copy(narration = "查明天", reason = "找日程")))
     }
 
     // 收尾后补写的交代:等写好了才从子会话里那次运行的一轮读出来;停下的取交代,没办成的取原因后面补的进度
