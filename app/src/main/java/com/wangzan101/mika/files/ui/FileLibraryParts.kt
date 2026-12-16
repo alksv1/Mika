@@ -40,7 +40,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import com.wangzan101.mika.chat.ui.sourceLabel
 import com.wangzan101.mika.memory.ui.Row
 
 /** 文件库顶栏:和其它页面一样,左边返回、标题居中、右边「多选」。 */

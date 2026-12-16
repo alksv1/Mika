@@ -24,7 +24,7 @@
     <string name="phone_step_a11y_confirm_body">Mika’s accessibility is on.</string>
     <string name="phone_setup_mika_working">Mika is working…</string>
     <string name="phone_setup_confirm_prompt">Confirm the Android prompt</string>
-    <string name="phone_assist_failed">Couldn’t finish automatically. Please do it yourself.</string>
+    <string name="phone_assist_failed">Couldn’t finish automatically — tap through the rest yourself.</string>
     <string name="phone_step_a11y_action">Turn on</string>
     <string name="phone_step_a11y_brief">Mika reads the pairing code itself</string>
     <string name="phone_step_wireless">Turn on Wireless debugging</string>
@@ -194,8 +194,6 @@
     <string name="phone_shizuku_ready">Running · Permission granted</string>
     <string name="phone_transport_wireless">Wireless debugging</string>
     <string name="phone_transport_shizuku">Shizuku</string>
-    <string name="phone_intro_short">Pair once and Mika connects by itself from then on — no computer needed.</string>
-    <string name="phone_progress">Step %1$d of %2$d</string>
     <string name="phone_a11y_skip_manual">Skip, set up myself</string>
     <string name="phone_dev_manual">I’ll do it myself</string>
     <string name="phone_trouble">Having trouble?</string>
@@ -215,4 +213,25 @@
     <string name="phone_helper_via">Connected via %1$s</string>
     <string name="phone_connection">Connection</string>
     <string name="phone_ops_ready">Mika can use this phone</string>
+    <string name="phone_hero_title">Let Mika use the apps on your phone</string>
+    <string name="phone_hero_lead">Turn on accessibility — Mika does the rest</string>
+    <string name="phone_hero_action">Turn on accessibility</string>
+    <string name="phone_ready_title">Accessibility is on</string>
+    <string name="phone_ready_lead">Next, Mika taps through system settings for you. When the system asks, tap “Allow”.</string>
+    <string name="phone_ready_action">Start automatic setup</string>
+    <string name="phone_running_title">Setting up</string>
+    <string name="phone_running_stop">Stop, I’ll do it myself</string>
+    <string name="phone_run_dev">Developer options</string>
+    <string name="phone_run_usb">USB debugging</string>
+    <string name="phone_run_wireless">Wireless debugging</string>
+    <string name="phone_run_connect">Pair and connect</string>
+    <string name="phone_run_computer">Start from a computer</string>
+    <string name="phone_manual">Set up manually</string>
+    <string name="phone_retry_assist">Try automatic setup again</string>
+    <string name="phone_computer_title">Start once from a computer</string>
+    <string name="phone_computer_lead">This phone has no “Wireless debugging”</string>
+    <string name="phone_computer_done">Developer options and USB debugging</string>
+    <string name="phone_computer_run">Connect to a computer with a cable and run this once</string>
+    <string name="phone_computer_hint">When the phone asks “Allow USB debugging?”, tick “Always allow”</string>
+    <string name="phone_computer_waiting">Waiting for the command on the computer…</string>
 </resources>

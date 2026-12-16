@@ -64,7 +64,6 @@ import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
 import com.wangzan101.mika.core.cap.devicefiles.DeviceFilesPort
 import com.wangzan101.mika.core.cap.sandbox.FolderFiles
 import com.wangzan101.mika.settings.DeviceDirectoryStore
-import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.task.AndroidDeviceFiles
 import com.wangzan101.mika.task.DeviceImportRecord
 import com.wangzan101.mika.task.DeviceImportStore
@@ -149,7 +148,7 @@ internal fun DeviceFileBrowser(vm: ChatViewModel, conversationId: String, attach
             AndroidSandbox(context, SandboxState.get(context)),
             directories,
             importStore,
-            resolveWorkspace = WorkspaceResolver.resolver(context), limits = { FeatureFlags.get(context).attachmentLimits() },
+            resolveWorkspace = WorkspaceResolver.resolver(context),
             folders = com.wangzan101.mika.cap.sandbox.GrantedFolderFiles(context),
         )
     }

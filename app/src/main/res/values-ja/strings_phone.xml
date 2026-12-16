@@ -24,7 +24,7 @@
     <string name="phone_step_a11y_confirm_body">Mika のユーザー補助はオンです。</string>
     <string name="phone_setup_mika_working">Mika が操作中…</string>
     <string name="phone_setup_confirm_prompt">Android の確認を承認してください</string>
-    <string name="phone_assist_failed">自動で完了できませんでした。手動で操作してください。</string>
+    <string name="phone_assist_failed">自動では完了できませんでした。残りは自分でタップしてください。</string>
     <string name="phone_step_a11y_action">オンにする</string>
     <string name="phone_step_a11y_brief">Mika がペア設定コードを自分で読み取ります</string>
     <string name="phone_step_wireless">ワイヤレス デバッグをオンにする</string>
@@ -194,8 +194,6 @@
     <string name="phone_shizuku_ready">動作中 · 権限あり</string>
     <string name="phone_transport_wireless">ワイヤレスデバッグ</string>
     <string name="phone_transport_shizuku">Shizuku</string>
-    <string name="phone_intro_short">ペア設定は一度だけ。以降は Mika が自動で接続し、パソコンは不要です。</string>
-    <string name="phone_progress">ステップ %1$d / %2$d</string>
     <string name="phone_a11y_skip_manual">スキップして自分で設定</string>
     <string name="phone_dev_manual">自分で設定する</string>
     <string name="phone_trouble">うまくいかない場合</string>
@@ -215,4 +213,25 @@
     <string name="phone_helper_via">%1$s で接続中</string>
     <string name="phone_connection">接続方法</string>
     <string name="phone_ops_ready">このスマホを操作できます</string>
+    <string name="phone_hero_title">Mika にスマホのアプリを操作させる</string>
+    <string name="phone_hero_lead">ユーザー補助をオンにすれば、あとは Mika が自動で設定します</string>
+    <string name="phone_hero_action">ユーザー補助をオンにする</string>
+    <string name="phone_ready_title">ユーザー補助がオンになりました</string>
+    <string name="phone_ready_lead">次に Mika がシステム設定を代わりに操作します。確認が表示されたら「許可」をタップしてください。</string>
+    <string name="phone_ready_action">自動設定を開始</string>
+    <string name="phone_running_title">設定中</string>
+    <string name="phone_running_stop">中止して自分で設定</string>
+    <string name="phone_run_dev">開発者向けオプション</string>
+    <string name="phone_run_usb">USB デバッグ</string>
+    <string name="phone_run_wireless">ワイヤレス デバッグ</string>
+    <string name="phone_run_connect">ペア設定して接続</string>
+    <string name="phone_run_computer">パソコンから起動</string>
+    <string name="phone_manual">手動で設定</string>
+    <string name="phone_retry_assist">もう一度自動設定</string>
+    <string name="phone_computer_title">パソコンから一度起動</string>
+    <string name="phone_computer_lead">このスマホには「ワイヤレス デバッグ」がありません</string>
+    <string name="phone_computer_done">開発者向けオプションと USB デバッグ</string>
+    <string name="phone_computer_run">ケーブルでパソコンにつなぎ、一度実行</string>
+    <string name="phone_computer_hint">「USB デバッグを許可しますか？」と聞かれたら「常に許可」にチェック</string>
+    <string name="phone_computer_waiting">パソコンでのコマンド実行を待っています…</string>
 </resources>

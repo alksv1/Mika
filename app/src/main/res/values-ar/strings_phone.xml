@@ -24,7 +24,7 @@
     <string name="phone_step_a11y_confirm_body">إمكانية الوصول في Mika مفعّلة.</string>
     <string name="phone_setup_mika_working">يعمل Mika الآن…</string>
     <string name="phone_setup_confirm_prompt">أكّد مطالبة Android</string>
-    <string name="phone_assist_failed">تعذّر الإكمال تلقائيًا. نفّذ الخطوة يدويًا.</string>
+    <string name="phone_assist_failed">تعذّر الإنهاء تلقائيًا، أكمل الباقي بنفسك.</string>
     <string name="phone_step_a11y_action">تفعيل</string>
     <string name="phone_step_a11y_brief">يقرأ Mika رمز الاقتران بنفسه</string>
     <string name="phone_step_wireless">تفعيل Wireless debugging</string>
@@ -194,8 +194,6 @@
     <string name="phone_shizuku_ready">يعمل · تم منح الإذن</string>
     <string name="phone_transport_wireless">التصحيح اللاسلكي</string>
     <string name="phone_transport_shizuku">Shizuku</string>
-    <string name="phone_intro_short">اقترن مرة واحدة، وبعدها يتصل Mika تلقائيًا دون حاجة إلى كمبيوتر.</string>
-    <string name="phone_progress">الخطوة %1$d من %2$d</string>
     <string name="phone_a11y_skip_manual">تخطٍّ والإعداد بنفسي</string>
     <string name="phone_dev_manual">سأفعلها بنفسي</string>
     <string name="phone_trouble">هل تواجه مشكلة؟</string>
@@ -215,4 +213,25 @@
     <string name="phone_helper_via">متصل عبر %1$s</string>
     <string name="phone_connection">طريقة الاتصال</string>
     <string name="phone_ops_ready">يمكن لـ Mika استخدام هذا الهاتف</string>
+    <string name="phone_hero_title">دع Mika يستخدم التطبيقات على هاتفك</string>
+    <string name="phone_hero_lead">فعّل إمكانية الوصول، ويتولى Mika الباقي</string>
+    <string name="phone_hero_action">تفعيل إمكانية الوصول</string>
+    <string name="phone_ready_title">تم تفعيل إمكانية الوصول</string>
+    <string name="phone_ready_lead">سيتنقل Mika الآن في إعدادات النظام نيابةً عنك. عندما يسألك النظام، اضغط «سماح».</string>
+    <string name="phone_ready_action">بدء الإعداد التلقائي</string>
+    <string name="phone_running_title">جارٍ الإعداد</string>
+    <string name="phone_running_stop">إيقاف، سأفعل ذلك بنفسي</string>
+    <string name="phone_run_dev">خيارات المطوّر</string>
+    <string name="phone_run_usb">تصحيح أخطاء USB</string>
+    <string name="phone_run_wireless">تصحيح الأخطاء اللاسلكي</string>
+    <string name="phone_run_connect">الإقران والاتصال</string>
+    <string name="phone_run_computer">التشغيل من حاسوب</string>
+    <string name="phone_manual">الإعداد يدويًا</string>
+    <string name="phone_retry_assist">إعادة محاولة الإعداد التلقائي</string>
+    <string name="phone_computer_title">شغّله مرة واحدة من حاسوب</string>
+    <string name="phone_computer_lead">لا يحتوي هذا الهاتف على «تصحيح الأخطاء اللاسلكي»</string>
+    <string name="phone_computer_done">خيارات المطوّر وتصحيح أخطاء USB</string>
+    <string name="phone_computer_run">وصّله بالحاسوب بكابل وشغّل هذا مرة واحدة</string>
+    <string name="phone_computer_hint">عندما يسأل الهاتف «السماح بتصحيح أخطاء USB؟» اختر «السماح دائمًا»</string>
+    <string name="phone_computer_waiting">بانتظار تشغيل الأمر على الحاسوب…</string>
 </resources>

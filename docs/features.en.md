@@ -6,7 +6,7 @@ Tell Mika what you want in one sentence, and it gets it done on your phone. This
 
 ## Saved tasks
 
-- Long-press one of your text messages and choose “Save as task”, then edit its title and instructions. You can also add, edit, or delete tasks in Sidebar › Saved tasks.
+- Long-press one of your text messages and choose “Save as task”, then edit its title and instructions. You can also add tasks in Sidebar › Saved tasks; tapping one there starts a new chat with it in the composer for you to send, and Edit (top right) lets you change, delete, or reorder them.
 - Tap “＋” beside the composer, open “Saved tasks”, and choose one. It fills the current composer for editing before sending. Existing text requires confirmation before replacement.
 - While editing, place the cursor where the text should vary and choose “Blank to fill each time”, then name it (for example, “Contact” or “Time range”). Selected text can also be replaced by a field. Choosing this task asks for those values before filling the composer. Repeated names share one value, with up to 12 distinct fields.
 - You can still edit before sending. Cancelling the form or draft replacement leaves the original input untouched. Entered values do not change the saved task and are requested afresh next time.
@@ -93,7 +93,7 @@ Open the call record to review, edit, save and copy the draft. It stays encrypte
 
 - "Remind me at 9 tomorrow morning", "check the weather every morning and tell me only if it will rain", "do X every Friday".
 - Conditions can compare with last time: "tell me when it drops by more than 50" compares with the price from the last time the condition started the task; "tell me every time it rains" speaks up on each rainy day; you can also say "at most once a day".
-- Runs at the scheduled time in the original conversation and sends the result back. The scheduled tasks page lets you create, edit, pause, run now or delete: tasks that are on come first, then the ones that are off and one-time tasks that did not succeed; each row says what, when and the last result. A new task asks only what to do and when, with one line saying when it will run; condition, time window, time zone, wait until idle and allow calling one number sit under "More options". Whether tasks run on time with the screen off or locked: auto-unlock is in the "Screen off and locked" group under Settings › Phone control, unrestricted battery and exact alarms are under Settings › Permissions; when something there needs fixing, the bottom of the page shows "May not run on time with the screen off", which takes you there. A daily or weekly plan can use several local times (e.g. `08:00, 12:30, 20:00`) under one identity and pause switch; add, change or remove them with the pickers next to the times, or type them directly. For the first run, pick a date in the calendar and then a time on the wheels. In its original conversation, you can also ask to edit its content, condition, reminder or recurrence.
+- Runs at the scheduled time in the original conversation and sends the result back. The scheduled tasks page lets you create, edit, pause, run now or delete: tasks that are on come first, then the ones that are off and one-time tasks that did not succeed; each row says what, when and the last result. A new task asks only what to do and when, with one line saying when it will run; condition, time window, time zone, wait until idle and allow calling one number sit under "More options". Whether tasks run on time with the screen off or locked: "Wake and unlock" is in the "Screen off and locked" group under Settings › Phone control, unrestricted battery and exact alarms are under Settings › Permissions; when something there needs fixing, the bottom of the page shows "May not run on time with the screen off", which takes you there. A daily or weekly plan can use several local times (e.g. `08:00, 12:30, 20:00`) under one identity and pause switch; add, change or remove them with the pickers next to the times, or type them directly. For the first run, pick a date in the calendar and then a time on the wheels. In its original conversation, you can also ask to edit its content, condition, reminder or recurrence.
 - Open a scheduled task's menu and select **Run history** to see the times and statuses of its last 10 recorded runs.
 - Choose **Make a copy** from a task's menu to reuse its content, condition, and recurrence. Adjust the time and save; results go to the same conversation.
 
@@ -122,7 +122,9 @@ Open the call record to review, edit, save and copy the draft. It stays encrypte
 
 ## Read replies aloud
 
-- Under Settings › Models › Voice › Read replies aloud, turn on "Allow Mika to speak" and pick the model and voice; then turn on "Read every answer aloud" and Mika reads each answer once it is written. Auto-read is off by default.
+- Under Settings › Models › Read replies aloud, pick the voice: the phone's system text-to-speech, or a model from a connected provider that can read aloud. Tap "Listen" on the selected row to try it; its voice and speed are right below it. Pick "None" at the top if you don't want Mika to make any sound: it then neither reads replies nor speaks on its own.
+- Turn on "Read every answer aloud" and Mika reads each answer once it is written; it is off by default. Replies are read to the end however long they are, and models that can stream start speaking while the rest is still being made.
+- Which model takes over when the read-aloud model fails is set under Settings › Models › Advanced settings › Backup models.
 
 ## What Mika asks first
 
@@ -191,11 +193,11 @@ The apps and websites that already have usage knowledge are listed in the collap
 
 ## Linux sandbox
 
-- Each conversation gets a workspace that can run Python, Node and shell commands, process files you send, and save results to your phone's Download/Mika folder.
+- Each conversation gets a workspace that can run Python, Node and shell commands, process files you send, and hand results to you in the conversation (long material as a document, with the key points in the reply); save one to your phone's Download/Mika folder when you want it there.
 - To share PDFs, documents, audio clips, images or other files, select Mika in the Android share sheet. The files appear in a chat draft where you can add a message before sending. You can share up to 9 files at a time, up to 200 MiB each.
 - Sidebar › Files collects attachments and exported files from all conversations. Filter by name, conversation, source and file type, then open, share or add a file to a conversation's draft. File types are determined by extension: images, PDFs, audio, video and other files. Select several files to add them to one conversation's draft at once, or share them to another app together. It opens filtered to the current conversation. The file library does not back up files; when the original is deleted or access is lost, it shows as unavailable.
 - Long-press a conversation and choose "Terminal", or open Settings › Advanced › "Runtime" tap a workspace row and choose "Open terminal", to run commands yourself in that conversation's workspace. It uses the same workspace and network setting as Mika's scripts; Mika cannot see what is in the terminal, and terminal commands do not go into the conversation or run records.
-- Online by default; turn off "Allow scripts to go online" (允许脚本联网) under Settings › Advanced › "Runtime" (运行环境) if you don't need it. arm64 devices only; on other devices the app installs normally and the sandbox shows "not supported on this device".
+- Online by default; turn off "Allow scripts to go online" (允许脚本联网) under Settings › Advanced › "Runtime" (运行环境) if you don't need it. arm64 devices only; on other devices the app installs normally and the sandbox shows "not supported on this device"; photos and files can't be attached in chat, but the "＋" beside the composer is still there for model, Teach Mika, skills, saved tasks and clipboard.
 - When it is online these commands also use **Settings › Advanced › Network proxy** (the same proxy Mika uses for model calls, updates and the in-app browser; see [Models and sign-in](models.en.md#network-proxy)).
 - The same page shows how much space the sandbox uses and lets you clear a conversation's workspace files; conversations with a running task are skipped.
 
@@ -204,7 +206,7 @@ The apps and websites that already have usage knowledge are listed in the collap
 Computer AI tools can use **CLI + Skill or MCP** to hand Mika tasks, check progress and get results. Normally choose one; you don't need both, though you can use both to connect different clients. Both require the phone APK and use the same phone task service. For how to choose and connect, see [Use Mika from a computer](computer.en.md).
 
 - **CLI + Skill** suits computer agents that support Skills and can run commands. The Skill includes its own CLI script, so you do not need a separate global CLI installation or MCP configuration. For terminal or script use alone, install just the CLI. See the [computer CLI / Skill guide](computer-install.en.md) for installation, updates and removal.
-- **MCP** offers a quick USB connection (ADB forwarding with token authentication) direct Wi-Fi / private-network access, which must be enabled separately on the phone, and access from outside through a self-hosted remote gateway; see the [computer access guide](mcp.en.md). Confirmations such as payments still have to be handled on the phone.
+- **MCP** offers a quick USB connection (ADB forwarding with token authentication) direct Wi-Fi / private-network access, which must be enabled separately on the phone, and access from outside through Tailscale (no server needed) or a self-hosted gateway; see the [computer access guide](mcp.en.md). Confirmations such as payments still have to be handled on the phone.
 
 ### Let an AI agent on your computer install Mika
 
@@ -230,7 +232,7 @@ Phone app control needs wireless debugging paired once in the "Set up phone cont
 
 ## Try it
 
-At the top of an empty conversation is a nebula of the apps you use; as the light moves to an app, the line under the greeting changes to an example for it. Tap the example or an icon in the nebula to put that sentence in the input, edit it and send. When you start typing, the nebula dims and pauses and the example steps aside, and nothing else shows above the input; they come back as soon as the keyboard closes. Or try something like:
+An empty conversation shows a greeting in the middle of the screen and three examples under it: first a few about Mika itself (star it on GitHub, follow the author); once you have tapped one, its place goes to a hand-picked example for an app you have installed, each from a different kind of task. Tap one to put that sentence in the input, edit it and send. When you start typing the examples step aside and only the greeting stays; they come back as soon as the keyboard closes. Or try something like:
 
 - "Summarize what my WeChat group talked about today"
 - "Open Xiaohongshu and summarize what this creator posted recently"

@@ -24,7 +24,7 @@
     <string name="phone_step_a11y_confirm_body">Mika 的無障礙已開啟。</string>
     <string name="phone_setup_mika_working">Mika 正在操作…</string>
     <string name="phone_setup_confirm_prompt">請確認系統提示</string>
-    <string name="phone_assist_failed">沒能自動完成，請手動操作。</string>
+    <string name="phone_assist_failed">沒能自動完成，剩下的自己點一下。</string>
     <string name="phone_step_a11y_action">去開啟</string>
     <string name="phone_step_a11y_brief">配對時由 Mika 自己讀出配對碼</string>
     <string name="phone_step_wireless">開啟無線偵錯</string>
@@ -194,8 +194,6 @@
     <string name="phone_shizuku_ready">運行中 · 已授權</string>
     <string name="phone_transport_wireless">無線偵錯</string>
     <string name="phone_transport_shizuku">Shizuku</string>
-    <string name="phone_intro_short">配對一次，之後 Mika 自動連線，不需要電腦。</string>
-    <string name="phone_progress">第 %1$d 步，共 %2$d 步</string>
     <string name="phone_a11y_skip_manual">跳過，自己設定</string>
     <string name="phone_dev_manual">我自己來</string>
     <string name="phone_trouble">遇到問題？</string>
@@ -215,4 +213,25 @@
     <string name="phone_helper_via">經 %1$s 連著</string>
     <string name="phone_connection">連線方式</string>
     <string name="phone_ops_ready">可以操作這支手機</string>
+    <string name="phone_hero_title">讓 Mika 操作手機裡的 App</string>
+    <string name="phone_hero_lead">開啟無障礙，其餘 Mika 自動完成</string>
+    <string name="phone_hero_action">開啟無障礙</string>
+    <string name="phone_ready_title">無障礙已開啟</string>
+    <string name="phone_ready_lead">接下來 Mika 會到系統設定裡替你點，彈窗問你時點「允許」。</string>
+    <string name="phone_ready_action">開始自動設定</string>
+    <string name="phone_running_title">正在設定</string>
+    <string name="phone_running_stop">停下，自己設定</string>
+    <string name="phone_run_dev">開發人員選項</string>
+    <string name="phone_run_usb">USB 偵錯</string>
+    <string name="phone_run_wireless">無線偵錯</string>
+    <string name="phone_run_connect">配對並連線</string>
+    <string name="phone_run_computer">用電腦啟動</string>
+    <string name="phone_manual">手動設定</string>
+    <string name="phone_retry_assist">再試一次自動設定</string>
+    <string name="phone_computer_title">用電腦啟動一次</string>
+    <string name="phone_computer_lead">這支手機沒有「無線偵錯」</string>
+    <string name="phone_computer_done">開發人員選項和 USB 偵錯</string>
+    <string name="phone_computer_run">用傳輸線連上電腦，執行一次</string>
+    <string name="phone_computer_hint">手機問「允許 USB 偵錯嗎？」時，勾選「一律允許」</string>
+    <string name="phone_computer_waiting">等待電腦執行指令…</string>
 </resources>
