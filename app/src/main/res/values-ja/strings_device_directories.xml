@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_dirs_title">端末のフォルダ</string>
-    <string name="device_files_sub">チャットやタスクで端末のストレージからファイルを選べます</string>
+    <string name="device_dirs_title">フォルダのアクセス</string>
     <string name="device_dirs_group">Mika が読めるフォルダ</string>
-    <string name="device_dirs_entry">端末のフォルダ</string>
+    <string name="device_dirs_entry">フォルダのアクセス</string>
     <string name="device_dirs_add">フォルダを追加</string>
     <string name="device_dirs_recursive">サブフォルダを含む</string>
     <string name="device_dirs_available">読み取り可</string>
@@ -16,4 +15,7 @@
     <string name="device_dirs_cancel">キャンセル</string>
     <string name="device_dirs_footer">選んだフォルダは Mika が読めます。書き込みを許可したフォルダにはテキストも保存できます。</string>
     <string name="device_dirs_write_failed">フォルダ設定を保存できませんでした。アプリを再起動して、もう一度お試しください。</string>
+    <plurals name="device_dirs_count">
+        <item quantity="other">%1$d 件</item>
+    </plurals>
 </resources>

@@ -90,16 +90,15 @@ class DeskChatOpsTest {
             calls += "queue:$text"
             return true
         }
-        override fun cancel() { calls += "cancel" }
-        override fun resume() {}
-        override fun takeOver() {}
-        override fun handBack() {}
-        override fun finishedMyself() {}
-        override fun skip() {}
-        override fun answer(text: String) { calls += "answer:$text" }
+        override fun cancelIn(conversationId: String) { calls += "cancel" }
+        override fun resumeIn(conversationId: String) {}
+        override fun takeOverIn(conversationId: String) {}
+        override fun handBackIn(conversationId: String) {}
+        override fun finishedMyselfIn(conversationId: String) {}
+        override fun skipIn(conversationId: String) {}
         override fun answerIn(conversationId: String, text: String) { calls += "answer@$conversationId:$text" }
-        override fun approve(key: Int) {}
-        override fun decline(key: Int) {}
+        override fun approveIn(conversationId: String, key: Int) {}
+        override fun declineIn(conversationId: String, key: Int) {}
     }
 
     private val ready = SystemStatus(34, BuiltinShellStatus.Running, AccessibilityState.On, notificationsAllowed = true)
@@ -112,7 +111,7 @@ class DeskChatOpsTest {
         val answered = mutableListOf<Pair<String, String>>()
         val cancelled = mutableListOf<String>()
 
-        override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome {
+        override fun dispatch(words: String, note: String, parentConversation: String, resultOf: String?): DispatchOutcome {
             val id = "child-${states.size + 1}"
             states[id] = MutableStateFlow(TaskState.Running(1, ""))
             dispatched += words
@@ -188,7 +187,6 @@ class DeskChatOpsTest {
         )
         val vm = ChatViewModel(backgroundScope, MutableStateFlow(TaskState.Idle), MutableStateFlow(Takeover.Stage.None), actions, store,
             io = io, desk = deps, sandboxReady = MutableStateFlow(true), mainModels = mainModels,
-            removeConversation = deleter(store)::delete,
             sharedDrafts = sharedDrafts, importAttachments = importAttachments, branchWorkspace = branchWorkspace,
             autoRead = autoRead, speakText = speakText).also { runCurrent() }
         return Harness(vm, store, port, sunk) { entry(it).first }
@@ -1203,52 +1201,6 @@ class DeskChatOpsTest {
         assertEquals(listOf("child-1"), h.port.cancelled)
     }
 
-    @Test fun deletingConversationDiscardsStreamingAndQueuedReplies() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        val brain = ScriptBrain({ _, ctx -> ctx.say("partial"); gate.await(); ctx.say(" done") })
-        val h = harness(brain)
-        h.store.append("c", Turn("prior", "ok", DeskTurn.STATUS))
-        h.vm.openConversation("c")
-        runCurrent()
-        assertTrue(h.vm.send("first", ok))
-        runCurrent()
-        assertEquals("partial", h.vm.ui.value.exchanges.last().deskReply)
-        assertTrue(h.vm.send("queued", ok))
-        assertEquals(listOf("first"), brain.replies)
-
-        h.vm.deleteConversation("c")
-        runCurrent()
-        assertTrue(h.store.turns("c").isEmpty())
-        gate.complete(Unit)
-        runCurrent()
-
-        assertTrue(h.store.turns("c").isEmpty())
-        assertTrue(h.store.list().none { it.id == "c" })
-    }
-
-    @Test fun lateReplyDoesNotMixWithNewHistoryAndSwitchingAwayStillSaves() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        val h = harness(ScriptBrain({ _, ctx -> gate.await(); ctx.say("done") }))
-        h.store.append("c", Turn("prior", "ok", DeskTurn.STATUS))
-        h.vm.openConversation("c")
-        runCurrent()
-        assertTrue(h.vm.send("old", ok))
-        runCurrent()
-        h.vm.deleteConversation("c")
-        runCurrent()
-
-        // 定时任务在原编号下重新留下结果,用户接着说了一句就切走。
-        h.store.append("c", Turn("scheduled", "ok", "succeeded"), runEpoch = h.store.epoch("c"))
-        runCurrent()
-        h.vm.openConversation("c")
-        assertTrue(h.vm.send("new", ok))
-        h.vm.openConversation("other")
-        gate.complete(Unit)
-        runCurrent()
-
-        assertEquals(listOf("scheduled", "new"), h.store.turns("c").map { it.userText })
-    }
-
     @Test fun stoppingQueuedRepliesKeepsSentMessagesInOrder() = runTest {
         val gate = CompletableDeferred<Unit>()
         val brain = ScriptBrain({ _, ctx -> ctx.say("partial"); gate.await() })
@@ -1326,13 +1278,11 @@ class DeskChatOpsTest {
         store.append("child", Turn("查询明早车次", "最早一班七点发车", "succeeded"))
     }
 
-    private fun deleter(store: ConversationStore) = ConversationDeleter(
-        store, MutableStateFlow(emptyList()), cancelTasks = {}, schedulesOf = { emptyList() },
-        deleteWorkspace = {}, io = EmptyCoroutineContext,
-    )
-
     private suspend fun deleteParent(store: ConversationStore) {
-        val deleter = deleter(store)
+        val deleter = ConversationDeleter(
+            store, MutableStateFlow(emptyList()), cancelTasks = {}, schedulesOf = { emptyList() },
+            deleteWorkspace = {}, io = EmptyCoroutineContext,
+        )
         assertEquals(1, deleter.impact("parent").keptChildren)
         deleter.delete("parent")
         assertEquals("parent", store.deskParent("child"))

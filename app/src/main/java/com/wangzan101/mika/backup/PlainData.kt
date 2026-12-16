@@ -23,8 +23,6 @@ import javax.crypto.AEADBadTagException
 object PlainData {
     /** 文件(相对 filesDir) -> 以前加密它的密钥别名。 */
     val FILES: Map<String, String> = mapOf(
-        "workflows-v1.bin" to "mika-workflows",
-        "saved-checklists-v1.bin" to "mika-saved-checklists",
         "memory/memory.bin" to "mika-memory",
         "memory/profile.bin" to "mika-memory",
         "task_memory/task_memory.bin" to "mika-memory",

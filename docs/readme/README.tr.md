@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ eb7eb50f49c5 -->
+<!-- translated-from: README.md @ 94596e6b75a3 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -123,7 +123,7 @@ Sonra şunu söylemeyi dene: "Yarın sabah 9:40 ve 10:00 için alarm kur".
 - **Genişletmeler**: MCP sunucuları (Notion, GitHub ve daha fazlası, rehberli kurulumla) ve eklentiler; bir Feishu botu ([Feishu](../feishu.en.md)).
 - **Her adımı gör**: her adımda neye dokunduğunu ve ne yazdığını yeniden oynat; güne ve sağlayıcıya göre token kullanımı.
 
-Mika varsayılan olarak **Sorma modunda (Ask mode)** çalışır: yalnızca para harcamadan önce (sipariş verme, ödeme) sana sorar, diğer her şeyi doğrudan yapar. İstersen **Otonom moda (Autonomous mode)** geçebilirsin ([Sorma ve Otonom modlar](../modes.en.md)). Her özelliğin ayrıntıları için [ayrıntılı özelliklere](../features.en.md) bak.
+Mika yalnızca para harcamadan önce (sipariş verme, ödeme) sana sorar, diğer her şeyi doğrudan yapar ([Mika'nın önce sorduğu şeyler](../modes.en.md)). Her özelliğin ayrıntıları için [ayrıntılı özelliklere](../features.en.md) bak.
 
 <details>
 <summary>Yerleşik kullanım bilgisi olan uygulamalar ve web siteleri (listede olmayanlar da çalışır)</summary>
@@ -143,7 +143,7 @@ Anahtar kullanmadan bir ChatGPT (Plus / Pro), xAI / Grok veya OpenRouter hesabı
 
 ## Hangi telefonlar
 
-Sohbet, web ve dosyalar Android 10'dan itibaren çalışır; uygulamaları kullanmak için Android 12 gerekir ve **Android 14+ önerilir**. Telefonunun yeterli olup olmadığından emin değil misin? Settings › Advanced › **Compatibility self-check** (Ayarlar › Gelişmiş › Uyumluluk öz kontrolü) çalıştır: yaklaşık bir dakika sürer ve sonuçları tek dokunuşla [bize gönderebilirsin](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml).
+Sohbet, web ve dosyalar Android 10'dan itibaren çalışır; uygulamaları kullanmak için Android 12 gerekir ve **Android 14+ önerilir**. Telefonunun yeterli olup olmadığından emin değil misin? Settings › Advanced › **Compatibility self-check** (Ayarlar › Telefon kontrolü › Uyumluluk öz kontrolü) çalıştır: yaklaşık bir dakika sürer ve sonuçları tek dokunuşla [bize gönderebilirsin](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml).
 
 <details>
 <summary>Ayrıntılı gereksinimler</summary>
@@ -161,7 +161,7 @@ Sohbet, web ve dosyalar Android 10'dan itibaren çalışır; uygulamaları kulla
 
 - **Mika sunucusu yok**: söylediklerin ve ekranındakiler yalnızca kurduğun model sağlayıcısına gider; API anahtarları telefonda şifreli saklanır; anılar, sohbetler ve çalışma kayıtları cihazda kalır (telefon değiştirirken Android yedeği ve cihaz aktarımı bunları anahtarlar hariç taşır), güncelleme kontrolleri yalnızca GitHub'a ve Hakkında'da listelenen güncelleme aynalarına bağlanır (varsayılan olarak açık; düzenleyebilir ya da kapatabilirsin).
 - Hafıza yalnızca açıkça söylediğin tercihleri ve iş yapma biçimlerini tutar; bunları görebilir, düzenleyebilir ya da silebilirsin. Şifreler, kodlar ve kart numaraları yalnızca hatırlamasını istediğinde saklanır.
-- Üçüncü taraf uygulamaları ve web sitelerini otomatik olarak kullanmak onların kullanım koşullarına aykırı olabilir, bu yüzden kendi muhakemeni kullan. Önemli işler için Sorma modunu kullan ve sonuçları kontrol et ([sorumluluk reddi](../disclaimer.en.md)). WeChat gibi uygulamaların kendi risk denetimleri vardır; otomatik kullanıldıklarında güvenlik uyarısı gösterebilir veya girişi kısıtlayabilirler: hızı makul tut ve önemli hesaplarda dikkatli ol.
+- Üçüncü taraf uygulamaları ve web sitelerini otomatik olarak kullanmak onların kullanım koşullarına aykırı olabilir, bu yüzden kendi muhakemeni kullan. Önemli işler için sonuçları kontrol et ([sorumluluk reddi](../disclaimer.en.md)). WeChat gibi uygulamaların kendi risk denetimleri vardır; otomatik kullanıldıklarında güvenlik uyarısı gösterebilir veya girişi kısıtlayabilirler: hızı makul tut ve önemli hesaplarda dikkatli ol.
 
 <details>
 <summary><b>SSS</b></summary>

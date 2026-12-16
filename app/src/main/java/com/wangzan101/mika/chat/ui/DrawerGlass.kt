@@ -4,19 +4,15 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,10 +31,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
-import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import dev.chrisbanes.haze.HazeState
@@ -62,14 +56,15 @@ internal fun DrawerBottomBar(
     onQueryChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit,
     onCancel: () -> Unit,
-    onNew: () -> Unit,
+    settingsDot: Boolean,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = MikaTheme.colors
     Row(
         modifier.fillMaxWidth()
             .then(if (searching) Modifier.background(c.bg) else Modifier)
-            // 搜索框和新对话的外沿和当前对话的浅灰底一样宽
+            // 搜索框和设置的外沿和当前对话的浅灰底一样宽
             .padding(start = DrawerRowOuter, end = DrawerRowOuter, top = 8.dp, bottom = 12.dp)
             .testTag("drawer-bottom"),
         verticalAlignment = Alignment.CenterVertically,
@@ -91,15 +86,8 @@ internal fun DrawerBottomBar(
                 Text(stringResource(R.string.cancel), style = MikaType.Body, color = c.ink)
             }
         } else {
-            val source = remember { MutableInteractionSource() }
-            Box(
-                Modifier.size(DrawerBottomHeight).glass(haze, CircleShape, source)
-                    .clickable(source, indication = null, role = Role.Button, onClickLabel = stringResource(R.string.chat_new), onClick = onNew)
-                    .testTag("drawer-new"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(MikaIcons.New, stringResource(R.string.chat_new), Modifier.size(20.dp), tint = c.ink)
-            }
+            // 设置在右下角:用得最少,但习惯在底部找它
+            SettingsButton(haze, dot = settingsDot, onClick = onSettings)
         }
     }
 }

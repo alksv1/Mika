@@ -122,7 +122,7 @@ Then try saying: "Set alarms for 9:40 and 10:00 tomorrow morning".
 - **Extensions**: MCP servers (Notion, GitHub and more, with guided setup) and plugins; a Feishu bot ([Feishu](docs/feishu.en.md)).
 - **See every step**: replay what it tapped and typed at each step; token usage by day and by provider.
 
-By default Mika runs in **Ask mode**: it checks with you only before spending money (placing orders, paying) and just does everything else. You can switch to **Autonomous mode** instead ([Ask and Autonomous](docs/modes.en.md)). For the details of each feature, see [features in detail](docs/features.en.md).
+Mika checks with you only before spending money (placing orders, paying) and just does everything else ([what Mika asks first](docs/modes.en.md)). For the details of each feature, see [features in detail](docs/features.en.md).
 
 <details>
 <summary>Apps and websites with built-in usage knowledge (anything not listed still works)</summary>
@@ -154,7 +154,7 @@ You can also skip the key and sign in with a ChatGPT (Plus / Pro), xAI / Grok or
 
 ## Which phones
 
-Chat, web and files work from Android 10; operating apps needs Android 12, and **Android 14+ is recommended**. Not sure your phone is up to it? Run Settings › Advanced › **Compatibility self-check**: it takes about a minute, and you can [send us the results](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) in one tap.
+Chat, web and files work from Android 10; operating apps needs Android 12, and **Android 14+ is recommended**. Not sure your phone is up to it? Run Settings › Phone control › **Compatibility self-check**: it takes about a minute, and you can [send us the results](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) in one tap.
 
 <details>
 <summary>Detailed requirements</summary>
@@ -172,7 +172,7 @@ Chat, web and files work from Android 10; operating apps needs Android 12, and *
 
 - **There is no Mika server**: what you say and what's on your screen go only to the model provider you set up; API keys are stored encrypted on the phone; memories, conversations and run records stay on the device (Android backup and phone transfer carry them to a new phone, without the keys), and update checks only contact GitHub and the update mirrors listed under About (on by default; you can edit them or turn them off).
 - Memory keeps only preferences and ways of doing things you've clearly told it, and you can view, edit or delete them; passwords, codes and card numbers are kept only when you ask it to remember them.
-- Operating third-party apps and websites automatically may break their terms of service, so use your own judgment. For anything important, use Ask mode and check the results ([disclaimer](docs/disclaimer.en.md)). Apps like WeChat run their own risk controls and may show a security warning or restrict login when operated automatically: keep the pace moderate and be careful with important accounts.
+- Operating third-party apps and websites automatically may break their terms of service, so use your own judgment. For anything important, check the results ([disclaimer](docs/disclaimer.en.md)). Apps like WeChat run their own risk controls and may show a security warning or restrict login when operated automatically: keep the pace moderate and be careful with important accounts.
 
 <details>
 <summary><b>FAQ</b></summary>

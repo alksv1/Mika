@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_dirs_title">Carpetas del dispositivo</string>
-    <string name="device_files_sub">Elige archivos del almacenamiento del teléfono en chats y tareas</string>
+    <string name="device_dirs_title">Acceso a carpetas</string>
     <string name="device_dirs_group">Carpetas que Mika puede leer</string>
-    <string name="device_dirs_entry">Carpetas del dispositivo</string>
+    <string name="device_dirs_entry">Acceso a carpetas</string>
     <string name="device_dirs_add">Añadir carpeta</string>
     <string name="device_dirs_recursive">Incluye subcarpetas</string>
     <string name="device_dirs_available">Se puede leer</string>
@@ -16,4 +15,9 @@
     <string name="device_dirs_cancel">Cancelar</string>
     <string name="device_dirs_footer">Mika puede leer las carpetas elegidas y guardar texto en las que permiten escritura.</string>
     <string name="device_dirs_write_failed">No se pudieron guardar los ajustes de carpetas. Reinicia la aplicación y vuelve a intentarlo.</string>
+    <plurals name="device_dirs_count">
+        <item quantity="one">%1$d carpeta</item>
+        <item quantity="many">%1$d carpetas</item>
+        <item quantity="other">%1$d carpetas</item>
+    </plurals>
 </resources>

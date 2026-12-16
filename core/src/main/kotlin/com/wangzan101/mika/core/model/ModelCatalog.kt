@@ -132,7 +132,8 @@ enum class ListFailure(val text: String) {
 }
 
 sealed interface ModelListResult {
-    data class Ok(val models: List<ListedModel>) : ModelListResult
+    /** [fromCatalog]:这家列不出模型,[models] 是 Mika 内置的这家的模型清单(见 [ModelFacts.listed])。 */
+    data class Ok(val models: List<ListedModel>, val fromCatalog: Boolean = false) : ModelListResult
     data class Failed(val reason: ListFailure, val detail: String = "") : ModelListResult {
         val message: String get() = if (detail.isEmpty()) reason.text else "${reason.text}($detail)"
     }

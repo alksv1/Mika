@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ eb7eb50f49c5 -->
+<!-- translated-from: README.md @ 94596e6b75a3 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -125,7 +125,7 @@ Lalu coba ucapkan: "Pasang alarm jam 9.40 dan 10.00 besok pagi".
 - **Ekstensi**: server MCP (Notion, GitHub, dan lainnya, dengan penyiapan terpandu) dan plugin; bot Feishu ([Feishu](../feishu.en.md)).
 - **Lihat setiap langkah**: putar ulang apa yang diketuk dan diketik di setiap langkah; penggunaan token per hari dan per penyedia.
 
-Secara default Mika berjalan dalam **mode Tanya** (Ask mode): Mika hanya bertanya kepada Anda sebelum mengeluarkan uang (memesan, membayar) dan langsung mengerjakan sisanya. Anda bisa beralih ke **Mode otonom** (Autonomous mode) ([Ask dan Autonomous](../modes.en.md)). Detail setiap fitur ada di [fitur secara rinci](../features.en.md).
+Mika hanya bertanya kepada Anda sebelum mengeluarkan uang (memesan, membayar) dan langsung mengerjakan sisanya ([apa yang Mika tanyakan dulu](../modes.en.md)). Detail setiap fitur ada di [fitur secara rinci](../features.en.md).
 
 <details>
 <summary>Aplikasi dan situs web dengan pengetahuan penggunaan bawaan (yang tidak tercantum tetap bisa dipakai)</summary>
@@ -145,7 +145,7 @@ Anda juga bisa tidak memakai kunci dan masuk dengan akun ChatGPT (Plus / Pro), x
 
 ## Ponsel apa saja
 
-Obrolan, web, dan file berjalan mulai Android 10; mengoperasikan aplikasi butuh Android 12, dan **disarankan Android 14+**. Tidak yakin ponsel Anda mampu? Jalankan Pengaturan › Lanjutan › **Pemeriksaan kompatibilitas**: butuh sekitar satu menit, dan Anda bisa [mengirimkan hasilnya kepada kami](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) dengan sekali ketuk.
+Obrolan, web, dan file berjalan mulai Android 10; mengoperasikan aplikasi butuh Android 12, dan **disarankan Android 14+**. Tidak yakin ponsel Anda mampu? Jalankan Pengaturan › Kontrol ponsel › **Pemeriksaan kompatibilitas**: butuh sekitar satu menit, dan Anda bisa [mengirimkan hasilnya kepada kami](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) dengan sekali ketuk.
 
 <details>
 <summary>Persyaratan rinci</summary>
@@ -163,7 +163,7 @@ Obrolan, web, dan file berjalan mulai Android 10; mengoperasikan aplikasi butuh 
 
 - **Tidak ada server Mika**: apa yang Anda ucapkan dan apa yang ada di layar hanya dikirim ke penyedia model yang Anda siapkan; kunci API disimpan terenkripsi di ponsel; memori, obrolan, dan catatan jalannya tugas tetap di perangkat (cadangan dan transfer Android membawanya ke ponsel baru, tanpa kunci), dan pemeriksaan pembaruan hanya menghubungi GitHub (serta mirror pembaruan yang tercantum di Tentang; aktif secara bawaan, bisa Anda ubah atau matikan).
 - Memori hanya menyimpan preferensi dan cara kerja yang sudah Anda sampaikan dengan jelas, dan Anda bisa melihat, mengubah, atau menghapusnya; kata sandi, kode, dan nomor kartu hanya disimpan jika Anda memintanya untuk diingat.
-- Mengoperasikan aplikasi dan situs web pihak ketiga secara otomatis bisa melanggar ketentuan layanan mereka, jadi gunakan pertimbangan Anda sendiri. Untuk hal penting, gunakan mode Tanya dan periksa hasilnya ([penafian](../disclaimer.en.md)). Aplikasi seperti WeChat punya kontrol risiko sendiri dan bisa menampilkan peringatan keamanan atau membatasi login saat dioperasikan otomatis: jaga frekuensinya dan berhati-hatilah dengan akun penting.
+- Mengoperasikan aplikasi dan situs web pihak ketiga secara otomatis bisa melanggar ketentuan layanan mereka, jadi gunakan pertimbangan Anda sendiri. Untuk hal penting, periksa hasilnya ([penafian](../disclaimer.en.md)). Aplikasi seperti WeChat punya kontrol risiko sendiri dan bisa menampilkan peringatan keamanan atau membatasi login saat dioperasikan otomatis: jaga frekuensinya dan berhati-hatilah dengan akun penting.
 
 <details>
 <summary><b>Tanya jawab</b></summary>

@@ -1,31 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="rec_a11y">替我打开无障碍</string>
-    <string name="rec_default_on">默认打开</string>
-    <string name="rec_learn_what">了解这几项在做什么</string>
-    <string name="rec_a11y_body">替你开着 Mika 自己的无障碍服务（用来读屏），不动你开着的其他服务。</string>
-    <string name="rec_battery">不受省电限制</string>
-    <string name="rec_battery_body">让系统省电时不在后台停掉 Mika，可能多用一点电。</string>
-    <string name="rec_boot">重启后自动恢复</string>
-    <string name="rec_boot_body">开机后替你打开无线调试并连上。要用「修改系统设置」授权，只用在这件事上，只在信任过的 Wi-Fi 上。</string>
-    <string name="rec_auto_wireless">自动打开无线调试</string>
-    <string name="rec_auto_wireless_body">需要时替你打开无线调试并连上，不会替你关掉。和上一项共用同一个授权。</string>
-    <string name="rec_need_setup">需要先完成手机操作设置</string>
-    <string name="rec_failed">没能完成，请确认手机操作已就绪后再试</string>
-    <string name="rec_working">正在处理…</string>
-    <string name="rec_restarted_at">上次在 %1$s 自动重启过无障碍服务。</string>
-    <string name="rec_not_allowed_here">这个 Wi-Fi 还没允许无线调试，Mika 打不开它。请亲手打开一次，系统问时勾选「始终允许使用此网络」，以后 Mika 就能自己打开。</string>
-    <string name="rec_refused">这台手机不让 Mika 打开无线调试。需要时请手动打开，Mika 会自己连上。</string>
-    <string name="rec_gave_up">替你打开了几次无线调试，手机操作还是没能启动，先停下了。换个 Wi-Fi 或在手机操作里点重试，Mika 会再试。</string>
-    <string name="rec_permission_missing">上次开机时授权已经不在了，没能自动恢复。请关掉再打开这个开关。</string>
-    <string name="rec_setting_unavailable">这台手机不允许 Mika 在开机时打开无线调试。重启后请手动打开，Mika 会自己连上。</string>
-    <string name="rec_not_recovered">上次开机没能自动连上。确认连着信任过的 Wi-Fi、无线调试开着，Mika 会自己连上。</string>
-    <string name="rec_needs_pairing">要先配对过无线调试才用得上。现在的助手是用 USB 命令启动的，手机重启后请再运行一次命令。</string>
-    <string name="rec_shizuku_no_wireless">选择 Shizuku 后不再使用无线调试。Shizuku 运行起来后，Mika 会通过 Shizuku 重新连接。</string>
-    <string name="rec_exclude_recents">从最近任务中隐藏</string>
-    <string name="rec_exclude_recents_failed">没能更改最近任务可见性，保存的选择未变，请重试。</string>
-    <string name="rec_failed_reason">原因：%1$s</string>
-    <string name="rec_restart_failed">没能自动重启无障碍服务。</string>
     <string name="rec_hint_oplus">OPPO、一加、realme 手机：请到开发者选项里打开「禁止权限监控」，再回来重试。</string>
     <string name="rec_hint_xiaomi">小米、Redmi、POCO 手机：请到开发者选项里打开「USB 调试（安全设置）」，再回来重试。</string>
     <string name="rec_hint_generic">请到开发者选项里找找和 USB 调试、权限监控相关的安全开关（例如「USB 调试（安全设置）」「禁止权限监控」），改成允许调试授权后再试。</string>

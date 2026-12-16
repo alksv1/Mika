@@ -1,31 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="rec_a11y">Turn on accessibility for me</string>
-    <string name="rec_default_on">On by default</string>
-    <string name="rec_learn_what">What do these do?</string>
-    <string name="rec_a11y_body">Keeps Mika’s own accessibility service on for you (used to read the screen); your other services aren’t touched.</string>
-    <string name="rec_battery">Unrestricted battery</string>
-    <string name="rec_battery_body">Keeps the system from stopping Mika in the background to save power; may use a bit more battery.</string>
-    <string name="rec_boot">Restore after restart</string>
-    <string name="rec_boot_body">After startup, turns Wireless debugging on for you and reconnects. Uses the “Modify system settings” permission only for this, and only on Wi-Fi you’ve trusted.</string>
-    <string name="rec_auto_wireless">Turn on Wireless debugging automatically</string>
-    <string name="rec_auto_wireless_body">Turns Wireless debugging on and reconnects when needed, but never turns it off for you. Uses the same permission as the item above.</string>
-    <string name="rec_need_setup">Finish phone control setup first</string>
-    <string name="rec_failed">Couldn’t finish. Make sure phone control is ready and try again.</string>
-    <string name="rec_working">Working…</string>
-    <string name="rec_restarted_at">The accessibility service was restarted automatically at %1$s.</string>
-    <string name="rec_not_allowed_here">Wireless debugging isn’t allowed on this Wi-Fi yet, so Mika can’t turn it on. Turn it on once yourself and tick “Always allow on this network” when asked; after that Mika can turn it on by itself.</string>
-    <string name="rec_refused">This phone doesn’t let Mika turn on Wireless debugging. Turn it on yourself when needed and Mika will connect.</string>
-    <string name="rec_gave_up">Mika turned on Wireless debugging a few times but phone control still didn’t start, so it stopped. Switch Wi-Fi or tap Retry in Phone control and Mika will try again.</string>
-    <string name="rec_permission_missing">At the last startup the permission was gone, so it couldn’t restore. Turn this switch off and on again.</string>
-    <string name="rec_setting_unavailable">This phone doesn’t let Mika turn on Wireless debugging at startup. After a restart, turn it on yourself and Mika will connect.</string>
-    <string name="rec_not_recovered">Couldn’t reconnect automatically at the last startup. Make sure you’re on trusted Wi-Fi with Wireless debugging on, and Mika will connect.</string>
-    <string name="rec_needs_pairing">Only works after pairing Wireless debugging. The helper was started with the USB command, so run the command again after a phone restart.</string>
-    <string name="rec_shizuku_no_wireless">Wireless debugging isn’t used while Shizuku is selected. Mika reconnects through Shizuku once Shizuku is running.</string>
-    <string name="rec_exclude_recents">Hide from Recents</string>
-    <string name="rec_exclude_recents_failed">Couldn’t change Recents visibility. Your saved choice is unchanged; try again.</string>
-    <string name="rec_failed_reason">Reason: %1$s</string>
-    <string name="rec_restart_failed">Couldn’t restart the accessibility service automatically.</string>
     <string name="rec_hint_oplus">On OPPO, OnePlus and realme phones: in Developer options, turn on “Disable permission monitoring”, then try again.</string>
     <string name="rec_hint_xiaomi">On Xiaomi, Redmi and POCO phones: in Developer options, turn on “USB debugging (Security settings)”, then try again.</string>
     <string name="rec_hint_generic">In Developer options, look for a security switch related to USB debugging or permission monitoring (such as “USB debugging (Security settings)” or “Disable permission monitoring”), set it to allow debugging to grant permissions, then try again.</string>

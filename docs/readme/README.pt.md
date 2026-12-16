@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ eb7eb50f49c5 -->
+<!-- translated-from: README.md @ 94596e6b75a3 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -125,7 +125,7 @@ Depois, experimente dizer: "Coloque alarmes para 9:40 e 10:00 amanhã de manhã"
 - **Extensões**: servidores MCP (Notion, GitHub e outros, com configuração guiada) e plugins; um bot do Feishu ([Feishu](../feishu.en.md)).
 - **Veja cada passo**: reveja o que ele tocou e digitou em cada etapa; uso de tokens por dia e por provedor.
 
-Por padrão, o Mika roda no **modo Perguntar**: ele só consulta você antes de gastar dinheiro (fazer pedidos, pagar) e faz todo o resto sozinho. Se preferir, você pode mudar para o **modo Autônomo** ([Perguntar e Autônomo](../modes.en.md)). Para os detalhes de cada recurso, veja [recursos em detalhe](../features.en.md).
+O Mika só consulta você antes de gastar dinheiro (fazer pedidos, pagar) e faz todo o resto sozinho ([o que o Mika pergunta antes](../modes.en.md)). Para os detalhes de cada recurso, veja [recursos em detalhe](../features.en.md).
 
 <details>
 <summary>Apps e sites com conhecimento de uso embutido (o que não está na lista também funciona)</summary>
@@ -145,7 +145,7 @@ Você também pode dispensar a chave e entrar com uma conta do ChatGPT (Plus / P
 
 ## Quais celulares
 
-Chat, web e arquivos funcionam a partir do Android 10; usar apps exige Android 12, e o **Android 14+ é recomendado**. Não sabe se o seu celular dá conta? Rode Configurações › Avançado › **Autoverificação de compatibilidade**: leva cerca de um minuto, e você pode [nos enviar os resultados](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) com um toque.
+Chat, web e arquivos funcionam a partir do Android 10; usar apps exige Android 12, e o **Android 14+ é recomendado**. Não sabe se o seu celular dá conta? Rode Configurações › Controle do celular › **Autoverificação de compatibilidade**: leva cerca de um minuto, e você pode [nos enviar os resultados](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) com um toque.
 
 <details>
 <summary>Requisitos detalhados</summary>
@@ -163,7 +163,7 @@ Chat, web e arquivos funcionam a partir do Android 10; usar apps exige Android 1
 
 - **Não existe servidor do Mika**: o que você diz e o que está na sua tela vão apenas para o provedor de modelo que você configurou; chaves de API ficam guardadas com criptografia no celular; memórias, conversas e registros de execução ficam no aparelho (o backup e a transferência do Android os levam para um celular novo, sem as chaves), e a verificação de atualizações só fala com o GitHub (e com os espelhos de atualização listados em Sobre; ligados por padrão, você pode editá-los ou desligá-los).
 - A memória guarda apenas preferências e jeitos de fazer as coisas que você deixou claros, e você pode ver, editar ou apagar tudo; senhas, códigos e números de cartão só são guardados quando você pede para lembrar.
-- Operar apps e sites de terceiros automaticamente pode violar os termos de serviço deles, então use o bom senso. Para qualquer coisa importante, use o modo Perguntar e confira os resultados ([aviso legal](../disclaimer.en.md)). Apps como o WeChat têm seus próprios controles de risco e podem mostrar um alerta de segurança ou restringir o login quando operados automaticamente: mantenha um ritmo moderado e tenha cuidado com contas importantes.
+- Operar apps e sites de terceiros automaticamente pode violar os termos de serviço deles, então use o bom senso. Para qualquer coisa importante, confira os resultados ([aviso legal](../disclaimer.en.md)). Apps como o WeChat têm seus próprios controles de risco e podem mostrar um alerta de segurança ou restringir o login quando operados automaticamente: mantenha um ritmo moderado e tenha cuidado com contas importantes.
 
 <details>
 <summary><b>Perguntas frequentes</b></summary>

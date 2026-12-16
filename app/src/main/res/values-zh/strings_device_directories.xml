@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_dirs_title">文件夹</string>
-    <string name="device_files_sub">聊天和任务里能从手机存储挑文件</string>
+    <string name="device_dirs_title">文件夹访问</string>
     <string name="device_dirs_group">Mika 能读的文件夹</string>
-    <string name="device_dirs_entry">文件夹</string>
+    <string name="device_dirs_entry">文件夹访问</string>
     <string name="device_dirs_add">添加文件夹</string>
     <string name="device_dirs_recursive">包含子目录</string>
     <string name="device_dirs_available">可读取</string>
@@ -16,4 +15,7 @@
     <string name="device_dirs_cancel">取消</string>
     <string name="device_dirs_footer">选好的文件夹 Mika 能读；允许写入的也能把文本存进去。</string>
     <string name="device_dirs_write_failed">无法保存目录设置，请重启应用后重试。</string>
+    <plurals name="device_dirs_count">
+        <item quantity="other">%1$d 个</item>
+    </plurals>
 </resources>

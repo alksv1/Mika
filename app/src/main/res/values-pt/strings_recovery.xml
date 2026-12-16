@@ -1,31 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="rec_a11y">Ativar a acessibilidade por mim</string>
-    <string name="rec_default_on">Ativado por padrão</string>
-    <string name="rec_learn_what">O que fazem estas opções?</string>
-    <string name="rec_a11y_body">Mantém ligado o serviço de acessibilidade do próprio Mika (para ler a tela); seus outros serviços não são tocados.</string>
-    <string name="rec_battery">Bateria sem restrições</string>
-    <string name="rec_battery_body">Impede o sistema de parar o Mika em segundo plano para economizar energia; pode gastar um pouco mais de bateria.</string>
-    <string name="rec_boot">Restaurar após reiniciar</string>
-    <string name="rec_boot_body">Depois de ligar, ativa a depuração sem fio e reconecta. Usa a permissão “Modificar configurações do sistema” só para isso e só em Wi-Fi confiáveis.</string>
-    <string name="rec_auto_wireless">Ativar a Depuração wireless automaticamente</string>
-    <string name="rec_auto_wireless_body">Ativa a depuração sem fio e reconecta quando preciso, mas nunca a desativa por você. Usa a mesma permissão do item anterior.</string>
-    <string name="rec_need_setup">Conclua primeiro a configuração do controle do celular</string>
-    <string name="rec_failed">Não foi possível concluir. Confirme que o controle do celular está pronto e tente de novo.</string>
-    <string name="rec_working">Processando…</string>
-    <string name="rec_restarted_at">O serviço de acessibilidade foi reiniciado automaticamente às %1$s.</string>
-    <string name="rec_not_allowed_here">A Depuração wireless ainda não é permitida neste Wi-Fi, então o Mika não pode ativá-la. Ative-a você mesmo uma vez e marque “Sempre permitir nesta rede” quando perguntar; depois disso, o Mika consegue ativá-la sozinho.</string>
-    <string name="rec_refused">Este celular não deixa o Mika ativar a Depuração wireless. Ative você mesmo quando precisar e o Mika se conectará.</string>
-    <string name="rec_gave_up">O Mika ativou a Depuração wireless algumas vezes, mas o controle do celular ainda não iniciou, então ele parou. Troque de Wi-Fi ou toque em Tentar de novo em Controle do celular e o Mika tentará outra vez.</string>
-    <string name="rec_permission_missing">Na última inicialização a permissão não estava mais lá, então não foi possível restaurar. Desative e ative esta opção de novo.</string>
-    <string name="rec_setting_unavailable">Este celular não deixa o Mika ativar a Depuração wireless na inicialização. Depois de reiniciar, ative você mesmo e o Mika se conectará.</string>
-    <string name="rec_not_recovered">Não foi possível reconectar automaticamente na última inicialização. Confirme que você está em um Wi-Fi confiável com a Depuração wireless ativada e o Mika se conectará.</string>
-    <string name="rec_needs_pairing">Só funciona depois de parear a Depuração wireless. O assistente foi iniciado com o comando USB, então execute o comando de novo depois que o celular reiniciar.</string>
-    <string name="rec_shizuku_no_wireless">A depuração sem fio não é usada enquanto o Shizuku estiver selecionado. O Mika se reconecta pelo Shizuku assim que ele estiver em execução.</string>
-    <string name="rec_exclude_recents">Ocultar dos Recentes</string>
-    <string name="rec_exclude_recents_failed">Não foi possível mudar a visibilidade nos Recentes. Sua escolha salva não mudou; tente de novo.</string>
-    <string name="rec_failed_reason">Motivo: %1$s</string>
-    <string name="rec_restart_failed">Não foi possível reiniciar automaticamente o serviço de acessibilidade.</string>
     <string name="rec_hint_oplus">Em celulares OPPO, OnePlus e realme: nas Opções do desenvolvedor, ative “Desativar monitoramento de permissões” e tente de novo.</string>
     <string name="rec_hint_xiaomi">Em celulares Xiaomi, Redmi e POCO: nas Opções do desenvolvedor, ative “Depuração USB (configurações de segurança)” e tente de novo.</string>
     <string name="rec_hint_generic">Nas Opções do desenvolvedor, procure um interruptor de segurança ligado à depuração USB ou ao monitoramento de permissões (como “Depuração USB (configurações de segurança)” ou “Desativar monitoramento de permissões”), permita que a depuração conceda permissões e tente de novo.</string>

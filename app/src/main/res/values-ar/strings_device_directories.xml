@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_dirs_title">مجلدات الجهاز</string>
-    <string name="device_files_sub">اختيار ملفات من تخزين الهاتف في المحادثات والمهام</string>
+    <string name="device_dirs_title">الوصول إلى المجلدات</string>
     <string name="device_dirs_group">المجلدات التي يقرأها Mika</string>
-    <string name="device_dirs_entry">مجلدات الجهاز</string>
+    <string name="device_dirs_entry">الوصول إلى المجلدات</string>
     <string name="device_dirs_add">إضافة مجلد</string>
     <string name="device_dirs_recursive">يشمل المجلدات الفرعية</string>
     <string name="device_dirs_available">قابل للقراءة</string>
@@ -16,4 +15,12 @@
     <string name="device_dirs_cancel">إلغاء</string>
     <string name="device_dirs_footer">يمكن لـ Mika قراءة المجلدات المختارة، وحفظ النص في التي تسمح بالكتابة.</string>
     <string name="device_dirs_write_failed">تعذر حفظ إعدادات المجلدات. أعد تشغيل التطبيق وحاول مجدداً.</string>
+    <plurals name="device_dirs_count">
+        <item quantity="zero">%1$d مجلدات</item>
+        <item quantity="one">%1$d مجلدات</item>
+        <item quantity="two">%1$d مجلدات</item>
+        <item quantity="few">%1$d مجلدات</item>
+        <item quantity="many">%1$d مجلدات</item>
+        <item quantity="other">%1$d مجلدات</item>
+    </plurals>
 </resources>

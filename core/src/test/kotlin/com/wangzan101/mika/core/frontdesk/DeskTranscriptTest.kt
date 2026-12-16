@@ -1,0 +1,95 @@
+package com.wangzan101.mika.core.frontdesk
+
+import com.wangzan101.mika.core.agent.DeskTurn
+import com.wangzan101.mika.core.agent.Turn
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DeskTranscriptTest {
+    private val asked = Turn("帮我比较三款扫地机器人", "好的,我去查。", DeskTurn.STATUS, deskTasks = listOf("t1"), via = "Claude")
+    private val report = Turn("", "比完了:石头 P10 最合适。", DeskTurn.REPORT_STATUS, deskTasks = listOf("t1"))
+    private val typed = Turn("再查一下价格", "", DeskTurn.STATUS, note = "模型没有回应")
+
+    private fun running(steps: Int) = DeskTaskView(
+        "t2", "查价格", DeskTaskPhase.Running, "打开京东", null,
+        steps = (1..steps).map { DeskStep("第 $it 步", it.toLong()) },
+    )
+
+    @Test fun wholeConversationGolden() {
+        val text = DeskTranscript.render(
+            listOf(
+                DeskTranscript.Row(asked),
+                DeskTranscript.Row(report, listOf(DeskTranscript.Item("f1", "扫地机器人对比.md", 18_432), DeskTranscript.Item("p1", "图.png", 2_400_000, "image"))),
+                DeskTranscript.Row(typed),
+            ),
+            listOf(running(2)),
+        )
+        assertEquals(
+            """
+            User (via Claude): 帮我比较三款扫地机器人
+            Mika: 好的,我去查。
+              started task_id t1
+            Mika: 比完了:石头 P10 最合适。
+            [task_id t1]
+              file f1: 扫地机器人对比.md (18 KB)
+              image p1: 图.png (2.3 MB)
+            User: 再查一下价格
+            Mika could not reply: 模型没有回应
+
+            In progress:
+            - task_id t2 · 查价格 · running · 第 1 步 → 第 2 步
+            """.trimIndent(),
+            text,
+        )
+    }
+
+    @Test fun deskHistoryMarksWhereTheWordsCameFrom() {
+        assertEquals("(via Claude) 帮我比较三款扫地机器人", DeskTranscript.user(asked))
+        assertEquals("再查一下价格", DeskTranscript.user(typed))
+        assertEquals("比完了:石头 P10 最合适。\n[task_id t1]", DeskTranscript.mika(report))
+    }
+
+    @Test fun nothingNewAfterTheCursor() {
+        val rows = listOf(DeskTranscript.Row(asked))
+        val cursor = DeskFeed.cursor(rows, listOf(running(2)))
+        val delta = DeskFeed.since(rows, listOf(running(2)), DeskFeed.Cursor.decode(cursor.encode()))
+        assertEquals("", delta.text)
+        assertFalse(delta.urgent)
+    }
+
+    @Test fun newStepsAreListedWithoutWakingTheCaller() {
+        val rows = listOf(DeskTranscript.Row(asked))
+        val cursor = DeskFeed.cursor(rows, listOf(running(2)))
+        val delta = DeskFeed.since(rows, listOf(running(4)), cursor)
+        assertEquals("- task_id t2 · 查价格 · new steps: 第 3 步 → 第 4 步", delta.text)
+        assertFalse(delta.urgent)
+    }
+
+    @Test fun aReportOrAQuestionWakesTheCaller() {
+        val rows = listOf(DeskTranscript.Row(asked))
+        val cursor = DeskFeed.cursor(rows, listOf(running(2)))
+        val reported = DeskFeed.since(rows + DeskTranscript.Row(report), emptyList(), cursor)
+        assertTrue(reported.urgent)
+        assertTrue(reported.text.startsWith("Mika: 比完了"))
+        val asking = running(2).copy(state = DeskTaskPhase.NeedsYou, need = DeskNeed("要哪个颜色?", listOf("黑", "白")))
+        val question = DeskFeed.since(rows, listOf(asking), cursor)
+        assertTrue(question.urgent)
+        assertEquals("- task_id t2 · 查价格 · needs_you · 第 1 步 → 第 2 步 · waiting on the user for: 要哪个颜色? (options: 黑 | 白)", question.text)
+    }
+
+    @Test fun aShortenedConversationStartsOver() {
+        val rows = listOf(DeskTranscript.Row(asked), DeskTranscript.Row(report))
+        val cursor = DeskFeed.cursor(rows, emptyList())
+        val delta = DeskFeed.since(rows.take(1), emptyList(), cursor)
+        assertEquals(DeskTranscript.row(DeskTranscript.Row(asked)), delta.text)
+        assertEquals(1, delta.cursor.turns)
+    }
+
+    @Test fun unreadableCursorIsNoCursor() {
+        assertNull(DeskFeed.Cursor.decode("not a cursor"))
+        assertNull(DeskFeed.Cursor.decode(null))
+    }
+}
