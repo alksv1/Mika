@@ -118,11 +118,11 @@ internal fun callThinkSummary(
     }
     val backupCount = when (s.think) {
         ThinkModel.Own -> s.thinkOwnFallbacks.count { id -> id != s.thinkOwnConfigId && configs.any { it.id == id } }
-        ThinkModel.Main -> store.fallbackChain(ModelRole.Main).first.size
+        ThinkModel.Main -> store.fallbackChain(ModelRole.Main).size
         ThinkModel.Light -> {
-            val lightCount = store.fallbackChain(ModelRole.Light).first.size
+            val lightCount = store.fallbackChain(ModelRole.Light).size
             if (roles.resolve(ModelRole.Light) != null) lightCount
-            else store.fallbackChain(ModelRole.Main).first.size
+            else store.fallbackChain(ModelRole.Main).size
         }
     }
     val subtitle = if (s.thinkUseFallbackChain && backupCount > 0) {

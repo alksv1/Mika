@@ -140,7 +140,8 @@ fun TriggerDefinition.toPlanDraft(): PlanDraft {
 }
 
 fun TriggerDefinition.toCopyPlanDraft(nowMs: Long): PlanDraft {
-    val draft = toPlanDraft().copy(enabled = false)
+    // 编辑页没有启用开关:复制出来的新任务和新建的一样是开着的
+    val draft = toPlanDraft().copy(enabled = true)
     return when {
         draft.repeat == PlanRepeat.Daily || draft.repeat == PlanRepeat.Weekly -> draft
         nextAtMs > nowMs -> draft.withCopiedFirstAt(nextAtMs)

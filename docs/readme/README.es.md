@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ eb7eb50f49c5 -->
+<!-- translated-from: README.md @ 94596e6b75a3 -->
 
 <div align="center">
 
@@ -126,7 +126,7 @@ Después, prueba a decirle: «Pon alarmas mañana a las 9:40 y a las 10:00».
 - **Extensiones**: servidores MCP (Notion, GitHub y más, con configuración guiada) y plugins; un bot de Feishu ([Feishu](../feishu.en.md)).
 - **Mira cada paso**: repasa qué tocó y qué escribió en cada paso; consumo de tokens por día y por proveedor.
 
-Por defecto, Mika funciona en **modo Preguntar**: solo te consulta antes de gastar dinero (hacer pedidos, pagar) y todo lo demás lo hace sin más. También puedes cambiar al **modo Autónomo** ([Preguntar y Autónomo](../modes.en.md)). Para los detalles de cada función, consulta las [funciones en detalle](../features.en.md).
+Mika solo te consulta antes de gastar dinero (hacer pedidos, pagar) y todo lo demás lo hace sin más ([qué te pregunta Mika antes](../modes.en.md)). Para los detalles de cada función, consulta las [funciones en detalle](../features.en.md).
 
 <details>
 <summary>Apps y sitios web con conocimiento de uso integrado (los que no aparecen también funcionan)</summary>
@@ -146,7 +146,7 @@ También puedes prescindir de la clave e iniciar sesión con una cuenta de ChatG
 
 ## En qué móviles funciona
 
-El chat, la web y los archivos funcionan desde Android 10; manejar apps requiere Android 12, y **se recomienda Android 14+**. ¿No sabes si tu móvil da la talla? Ejecuta Ajustes › Avanzado › **Autocomprobación de compatibilidad**: tarda alrededor de un minuto, y puedes [enviarnos el resultado](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) con un toque.
+El chat, la web y los archivos funcionan desde Android 10; manejar apps requiere Android 12, y **se recomienda Android 14+**. ¿No sabes si tu móvil da la talla? Ejecuta Ajustes › Control del teléfono › **Autocomprobación de compatibilidad**: tarda alrededor de un minuto, y puedes [enviarnos el resultado](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) con un toque.
 
 <details>
 <summary>Requisitos detallados</summary>
@@ -164,7 +164,7 @@ El chat, la web y los archivos funcionan desde Android 10; manejar apps requiere
 
 - **No hay ningún servidor de Mika**: lo que dices y lo que hay en tu pantalla solo se envía al proveedor de modelos que tú configuras; las claves de API se guardan cifradas en el móvil; los recuerdos, las conversaciones y los registros de ejecución se quedan en el dispositivo (la copia de seguridad y la transferencia de Android los llevan a un móvil nuevo, sin las claves), y para buscar actualizaciones solo se contacta con GitHub (y con los espejos de actualización que aparecen en Acerca de; activados por defecto, puedes editarlos o desactivarlos).
 - La memoria solo guarda las preferencias y formas de hacer las cosas que le has indicado claramente, y puedes verlas, editarlas o borrarlas; solo guarda contraseñas, códigos o números de tarjeta cuando le pides que los recuerde.
-- Manejar automáticamente apps y sitios web de terceros puede ir en contra de sus condiciones de uso, así que decide tú. Para lo importante, usa el modo Preguntar y revisa los resultados ([aviso legal](../disclaimer.en.md)). Apps como WeChat tienen sus propios controles de riesgo y pueden mostrar un aviso de seguridad o limitar el inicio de sesión cuando se manejan de forma automática: ve con calma y ten cuidado con las cuentas importantes.
+- Manejar automáticamente apps y sitios web de terceros puede ir en contra de sus condiciones de uso, así que decide tú. Para lo importante, revisa los resultados ([aviso legal](../disclaimer.en.md)). Apps como WeChat tienen sus propios controles de riesgo y pueden mostrar un aviso de seguridad o limitar el inicio de sesión cuando se manejan de forma automática: ve con calma y ten cuidado con las cuentas importantes.
 
 <details>
 <summary><b>Preguntas frecuentes</b></summary>

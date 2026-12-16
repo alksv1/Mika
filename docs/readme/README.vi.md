@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ eb7eb50f49c5 -->
+<!-- translated-from: README.md @ 94596e6b75a3 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -125,7 +125,7 @@ Sau đó thử nói: "Đặt báo thức lúc 9:40 và 10:00 sáng mai".
 - **Mở rộng**: máy chủ MCP (Notion, GitHub và nhiều hơn nữa, có hướng dẫn thiết lập) và plugin; bot Feishu ([Feishu](../feishu.en.md)).
 - **Xem từng bước**: xem lại nó đã chạm và gõ gì ở mỗi bước; lượng token dùng theo ngày và theo nhà cung cấp.
 
-Mặc định Mika chạy ở **chế độ Ask (Hỏi)**: nó chỉ hỏi bạn trước khi tiêu tiền (đặt hàng, thanh toán) và tự làm mọi việc còn lại. Bạn cũng có thể chuyển sang **chế độ Autonomous (Tự chủ)** ([Ask và Autonomous](../modes.en.md)). Chi tiết từng tính năng có trong [tính năng chi tiết](../features.en.md).
+Mika chỉ hỏi bạn trước khi tiêu tiền (đặt hàng, thanh toán) và tự làm mọi việc còn lại ([những việc Mika hỏi trước](../modes.en.md)). Chi tiết từng tính năng có trong [tính năng chi tiết](../features.en.md).
 
 <details>
 <summary>Ứng dụng và trang web có sẵn kiến thức sử dụng tích hợp (không có trong danh sách vẫn dùng được)</summary>
@@ -145,7 +145,7 @@ Bạn cũng có thể bỏ qua khóa và đăng nhập bằng tài khoản ChatG
 
 ## Dùng được trên những điện thoại nào
 
-Trò chuyện, web và tệp chạy được từ Android 10; điều khiển ứng dụng cần Android 12, và **khuyến nghị Android 14+**. Không chắc điện thoại của bạn có đáp ứng được không? Chạy Settings › Advanced › **Compatibility self-check** (Cài đặt › Nâng cao › **Tự kiểm tra tương thích**): mất khoảng một phút, và bạn có thể [gửi kết quả cho chúng tôi](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) chỉ với một chạm.
+Trò chuyện, web và tệp chạy được từ Android 10; điều khiển ứng dụng cần Android 12, và **khuyến nghị Android 14+**. Không chắc điện thoại của bạn có đáp ứng được không? Chạy Settings › Advanced › **Compatibility self-check** (Cài đặt › Điều khiển điện thoại › **Tự kiểm tra tương thích**): mất khoảng một phút, và bạn có thể [gửi kết quả cho chúng tôi](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) chỉ với một chạm.
 
 <details>
 <summary>Yêu cầu chi tiết</summary>
@@ -163,7 +163,7 @@ Trò chuyện, web và tệp chạy được từ Android 10; điều khiển �
 
 - **Không có máy chủ Mika**: những gì bạn nói và những gì trên màn hình của bạn chỉ được gửi đến nhà cung cấp mô hình bạn đã thiết lập; khóa API được lưu mã hóa trên điện thoại; ký ức, các cuộc trò chuyện và bản ghi chạy tác vụ ở lại trên thiết bị (sao lưu và chuyển dữ liệu của Android mang chúng sang điện thoại mới, trừ khóa), và việc kiểm tra cập nhật chỉ liên hệ GitHub (và các máy chủ phản chiếu cập nhật liệt kê trong Giới thiệu; bật sẵn theo mặc định, bạn có thể sửa hoặc tắt).
 - Ký ức chỉ giữ những sở thích và cách làm việc mà bạn đã nói rõ, và bạn có thể xem, sửa hoặc xóa chúng; mật khẩu, mã và số thẻ chỉ được lưu khi bạn bảo nó ghi nhớ.
-- Tự động điều khiển ứng dụng và trang web của bên thứ ba có thể vi phạm điều khoản dịch vụ của họ, vì vậy hãy tự cân nhắc. Với việc quan trọng, hãy dùng chế độ Ask và kiểm tra kết quả ([tuyên bố miễn trừ](../disclaimer.en.md)). Các ứng dụng như WeChat có cơ chế kiểm soát rủi ro riêng và có thể hiện cảnh báo bảo mật hoặc hạn chế đăng nhập khi bị điều khiển tự động: hãy giữ tần suất vừa phải và cẩn thận với tài khoản quan trọng.
+- Tự động điều khiển ứng dụng và trang web của bên thứ ba có thể vi phạm điều khoản dịch vụ của họ, vì vậy hãy tự cân nhắc. Với việc quan trọng, hãy kiểm tra kết quả ([tuyên bố miễn trừ](../disclaimer.en.md)). Các ứng dụng như WeChat có cơ chế kiểm soát rủi ro riêng và có thể hiện cảnh báo bảo mật hoặc hạn chế đăng nhập khi bị điều khiển tự động: hãy giữ tần suất vừa phải và cẩn thận với tài khoản quan trọng.
 
 <details>
 <summary><b>Câu hỏi thường gặp</b></summary>

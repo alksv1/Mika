@@ -28,7 +28,7 @@ class PlainDataTest {
     }
 
     @Test fun migrationRewritesOldCiphertextAsPlainOnce() {
-        val file = File(tmp.root, "workflows-v1.bin").apply { writeBytes(legacy.encrypt(json)) }
+        val file = File(tmp.root, "memory.bin").apply { writeBytes(legacy.encrypt(json)) }
         assertTrue(PlainData.migrateFile(file, legacy))
         assertEquals(String(json), file.readText())
         // 已经是明文的不动

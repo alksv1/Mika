@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_dirs_title">Pastas do dispositivo</string>
-    <string name="device_files_sub">Escolha arquivos do armazenamento do celular em conversas e tarefas</string>
+    <string name="device_dirs_title">Acesso a pastas</string>
     <string name="device_dirs_group">Pastas que o Mika pode ler</string>
-    <string name="device_dirs_entry">Pastas do dispositivo</string>
+    <string name="device_dirs_entry">Acesso a pastas</string>
     <string name="device_dirs_add">Adicionar pasta</string>
     <string name="device_dirs_recursive">Inclui subpastas</string>
     <string name="device_dirs_available">Pode ler</string>
@@ -16,4 +15,9 @@
     <string name="device_dirs_cancel">Cancelar</string>
     <string name="device_dirs_footer">O Mika lê as pastas escolhidas e salva texto nas que permitem gravação.</string>
     <string name="device_dirs_write_failed">Não foi possível salvar as configurações de pasta. Reinicie o aplicativo e tente novamente.</string>
+    <plurals name="device_dirs_count">
+        <item quantity="one">%1$d pasta</item>
+        <item quantity="many">%1$d pastas</item>
+        <item quantity="other">%1$d pastas</item>
+    </plurals>
 </resources>

@@ -272,6 +272,22 @@ internal fun SettingsButton(haze: HazeState, dot: Boolean, onClick: () -> Unit) 
     }
 }
 
+/** 顶部右边的新对话:和对话页顶栏的新对话在同一高度,和底部设置同材质。 */
+@Composable
+internal fun NewChatButton(haze: HazeState, onClick: () -> Unit) {
+    val c = MikaTheme.colors
+    val label = stringResource(R.string.chat_new)
+    val source = remember { MutableInteractionSource() }
+    Box(
+        Modifier.size(DrawerBottomHeight).glass(haze, CircleShape, source)
+            .clickable(source, indication = null, role = Role.Button, onClickLabel = label, onClick = onClick)
+            .testTag("drawer-new"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(MikaIcons.New, label, Modifier.size(20.dp), tint = c.ink)
+    }
+}
+
 // 段标题右边的小按钮(新建):按下的浅灰底里留 6,字的右边落在右线上
 internal val SectionActionInner = 6.dp
 internal val SectionActionEnd = DrawerEdge - SectionActionInner

@@ -23,9 +23,6 @@ import com.wangzan101.mika.cap.sandbox.GrantedFolderFiles
 import com.wangzan101.mika.settings.DeviceDirectory
 import com.wangzan101.mika.settings.DeviceDirectoryStore
 import com.wangzan101.mika.ui.components.*
-import com.wangzan101.mika.ui.theme.MikaIcons
-import com.wangzan101.mika.settings.ui.SettingsFocusKey
-import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -47,8 +44,7 @@ internal class FolderGrantPicker(write: Boolean) : ActivityResultContract<Unit, 
 private class DirectoryState(val grants: List<FolderGrantInfo>, val saved: List<DeviceDirectory>, val helperReads: Set<String>)
 
 /**
- * 设置 › 手机操作 › 文件夹。顶上是「导入手机文件」([deviceFiles]:聊天和任务里能不能从手机存储挑文件复制进来,
- * 默认开,正式版也能关);下面一组是 Mika 能读的文件夹。「添加文件夹」打开系统的文件夹选择器,要读写两项,持久保存系统实际给的(任何安卓手机都能读,
+ * 设置 › 手机操作 › 文件夹:Mika 能读的文件夹。聊天和任务里从手机存储挑文件复制进来一直可以,不在这里开关。「添加文件夹」打开系统的文件夹选择器,要读写两项,持久保存系统实际给的(任何安卓手机都能读,
  * 提供方允许时还能保存);共享存储里的目录同时记下路径并允许内置助手读取,助手的读取范围在每次读文件前自动同步。
  * 内置助手连着时还可以手动填写路径(如选择器选不了的 /sdcard/Download),只经助手读取。
  */
@@ -57,8 +53,6 @@ fun DeviceDirectoriesScreen(
     store: DeviceDirectoryStore,
     hub: HelperHub,
     onBack: () -> Unit,
-    deviceFiles: Boolean = true,
-    onDeviceFiles: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val folders = remember(context) { GrantedFolderFiles(context.applicationContext) }
@@ -111,15 +105,6 @@ fun DeviceDirectoriesScreen(
 
     val rows = directoryRows(state.grants, state.saved, { it in state.helperReads }, store::canonical)
     PageScaffold(stringResource(R.string.device_dirs_title), onBack) {
-        GroupCard {
-            ListRow(
-                MikaIcons.Download, stringResource(R.string.dev_device_files), stringResource(R.string.device_files_sub), first = true,
-                onClick = { onDeviceFiles(!deviceFiles) },
-                modifier = Modifier.focusHighlightTarget(SettingsFocusKey.DEVICE_FILES),
-            ) {
-                MikaSwitch(deviceFiles, onDeviceFiles, Modifier.testTag("device-files"))
-            }
-        }
         GroupLabel(stringResource(R.string.device_dirs_group))
         GroupCard(note = stringResource(R.string.device_dirs_footer)) {
             rows.forEachIndexed { index, row ->

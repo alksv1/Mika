@@ -1,7 +1,6 @@
 package com.wangzan101.mika.settings.ui.models
 
 import com.wangzan101.mika.R
-import com.wangzan101.mika.core.model.usage.TokenBudgetLimits
 import com.wangzan101.mika.i18n.tr
 import androidx.compose.ui.res.stringResource
 import com.wangzan101.mika.ui.components.keepsKeyboard
@@ -62,8 +61,6 @@ import com.wangzan101.mika.ui.theme.MikaShapes
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.voice.model.VoiceModelRef
-import com.wangzan101.mika.settings.ui.TokenBudgetDialog
-import com.wangzan101.mika.settings.ui.tokenBudgetNumber
 
 class ProviderDetailActions(
     val refresh: () -> Unit = {},
@@ -92,8 +89,6 @@ class ProviderDetailActions(
     val signIn: () -> Unit = {},
     val signOut: () -> Unit = {},
     val manageUsage: () -> Unit = {},
-    /** 这家所有模型、用途合计的本地每日 Token 预算。 */
-    val setDailyBudget: (Long?) -> Boolean = { false },
     /** 把这家默认的模型设为主模型(账号登录的详情里那一行)。 */
     val useAsMain: () -> Unit = {},
     /** 改这家的备注;null 是去掉备注。 */
@@ -195,11 +190,8 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
     var showKeys by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmRetest by remember(p.id) { mutableStateOf<String?>(null) }
-    var editingBudget by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var editingUrl by remember(p.id) { mutableStateOf(false) }
-    var customBudget by remember { mutableStateOf("") }
-    var budgetSaveFailed by remember { mutableStateOf(false) }
     var using by remember { mutableStateOf<String?>(null) }
     val state = ui.listing[p.id]
     val list = ui.sortedOptions(p)
@@ -263,19 +255,6 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
             )
         }
 
-        GroupCard {
-            ListRow(
-                MikaIcons.Clock, stringResource(R.string.models_daily_token_budget),
-                p.dailyTokenBudget?.let(::tokenBudgetNumber) ?: stringResource(R.string.settings_token_budget_unlimited),
-                first = true,
-                onClick = {
-                    customBudget = p.dailyTokenBudget?.takeIf { it !in TokenBudgetLimits.PRESETS }?.toString().orEmpty()
-                    budgetSaveFailed = false
-                    editingBudget = true
-                },
-            )
-        }
-
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             GroupLabel(ModelsCopy.MODELS, Modifier.weight(1f))
             BarIconButton(MikaIcons.Refresh, ModelsCopy.REFRESH, actions.refresh, enabled = state != ListState.Running)
@@ -333,18 +312,6 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
         )
     }
 
-    if (editingBudget) TokenBudgetDialog(
-        title = stringResource(R.string.models_daily_token_budget),
-        description = stringResource(R.string.models_daily_token_budget_sub),
-        current = p.dailyTokenBudget,
-        custom = customBudget,
-        onCustom = { customBudget = it.filter(Char::isDigit).take(9); budgetSaveFailed = false },
-        onPick = {
-            if (actions.setDailyBudget(it)) editingBudget = false else budgetSaveFailed = true
-        },
-        onDismiss = { editingBudget = false },
-        saveError = if (budgetSaveFailed) stringResource(R.string.models_daily_token_budget_save_failed) else null,
-    )
     using?.let { model -> UseAsSheet(ui, p, model, actions, onDismiss = { using = null }) }
     if (changingKey) {
         var key by remember { mutableStateOf("") }

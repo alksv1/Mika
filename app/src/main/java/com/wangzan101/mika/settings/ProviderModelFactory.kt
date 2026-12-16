@@ -101,7 +101,7 @@ fun ProviderStore.modelFor(
     mainEffort: String? = null,
 ): ChatModel? {
     val primary = primaryModelFor(role, session, mainOverride, mainEffort) ?: return null
-    return RetryingChatModel(listOf(primary) + fallbackChain(role, session, mainOverride, mainEffort).first)
+    return RetryingChatModel(listOf(primary) + fallbackChain(role, session, mainOverride, mainEffort))
 }
 
 /**
@@ -125,7 +125,7 @@ fun ProviderStore.primaryModelFor(
     }
     val cfg = configFor(role, choices) ?: return null
     val effort = choices.reasoningEffort(role)?.takeIf { ReasoningOptions.of(cfg, listedOf(cfg))?.levels?.contains(it) == true }
-    return meteredWith(cfg, role, session, UsagePurpose.of(role), ::checkDailyBudget,
+    return meteredWith(cfg, role, session, UsagePurpose.of(role), {},
         effortOverride = effort, useRoleEffort = false)
 }
 
@@ -156,7 +156,7 @@ internal fun ProviderStore.groupModelFor(
         val cfg = _configs.value.firstOrNull { it.id == m.configId } ?: return@mapNotNull null
         val p = provider(cfg.providerId) ?: return@mapNotNull null
         val effort = memberReasoningEffort(cfg, p, m.reasoningEffort ?: choices.reasoningEffort(role))
-        val model = meteredWith(cfg, role, session, UsagePurpose.of(role), ::checkDailyBudget,
+        val model = meteredWith(cfg, role, session, UsagePurpose.of(role), {},
             effortOverride = effort, useRoleEffort = false)
         PoolMember(
             key = MemberKey(p.id, cfg.model), model = model, priority = m.priority,
@@ -217,18 +217,11 @@ fun ProviderStore.modelForRoleConfig(
         headers(p?.sessionHeader, session), reasoningEffort = effort, thinkingTypes = listed?.thinkingTypes,
         readTimeoutSeconds = settings?.readTimeoutSeconds,
         serviceTier = p?.requestedServiceTier(raw.model, listed?.endpoint),
-    )).metered(source, usage, beforeCall = ::checkDailyBudget)
+    )).metered(source, usage)
 }
 
 /**
- * 按配置 id 建一个当主模型用的模型(备援链用,见 [RoleChoices.mainFallbacks]):计量、每日预算检查都和主模型同一条路,
- * 用量记在主模型名下。配置不存在为 null。
- */
-fun ProviderStore.modelForConfig(configId: String, session: ModelSession = ModelSession.fresh()): ChatModel? =
-    modelForRoleConfig(ModelRole.Main, configId, session)
-
-/**
- * 按指定角色的备援链顺序返回备援模型及其服务商 ID，供故障转移判断预算归属。
+ * 按指定角色的备援链顺序返回备援模型。
  * 配置没了、建不出的位子跳过,链短一点照样能跑。
  */
 fun ProviderStore.fallbackChain(
@@ -237,54 +230,41 @@ fun ProviderStore.fallbackChain(
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
     effortCap: ((String?) -> String?)? = null,
-): Pair<List<ChatModel>, List<String?>> {
+): List<ChatModel> {
     val models = ArrayList<ChatModel>()
-    val providerIds = ArrayList<String>()
     val choices = effectiveRoles(mainOverride, mainEffort, effortCap)
     val rolePrimaryId = choices.resolve(role)
     for (id in choices.fallbacks(role)) {
         if (id == rolePrimaryId) continue
-        val cfg = configById(id) ?: continue
         val m = modelForRoleConfig(role, id, session, choices.reasoningEffort(role)) ?: continue
         models += m
-        providerIds += cfg.providerId
     }
-    return models to providerIds
+    return models
 }
 
-/**
- * 按 [RoleChoices.mainFallbacks] 的顺序返回备援模型及其服务商 ID，供故障转移判断预算归属。
- */
+/** 按 [RoleChoices.mainFallbacks] 的顺序返回备援模型。 */
 fun ProviderStore.mainFallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
-): Pair<List<ChatModel>, List<String?>> = fallbackChain(ModelRole.Main, session, mainOverride, mainEffort)
+): List<ChatModel> = fallbackChain(ModelRole.Main, session, mainOverride, mainEffort)
 
 /** 视觉模型备援链；SameAsMain 按本次有效主模型排除主配置自身。 */
 fun ProviderStore.visionFallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
-): List<ChatModel> = fallbackChain(ModelRole.Vision, session, mainOverride, mainEffort).first
+): List<ChatModel> = fallbackChain(ModelRole.Vision, session, mainOverride, mainEffort)
 
 /** 轻量模型备援链；SameAsMain 按本次有效主模型排除主配置自身。 */
 fun ProviderStore.lightFallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
-): List<ChatModel> = fallbackChain(ModelRole.Light, session, mainOverride, mainEffort).first
+): List<ChatModel> = fallbackChain(ModelRole.Light, session, mainOverride, mainEffort)
 
 fun ProviderStore.mainProviderId(mainOverride: ModelChoice? = null): String? =
     configFor(ModelRole.Main, effectiveRoles(mainOverride))?.providerId
-
-/** 每次实际请求前重查配置和账本；达到预算时不发请求，也不记一笔虚假调用。 */
-internal fun ProviderStore.checkDailyBudget(source: UsageSource) {
-    val p = provider(source.providerId) ?: return
-    val limit = p.dailyTokenBudget ?: return
-    val used = dailyUsage(source.providerId)
-    if (used >= limit) throw ModelError.DailyBudgetExceeded(p.name, limit, used, providerId = source.providerId)
-}
 
 internal fun ProviderStore.headers(sessionHeader: String?, session: ModelSession) = ClientHeaders.of(userAgent, sessionHeader, session)
 

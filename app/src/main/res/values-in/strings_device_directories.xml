@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_dirs_title">Folder perangkat</string>
-    <string name="device_files_sub">Pilih file dari penyimpanan ponsel di obrolan dan tugas</string>
+    <string name="device_dirs_title">Akses folder</string>
     <string name="device_dirs_group">Folder yang bisa dibaca Mika</string>
-    <string name="device_dirs_entry">Folder perangkat</string>
+    <string name="device_dirs_entry">Akses folder</string>
     <string name="device_dirs_add">Tambah folder</string>
     <string name="device_dirs_recursive">Termasuk subfolder</string>
     <string name="device_dirs_available">Dapat dibaca</string>
@@ -16,4 +15,7 @@
     <string name="device_dirs_cancel">Batal</string>
     <string name="device_dirs_footer">Mika bisa membaca folder yang dipilih; yang mengizinkan tulis juga bisa menyimpan teks.</string>
     <string name="device_dirs_write_failed">Pengaturan folder tidak dapat disimpan. Mulai ulang aplikasi dan coba lagi.</string>
+    <plurals name="device_dirs_count">
+        <item quantity="other">%1$d folder</item>
+    </plurals>
 </resources>

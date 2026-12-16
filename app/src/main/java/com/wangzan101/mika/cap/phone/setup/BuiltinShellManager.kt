@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.setup
 
+import com.wangzan101.mika.diag.MikaLog
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
@@ -32,14 +33,12 @@ import com.wangzan101.mika.core.device.shell.RecoveryCapability
 import com.wangzan101.mika.core.device.shell.RecoveryConsent
 import com.wangzan101.mika.core.device.shell.WirelessDebuggingAutoOn
 import com.wangzan101.mika.core.device.shell.ShellCommandRunner
-import com.wangzan101.mika.core.device.shell.ShellTransport
 import com.wangzan101.mika.core.device.shell.ShizukuPlatformState
 import com.wangzan101.mika.core.device.shell.SuAnswer
 import com.wangzan101.mika.core.device.shell.SuProbe
 import com.wangzan101.mika.cap.phone.shell.HelperHub
 import com.wangzan101.mika.cap.phone.shell.adb.AndroidAdb
 import com.wangzan101.mika.cap.phone.shell.adb.NsdAdbServiceFinder
-import com.wangzan101.mika.settings.MikaPause
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -52,7 +51,6 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
-import java.io.IOException
 import java.net.Inet4Address
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
@@ -77,17 +75,11 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
     val root = RootControl(app, scope) { engine.rootChanged() }
 
     /** Shizuku 官方 API 通道:检查安装/运行/授权并绑定 UserService。 */
-    val shizuku = ShizukuController(app, hub, scope) { engine.shizukuChanged() }
-
-    private val _transport = MutableStateFlow(
-        ShellTransport.parse(app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_TRANSPORT, null)),
-    )
-    val transport: StateFlow<ShellTransport> = _transport.asStateFlow()
+    val shizuku = ShizukuController(app, hub) { engine.shizukuChanged() }
 
     private val platform: AndroidPlatform by lazy {
         AndroidPlatform(
             app, hub, root, shizuku, scope,
-            { _transport.value = it },
             { lastConnectCandidates = it },
             { _scanningPorts.value = it },
             { lastHelperLaunchStage = it },
@@ -109,7 +101,6 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             canWrite = { app.checkSelfPermission(PermissionCommands.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED },
             read = platform::wirelessDebugging,
             write = { DeveloperSettings.writeWirelessDebuggingOn(app.contentResolver) },
-            writeOff = { DeveloperSettings.turnOffWirelessDebugging(app.contentResolver) },
         )
     }
 
@@ -117,7 +108,6 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
     val engine: BuiltinShellEngine by lazy {
         BuiltinShellEngine(
             platform, hub.shell, scope, Dispatchers.IO, autoOn = wirelessAutoOn,
-            pausedFlag = MikaPause.get(app)::paused,
         )
     }
 
@@ -134,8 +124,6 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             val running = hub.shell.value
             if (running != null) {
                 running.runCommand(command)?.getString("output").orEmpty()
-            } else if (engine.transport == ShellTransport.Shizuku) {
-                throw IOException("Shizuku helper is not running")
             } else {
                 platform.connect().use { it.exec(command).readText() }
             }
@@ -205,7 +193,6 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         private val root: RootControl,
         private val shizuku: ShizukuController,
         private val scope: CoroutineScope,
-        private val onTransportChanged: (ShellTransport) -> Unit,
         private val candidates: (ConnectCandidates) -> Unit,
         private val scanning: (Boolean) -> Unit,
         private val launchStage: (String) -> Unit,
@@ -235,14 +222,6 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             return true
         }
 
-        override fun transport(): ShellTransport =
-            ShellTransport.parse(prefs.getString(KEY_TRANSPORT, null))
-
-        override fun setTransport(transport: ShellTransport) {
-            prefs.edit().putString(KEY_TRANSPORT, transport.name).apply()
-            onTransportChanged(transport)
-        }
-
         override fun shizukuState(): ShizukuPlatformState = shizuku.state.value
 
         override suspend fun launchHelperViaShizuku(): BuiltinShellFailure? {
@@ -264,11 +243,11 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
                 bound.startShellHelper(app.applicationInfo.sourceDir, app.packageName, Process.myUid(), ownCertPin(app), hub.issueLaunchNonce())
             }.getOrDefault(false)
             if (!started) {
-                Log.w(TAG, "shizuku runs as root and could not start a shell helper; keeping the root one")
+                MikaLog.w(TAG, "shizuku runs as root and could not start a shell helper; keeping the root one")
                 return
             }
             if (withTimeoutOrNull(HANDOFF_WAIT_MS) { hub.shell.first { it != null && it !== bound } } == null) {
-                Log.w(TAG, "shell helper from shizuku root did not hand off; keeping the root one")
+                MikaLog.w(TAG, "shell helper from shizuku root did not hand off; keeping the root one")
                 return
             }
             Log.i(TAG, "shizuku runs as root: switched to a shell helper")
@@ -428,7 +407,6 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         /** 内置助手从安卓 12 起启用;旧系统使用不带较新屏幕标志的兼容路径。 */
         const val MIN_SDK = Build.VERSION_CODES.S
         private const val PREFS = "builtin_shell"
-        private const val KEY_TRANSPORT = "transport"
         private const val SHIZUKU_COMMAND_WAIT_MS = 5_000L
         /** 和配对其余几处(PairingCoordinator、PairingCodeReader)用同一个,按它一条命令就能看完配对经过。 */
         private const val PAIRING_TAG = "MikaPairing"

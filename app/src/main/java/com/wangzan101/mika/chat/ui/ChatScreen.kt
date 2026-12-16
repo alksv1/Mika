@@ -1,11 +1,11 @@
 package com.wangzan101.mika.chat.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.gestures.scrollBy
 import com.wangzan101.mika.export.ExportConversationDialog
 import com.wangzan101.mika.core.agent.QuoteMessage
-import com.wangzan101.mika.ui.components.DirectionalIcon
 import com.wangzan101.mika.ui.components.GlassSurface
-import com.wangzan101.mika.ui.theme.MikaShapes
 import com.wangzan101.mika.voicecall.ui.CallRecordsSheet
 import android.graphics.Bitmap
 import android.widget.Toast
@@ -13,8 +13,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +22,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -32,7 +29,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -41,14 +37,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,9 +62,6 @@ import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.core.frontdesk.DeskTaskPhase
 import com.wangzan101.mika.core.frontdesk.DeskTaskView
-import com.wangzan101.mika.chat.ChecklistSource
-import com.wangzan101.mika.chat.SavedChecklistStore
-import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.Prerequisites
 import com.wangzan101.mika.settings.RecommendedTask
 import com.wangzan101.mika.settings.TaskTemplate
@@ -100,11 +91,9 @@ import com.wangzan101.mika.files.ui.DeviceFileBrowser
 import com.wangzan101.mika.settings.ui.PhoneSetupLine
 import com.wangzan101.mika.settings.ui.StatusCopy
 import com.wangzan101.mika.task.ui.RecommendedTaskDialog
-import com.wangzan101.mika.task.ui.SavedChecklistsScreen
 import com.wangzan101.mika.task.ui.TaskFillDialog
 import com.wangzan101.mika.ui.LocalAdaptiveLayout
 import com.wangzan101.mika.voice.ui.voiceDim
-import com.wangzan101.mika.workflow.ui.WorkflowsScreen
 
 /**
  * 对话页:顶栏(左边打开侧栏、中间对话标题和此刻在做什么、右边新对话),对话在顶栏和玻璃输入栏之间滚动。
@@ -123,8 +112,6 @@ fun ChatScreen(
     screens: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
     /** 小窗目标 App 的声音被用户恢复过:声音按钮显示「静音」,否则「恢复声音」。 */
     pipSoundOn: StateFlow<Boolean> = MutableStateFlow(false),
-    /** 用户在设置里开了「允许我在小窗里直接操作」。 */
-    pipOperateEnabled: Boolean = false,
     reduceMotion: Boolean,
     /** 左上角菜单:打开侧栏。 */
     onOpenDrawer: () -> Unit,
@@ -148,8 +135,6 @@ fun ChatScreen(
     onOpenTeach: (String) -> Unit = {},
     /** 首页推荐任务。不传时用本机保存的那一份;测试传入单独的存储,避免改到用户的数据。 */
     recommendations: RecommendedTaskStore? = null,
-    checklists: SavedChecklistStore? = null,
-    workflows: com.wangzan101.mika.workflow.WorkflowRuntime? = null,
     /** 人格选择器里的「管理人格」:打开设置里的人格页。 */
     onOpenPersonas: () -> Unit = {},
     /** 输入栏的听筒按钮:进语音通话;为 null 时不显示(正常常驻,不可用时进门禁页引导)。 */
@@ -159,8 +144,6 @@ fun ChatScreen(
     /** 右上角 ⋯ 里的「通话设置」。 */
     openCallSettings: () -> Unit = {},
 ) {
-    val checklistStore = checklists ?: (LocalContext.current.applicationContext as? MikaApp)?.savedChecklists
-    val workflowRuntime = workflows ?: (LocalContext.current.applicationContext as? MikaApp)?.workflows
     val recommendationStore = recommendations
         ?: (LocalContext.current.applicationContext as? MikaApp)?.recommendedTasks
     val appContext = LocalContext.current.applicationContext
@@ -232,10 +215,6 @@ fun ChatScreen(
     var showRecords by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     var showTasks by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     var showExport by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
-    var showChecklists by remember(ui.conversationId) { mutableStateOf(false) }
-    var checklistIncoming by remember(ui.conversationId) { mutableStateOf<ChecklistSource?>(null) }
-    var pendingChecklistDraft by remember(ui.conversationId) { mutableStateOf<String?>(null) }
-    var showWorkflows by rememberSaveable { mutableStateOf(false) }
     // 面板开着时选照片会把首页的草稿提升成对话(id 从 null 变成新值),所以不跟对话 id 绑;换对话时用户本来就会先关掉
     var showPlus by rememberSaveable { mutableStateOf(false) }
     var showMainModel by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
@@ -258,7 +237,7 @@ fun ChatScreen(
     var voiceHolding by remember { mutableStateOf(false) }
     var editRequest by remember { mutableIntStateOf(0) }
     var composerHeight by rememberSaveable { mutableIntStateOf(0) }
-    // 输入框有没有焦点:空对话的星云和示例跟它同步进退(收键盘的动画不用等)
+    // 输入框有没有焦点:空对话的示例跟它同步进退(收键盘的动画不用等)
     var composerFocused by remember { mutableStateOf(false) }
     var topHeight by rememberSaveable { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -304,6 +283,11 @@ fun ChatScreen(
     val setupRow = phoneSetupRow(phoneSetupNeed, ui.conversationId, ui.exchanges)
     // 前台派出去的每件事挂在发起它那一轮下面一张卡片;找不到那一轮、此刻又在等你的几件:对话末尾各一张问题卡
     val desk = remember(ui.exchanges, ui.deskTasks) { DeskCards.of(ui.exchanges, ui.deskTasks) }
+    // 没经前台直接开跑的第一件,卡片上用对话起好的标题(起标题在开跑之后,所以多做了一步、状态变了都再读一次)
+    val lastTurn = ui.exchanges.lastOrNull()
+    val conversationTitle by produceState<String?>(null, ui.conversationId, ui.exchanges.size, lastTurn?.steps?.size, lastTurn?.status?.javaClass) {
+        value = ui.conversationId?.let { id -> vm.deskTaskTitles(listOf(id))[id] }
+    }
     val needs = ui.deskTasks.filter { it.need != null && it.taskId !in desk.carded }.map { it.taskId }
     val rowCount = chatItemCount(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs, desk)
     // 此刻露在顶栏和输入栏之间的行;在办的事卡片不在里面时,输入栏上方出一行提示
@@ -425,9 +409,6 @@ fun ChatScreen(
         if (ui.pendingSharedDraft != null || ui.sharedDraft != null) {
             pendingExample = null
             fillTaskPrompt = null
-            pendingChecklistDraft = null
-            showChecklists = false
-            showWorkflows = false
             if (menu != null) {
                 lift.snapTo(0f)
                 menu = null
@@ -469,17 +450,14 @@ fun ChatScreen(
                 ui.exchanges.forEachIndexed { i, ex ->
                     callMarkRows(calls.before(i), highlightKey, reduceMotion)
                     timeMarkAt(ui.exchanges, i, calls)?.let { at -> item(timeMarkKey(i)) { TimeMarkLine(at, timeMarkKey(i)) } }
-                    val backgroundNote = i == ui.exchanges.lastIndex && ui.operatingPhone && !screenDocked
                     exchange(
-                        i, ex, ui.conversationId, ui.takeoverStage, vm, reduceMotion, backgroundNote, openRun, kept,
+                        i, ex, ui.conversationId, ui.takeoverStage, vm, reduceMotion, openRun, kept,
                         highlightKey = highlightKey,
                         gapAbove = turnGapAbove(ui.exchanges, i),
                         deskCards = desk.at(i),
                         onTaskDetail = openDeskTask,
-                        recover = { resume ->
-                            val label = if (resume) R.string.chat_resume_request else R.string.chat_restart_request
-                            vm.send(context.getString(label, ex.goal), check)
-                        },
+                        taskTitle = if (ex.deskReply == null) directTitle(ui.exchanges, i, conversationTitle) else "",
+                        via = viaShown(ui.exchanges, i),
                     )
                     // 「去设置」挂在发现手机没就绪的那一轮后面;配不上具体轮次时(下面)照旧挂在最后
                     if (setupRow == i) item("ps$i") { PhoneSetupLine(openPhoneSetup) }
@@ -582,11 +560,12 @@ fun ChatScreen(
             },
             onEditQueued = { id -> vm.editQueued(id)?.let { editRequest++ } },
             onStartQueued = vm::startQueued,
-            onPlus = if (ui.attachEnabled) ({
+            // 「+」所有手机都有:不支持运行环境时面板里只是没有附图片和文件那几项
+            onPlus = {
                 focusManager.clearFocus()
                 keyboardController?.hide()
                 showPlus = true
-            }) else null,
+            },
             // 接了前台时随时能加附件;没接前台时附件跟着一件直接开跑的任务走,这条会话自己在跑任务时加不了(见 [ChatSession.canAttach])
             attachBlocked = ui.attachEnabled && !ui.importing && vm.deskFor(ui.conversationId) == null && ui.composer != ComposerMode.Idle,
             attachments = ui.attachments,
@@ -657,6 +636,7 @@ fun ChatScreen(
         if (showPlus) {
             ChatPlusSheet(
                 selected = ui.attachments,
+                canAttach = ui.attachEnabled,
                 mainModel = ui.mainModel,
                 onMainModel = { showPlus = false; showMainModel = true },
                 onThinking = { showPlus = false; showThinking = true },
@@ -667,10 +647,10 @@ fun ChatScreen(
                 },
                 onToggle = vm::toggleAttachment,
                 onFull = { Toast.makeText(context, AttachCopy.FULL, Toast.LENGTH_SHORT).show() },
-                onDeviceFiles = if (FeatureFlags.get(context).deviceFiles()) ({
+                onDeviceFiles = {
                     showPlus = false
                     deviceBrowserConversation = vm.libraryTargetConversation()
-                }) else null,
+                },
                 onPaste = {
                     val pasted = readClipboardText(context)
                     if (pasted.isNullOrBlank()) {
@@ -686,8 +666,6 @@ fun ChatScreen(
                     showPlus = false
                     onOpenTeach(vm.ui.value.input.trim())
                 }) else null,
-                onChecklists = { showPlus = false; showChecklists = true },
-                onWorkflows = { showPlus = false; showWorkflows = true },
                 tasks = recommendedTasks,
                 onPickTask = { showPlus = false; pickTask(it) },
                 onPickSkill = { skill ->
@@ -726,7 +704,6 @@ fun ChatScreen(
             webContent = webContent,
             pipInput = pipInputLive,
             soundOn = pipSoundOn.collectAsState().value,
-            operateEnabled = pipOperateEnabled,
             reduceMotion = reduceMotion,
             topInset = topHeight.toFloat(),
             bottomInset = composerHeight.toFloat(),
@@ -786,12 +763,6 @@ fun ChatScreen(
                 m, progress = { lift.value },
                 onSaveTask = if (recommendationStore != null && m.from == QuoteMessage.From.You && m.text.isNotBlank()) ({
                     closeMenu { saveTaskPrompt = m.text }
-                }) else null,
-                onSaveChecklist = if (checklistStore != null && m.from == QuoteMessage.From.Mika && m.text.isNotBlank() && ui.conversationId != null) ({
-                    closeMenu {
-                        checklistIncoming = ChecklistSource(ui.conversationId!!, m.key, m.text)
-                        showChecklists = true
-                    }
                 }) else null,
                 onCopy = { closeMenu { copyMessage(context, m.text) } },
                 onQuote = { closeMenu { vm.quote(m.from, m.text) } },
@@ -920,43 +891,6 @@ fun ChatScreen(
         )
     }
 
-    if (showChecklists && checklistStore != null) androidx.compose.ui.window.Dialog(
-        onDismissRequest = { showChecklists = false; checklistIncoming = null },
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        androidx.compose.material3.Surface(Modifier.fillMaxSize()) {
-            SavedChecklistsScreen(checklistStore, incoming = checklistIncoming,
-                onBack = { showChecklists = false; checklistIncoming = null },
-                onUseDraft = { text ->
-                    showChecklists = false; checklistIncoming = null
-                    if (vm.ui.value.input.isEmpty()) vm.input(text) else pendingChecklistDraft = text
-                })
-        }
-    }
-    pendingChecklistDraft?.let { text ->
-        MikaDialog(
-            onDismissRequest = { pendingChecklistDraft = null },
-            title = { Text(stringResource(R.string.chat_example_replace_title)) },
-            text = { Text(stringResource(R.string.share_draft_replace_body)) },
-            confirmButton = { TextButton({ vm.input(text); pendingChecklistDraft = null }, Modifier.testTag("checklist-replace-draft")) {
-                Text(stringResource(R.string.chat_example_replace_action))
-            } },
-            dismissButton = { TextButton({ pendingChecklistDraft = null }) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
-    if (showWorkflows && workflowRuntime != null) androidx.compose.ui.window.Dialog(
-        onDismissRequest = { showWorkflows = false },
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        androidx.compose.material3.Surface(Modifier.fillMaxSize()) {
-            WorkflowsScreen(workflowRuntime, onBack = { showWorkflows = false },
-                onOpenConversation = { id -> showWorkflows = false; vm.openWorkflowConversation(id) },
-                onUseResult = { text ->
-                    showWorkflows = false
-                    if (vm.ui.value.input.isEmpty()) vm.input(text) else pendingExample = text
-                })
-        }
-    }
     saveTaskPrompt?.let { prompt ->
         recommendationStore?.let { store ->
             RecommendedTaskDialog(store, initial = null, onDismiss = { saveTaskPrompt = null }, seedPrompt = prompt)

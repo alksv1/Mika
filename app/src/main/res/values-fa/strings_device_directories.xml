@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_dirs_title">پوشه‌های دستگاه</string>
-    <string name="device_files_sub">انتخاب فایل از حافظه گوشی در گفتگوها و کارها</string>
+    <string name="device_dirs_title">دسترسی به پوشه‌ها</string>
     <string name="device_dirs_group">پوشه‌هایی که Mika می‌تواند بخواند</string>
-    <string name="device_dirs_entry">پوشه‌های دستگاه</string>
+    <string name="device_dirs_entry">دسترسی به پوشه‌ها</string>
     <string name="device_dirs_add">افزودن پوشه</string>
     <string name="device_dirs_recursive">شامل زیرپوشه‌ها</string>
     <string name="device_dirs_available">قابل خواندن</string>
@@ -16,4 +15,8 @@
     <string name="device_dirs_cancel">لغو</string>
     <string name="device_dirs_footer">Mika پوشه‌های انتخاب‌شده را می‌خواند و در آن‌هایی که اجازه نوشتن دارند متن ذخیره می‌کند.</string>
     <string name="device_dirs_write_failed">ذخیره تنظیمات پوشه ممکن نشد. برنامه را دوباره باز کنید و دوباره تلاش کنید.</string>
+    <plurals name="device_dirs_count">
+        <item quantity="one">%1$d پوشه</item>
+        <item quantity="other">%1$d پوشه</item>
+    </plurals>
 </resources>

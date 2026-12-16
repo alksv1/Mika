@@ -37,7 +37,6 @@
     <string name="model_reasoning_note">Un nivel más alto puede ayudar con tareas difíciles, pero tarda más y usa más tokens. Con “Predeterminado” decide el proveedor.</string>
     <string name="model_reasoning_unknown">Este proveedor no ha indicado los niveles disponibles. Una opción no compatible puede hacer que las tareas fallen; si pasa, elige Predeterminado.</string>
     <string name="model_reasoning_unavailable">El proveedor ya no ofrece el nivel guardado. Elige Predeterminado u otro nivel.</string>
-    <string name="model_reasoning_inherit">El nivel de razonamiento también sigue al modelo principal. Elige un modelo concreto para este rol si quieres ajustarlo por separado.</string>
     <string name="model_reasoning_default">Predeterminado</string>
     <string name="model_reasoning_none">Ninguno</string>
     <string name="model_reasoning_minimal">Mínimo</string>
@@ -151,16 +150,6 @@
     <string name="terminal_combo_kill_word">Borrar palabra</string>
     <string name="terminal_combo_line_start">Inicio de línea</string>
     <string name="terminal_combo_line_end">Fin de línea</string>
-    <string name="personal_replay_title">Pantalla del teléfono</string>
-    <string name="personal_replay_close">Cerrar</string>
-    <string name="personal_replay_live_screen">Pantalla del teléfono en directo</string>
-    <string name="personal_replay_recorded_screen">Grabación de la pantalla de la tarea</string>
-    <string name="personal_replay_loading">Cargando pantalla…</string>
-    <string name="personal_replay_empty">Todavía no hay ninguna grabación para reproducir.</string>
-    <string name="personal_replay_live">En directo</string>
-    <string name="personal_replay_pause">Pausar</string>
-    <string name="personal_replay_play">Reproducir</string>
-    <string name="personal_replay_return_live">Volver al directo</string>
     <string name="drawer_projects">Proyectos</string>
     <string name="drawer_new_project">Nuevo proyecto</string>
     <string name="drawer_project_new_title">Nuevo proyecto</string>

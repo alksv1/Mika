@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_dirs_title">Cihaz klasörleri</string>
-    <string name="device_files_sub">Sohbetlerde ve görevlerde telefon depolamasından dosya seçin</string>
+    <string name="device_dirs_title">Klasör erişimi</string>
     <string name="device_dirs_group">Mika\'nın okuyabildiği klasörler</string>
-    <string name="device_dirs_entry">Cihaz klasörleri</string>
+    <string name="device_dirs_entry">Klasör erişimi</string>
     <string name="device_dirs_add">Klasör ekle</string>
     <string name="device_dirs_recursive">Alt klasörler dahil</string>
     <string name="device_dirs_available">Okunabilir</string>
@@ -16,4 +15,8 @@
     <string name="device_dirs_cancel">İptal</string>
     <string name="device_dirs_footer">Mika seçtiğiniz klasörleri okuyabilir; yazmaya izin verenlere metin de kaydedebilir.</string>
     <string name="device_dirs_write_failed">Klasör ayarları kaydedilemedi. Uygulamayı yeniden başlatın ve tekrar deneyin.</string>
+    <plurals name="device_dirs_count">
+        <item quantity="one">%1$d klasör</item>
+        <item quantity="other">%1$d klasör</item>
+    </plurals>
 </resources>
