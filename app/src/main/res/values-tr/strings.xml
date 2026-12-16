@@ -158,6 +158,10 @@
     <string name="terminal_key_right">Sağ</string>
     <string name="terminal_mod_armed">Sonraki tuş için etkin</string>
     <string name="terminal_mod_locked">Kilitli</string>
+    <string name="terminal_key_repeat">Tekrarlamak için basılı tutun</string>
+    <string name="terminal_mod_tap">Sonraki tuş için</string>
+    <string name="terminal_mod_hold_lock">Kilitlemek için basılı tutun</string>
+    <string name="terminal_mod_hold_unlock">Kilidi açmak için basılı tutun</string>
     <string name="terminal_combo_interrupt">Kes</string>
     <string name="terminal_combo_eof">Girdiyi bitir</string>
     <string name="terminal_combo_suspend">Askıya al</string>

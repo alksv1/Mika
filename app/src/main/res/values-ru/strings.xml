@@ -141,6 +141,10 @@
     <string name="terminal_key_right">Вправо</string>
     <string name="terminal_mod_armed">Активно для следующей клавиши</string>
     <string name="terminal_mod_locked">Закреплено</string>
+    <string name="terminal_key_repeat">Удерживайте для повтора</string>
+    <string name="terminal_mod_tap">Для следующей клавиши</string>
+    <string name="terminal_mod_hold_lock">Удерживайте для блокировки</string>
+    <string name="terminal_mod_hold_unlock">Удерживайте для разблокировки</string>
     <string name="terminal_combo_interrupt">Прервать</string>
     <string name="terminal_combo_eof">Конец ввода</string>
     <string name="terminal_combo_suspend">Приостановить</string>

@@ -141,6 +141,10 @@
     <string name="terminal_key_right">Kanan</string>
     <string name="terminal_mod_armed">Aktif untuk tombol berikutnya</string>
     <string name="terminal_mod_locked">Terkunci</string>
+    <string name="terminal_key_repeat">Tahan untuk mengulang</string>
+    <string name="terminal_mod_tap">Untuk tombol berikutnya</string>
+    <string name="terminal_mod_hold_lock">Tahan untuk mengunci</string>
+    <string name="terminal_mod_hold_unlock">Tahan untuk membuka kunci</string>
     <string name="terminal_combo_interrupt">Hentikan</string>
     <string name="terminal_combo_eof">Akhiri input</string>
     <string name="terminal_combo_suspend">Tangguhkan</string>

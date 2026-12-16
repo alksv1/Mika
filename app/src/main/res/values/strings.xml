@@ -159,6 +159,10 @@
     <string name="terminal_key_right">Right</string>
     <string name="terminal_mod_armed">Active for next key</string>
     <string name="terminal_mod_locked">Locked</string>
+    <string name="terminal_key_repeat">Hold to repeat</string>
+    <string name="terminal_mod_tap">For next key</string>
+    <string name="terminal_mod_hold_lock">Hold to lock</string>
+    <string name="terminal_mod_hold_unlock">Hold to unlock</string>
     <string name="terminal_combo_interrupt">Interrupt</string>
     <string name="terminal_combo_eof">End input</string>
     <string name="terminal_combo_suspend">Suspend</string>

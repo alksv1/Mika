@@ -141,6 +141,10 @@
     <string name="terminal_key_right">Direita</string>
     <string name="terminal_mod_armed">Ativo para a próxima tecla</string>
     <string name="terminal_mod_locked">Bloqueado</string>
+    <string name="terminal_key_repeat">Mantenha pressionado para repetir</string>
+    <string name="terminal_mod_tap">Para a próxima tecla</string>
+    <string name="terminal_mod_hold_lock">Mantenha pressionado para bloquear</string>
+    <string name="terminal_mod_hold_unlock">Mantenha pressionado para desbloquear</string>
     <string name="terminal_combo_interrupt">Interromper</string>
     <string name="terminal_combo_eof">Fim da entrada</string>
     <string name="terminal_combo_suspend">Suspender</string>

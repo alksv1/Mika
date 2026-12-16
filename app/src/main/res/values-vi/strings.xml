@@ -158,6 +158,10 @@
     <string name="terminal_key_right">Phải</string>
     <string name="terminal_mod_armed">Bật cho phím tiếp theo</string>
     <string name="terminal_mod_locked">Đã khóa</string>
+    <string name="terminal_key_repeat">Giữ để lặp lại</string>
+    <string name="terminal_mod_tap">Cho phím tiếp theo</string>
+    <string name="terminal_mod_hold_lock">Giữ để khóa</string>
+    <string name="terminal_mod_hold_unlock">Giữ để mở khóa</string>
     <string name="terminal_combo_interrupt">Ngắt</string>
     <string name="terminal_combo_eof">Kết thúc</string>
     <string name="terminal_combo_suspend">Tạm dừng</string>

@@ -142,6 +142,10 @@
     <string name="terminal_key_right">راست</string>
     <string name="terminal_mod_armed">فعال برای کلید بعدی</string>
     <string name="terminal_mod_locked">قفل‌شده</string>
+    <string name="terminal_key_repeat">برای تکرار نگه دارید</string>
+    <string name="terminal_mod_tap">برای کلید بعدی</string>
+    <string name="terminal_mod_hold_lock">برای قفل نگه دارید</string>
+    <string name="terminal_mod_hold_unlock">برای باز کردن قفل نگه دارید</string>
     <string name="terminal_combo_interrupt">توقف</string>
     <string name="terminal_combo_eof">پایان ورودی</string>
     <string name="terminal_combo_suspend">تعلیق</string>

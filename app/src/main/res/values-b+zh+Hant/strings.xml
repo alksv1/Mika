@@ -141,6 +141,10 @@
     <string name="terminal_key_right">右</string>
     <string name="terminal_mod_armed">已啟用</string>
     <string name="terminal_mod_locked">已鎖定</string>
+    <string name="terminal_key_repeat">長按連發</string>
+    <string name="terminal_mod_tap">下一鍵生效</string>
+    <string name="terminal_mod_hold_lock">長按鎖定</string>
+    <string name="terminal_mod_hold_unlock">長按解鎖</string>
     <string name="terminal_combo_interrupt">中斷</string>
     <string name="terminal_combo_eof">結束輸入</string>
     <string name="terminal_combo_suspend">暫停</string>

@@ -125,7 +125,7 @@ private class TerminalWebView(
     }
 
     fun syncModifierInputMode(active: Boolean) {
-        if (!isAttachedToWindow) return
+        if (!isAttachedToWindow || !hasFocus()) return
         if (active) {
             // 进入修饰键模式前先结束此前未上屏的组字，让它按普通文本发往终端，不被新激活的 Ctrl/Alt 误吞。
             runCatching { lastBaseInputConnection?.get()?.finishComposingText() }
@@ -134,7 +134,8 @@ private class TerminalWebView(
     }
 
     fun restartInputIfActive() {
-        if (!isAttachedToWindow) return
+        // 只在 WebView 仍附着且持有焦点时重启输入连接，避免切换修饰键时把键盘焦点或软键盘弹回。
+        if (!isAttachedToWindow || !hasFocus() || !hasWindowFocus()) return
         val imm = context.getSystemService(InputMethodManager::class.java) ?: return
         if (imm.isActive(this)) {
             imm.restartInput(this)
