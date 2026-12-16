@@ -156,13 +156,7 @@ internal fun TaskCard(
                 }
                 val shown = steps.takeLast(CARD_STEPS_SHOWN)
                 shown.forEachIndexed { i, step ->
-                    val last = i == shown.lastIndex
-                    val kind = when {
-                        !last -> StepKind.Done
-                        waiting -> StepKind.Waiting
-                        else -> StepKind.Current
-                    }
-                    DeskStepRow(step, startedAt, kind, last)
+                    DeskStepRow(step, startedAt, first = i == 0, last = i == shown.lastIndex, waiting = waiting)
                 }
             }
         }
@@ -217,5 +211,9 @@ internal fun deskActionSteps(
     if (activities.isEmpty()) return emptyList()
     val startedAt = activities.groupBy { it.step }.mapValues { (_, list) -> list.first().atMs }
     val ex = Exchange("", emptyList(), ExchangeStatus.Working, live = true, activities = activities)
-    return ChatReduce.rows(ex, toolLabel, appLabel).map { DeskStep(it.title, startedAt[it.step] ?: 0L) }
+    return ChatReduce.rows(ex, toolLabel, appLabel).map { row ->
+        val failed = row.subtitle.isNotBlank()
+        val text = if (failed) "${row.title} · ${row.subtitle}" else row.title
+        DeskStep(text, startedAt[row.step] ?: 0L, failed)
+    }
 }

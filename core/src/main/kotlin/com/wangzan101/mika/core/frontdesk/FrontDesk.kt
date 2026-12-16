@@ -16,8 +16,8 @@ import kotlinx.coroutines.launch
 /** 前台眼里一件任务所处的阶段。 */
 enum class DeskTaskPhase { Running, Queued, NeedsYou, Done, Failed, Cancelled }
 
-/** 一件任务走过的一步:[text] 是任务写的原话(只去掉坐标、收成一行),[atMs] 是第一次看到这一步的时刻。 */
-data class DeskStep(val text: String, val atMs: Long)
+/** 一件任务走过的一步:[text] 是给人看的说明,[atMs] 是这一步的时刻。失败的动作在说明里带上原因。 */
+data class DeskStep(val text: String, val atMs: Long, val failed: Boolean = false)
 
 /**
  * 一件任务此刻在等用户做的事:[action] 为 null 时是在问一个问题([prompt],[options] 非空时是可选的几项);
