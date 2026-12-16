@@ -47,9 +47,9 @@ class DeskCardsTest {
             RunEvent.Activity(300, 3, "act", "memory_save", effect = "sensitive", failed = true),
         ), { if (it == "phone_tap") "点击" else "记住" }, { it })
         assertEquals(listOf(
-            DeskStep("点击", 100),
-            DeskStep("点击 · ${tr(R.string.step_failed)}", 200, failed = true),
-            DeskStep("记住 · ${tr(R.string.step_declined_sensitive)}", 300, failed = true),
+            DeskStep("点击", 100, actionStep = 1),
+            DeskStep("点击 · ${tr(R.string.step_failed)}", 200, failed = true, actionStep = 2),
+            DeskStep("记住 · ${tr(R.string.step_declined_sensitive)}", 300, failed = true, actionStep = 3),
         ), steps)
         assertEquals(TimelineState.Failed, steps[1].cardState(last = false, waiting = false))
         assertEquals(TimelineState.Failed, steps[2].cardState(last = true, waiting = true))

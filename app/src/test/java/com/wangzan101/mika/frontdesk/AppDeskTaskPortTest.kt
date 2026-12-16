@@ -120,6 +120,15 @@ class AppDeskTaskPortTest {
         assertTrue(board, board.endsWith(steps.joinToString(" → ")))
         assertFalse(board, "phone_" in board || "mcp_private" in board || "别的任务" in board || "草稿" in board)
 
+        // 下一轮已经开始时收到上一轮的动作。卡片补上这一步,当前进度仍是刚开始的那件事。
+        run.flow.value = TaskState.Running(3, "phone_tap", tool = "phone_tap", reason = "选明天")
+        runCurrent()
+        run.activities.value += RunEvent.Activity(now, 2, "act", "phone_tap", "日历")
+        runCurrent()
+        assertEquals("点击 · 日历", card().actions.last().text)
+        assertEquals("选明天", card().line)
+        assertTrue(background.render("到哪了？")!!.endsWith("已调用 日历 MCP → 点击 · 日历 → 选明天"))
+
         run.flow.value = TaskState.Cancelled
         runCurrent()
         assertEquals(DeskTaskPhase.Cancelled, card().state)

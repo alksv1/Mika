@@ -211,6 +211,6 @@ internal fun deskActionSteps(
     return rows.mapNotNull { row ->
         val failed = row.subtitle.isNotBlank()
         val text = if (failed) "${row.title} · ${row.subtitle}" else row.title
-        deskLine(text)?.let { DeskStep(it, startedAt[row.step] ?: 0L, failed) }
+        deskLine(text)?.let { DeskStep(it, startedAt[row.step] ?: 0L, failed, row.step) }
     }
 }

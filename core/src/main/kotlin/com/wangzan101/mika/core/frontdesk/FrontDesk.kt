@@ -20,8 +20,8 @@ import kotlinx.coroutines.launch
 /** 前台眼里一件任务所处的阶段。 */
 enum class DeskTaskPhase { Running, Queued, NeedsYou, Done, Failed, Cancelled }
 
-/** 一件任务走过的一步:[text] 是给人看的说明,[atMs] 是这一步的时刻。失败的动作在说明里带上原因。 */
-data class DeskStep(val text: String, val atMs: Long, val failed: Boolean = false)
+/** 一件任务走过的一步。实际做过的动作带上所在轮次 [actionStep],失败时 [text] 里有原因。 */
+data class DeskStep(val text: String, val atMs: Long, val failed: Boolean = false, val actionStep: Int? = null)
 
 /**
  * 一件任务此刻在等用户做的事:[action] 为 null 时是在问一个问题([prompt],[options] 非空时是可选的几项);
@@ -133,8 +133,8 @@ class FrontDesk(
             // 排过队才说「开始了」:派单当场就开始的,派单结果里已经告诉用户在办了,再说一遍是重复。
             var queued = phaseOf(taskId, current) == DeskTaskPhase.Queued
             // 等登记、还没做过事时也照常收状态。收到终态就停止跟这次运行的两个流。
-            val actions = tasks.actions(taskId).onStart { emit(emptyList()) }.distinctUntilChanged()
-            val updates = states.combine(actions) { state, steps -> state to steps }
+            val activity = tasks.actions(taskId).onStart { emit(emptyList()) }.distinctUntilChanged()
+            val updates = states.combine(activity) { state, steps -> state to steps }
             updates.transformWhile { emit(it); it.first !is TaskState.Terminal }.collect { (next, actions) ->
                 val classified = DeskEvents.classify(taskId, previous, next)
                 updateView(taskId, title, next, previous, actions)
@@ -168,16 +168,28 @@ class FrontDesk(
             val phase = phaseOf(taskId, state)
             val old = list.firstOrNull { it.taskId == taskId }
             val moving = phase == DeskTaskPhase.Running || phase == DeskTaskPhase.NeedsYou
-            // 一次可能收到好几个子步。等下一轮模型时 note 还是上一步的,预览也不是新进度。
+            // 两个流先后不定:执行结果比同一轮的工具名具体,但不能盖过下一轮正在做的事。
             val added = actions.drop(old?.actions?.size ?: 0)
+            val last = actions.lastOrNull()
             val line = when {
                 state !is TaskState.Running -> current
+                state.mcpConnector != null || state.progress is RunProgress.WaitingForApp -> current
+                state.tool != null && last?.actionStep == state.step -> last.text
+                current != null && (previous !is TaskState.Running || !state.waitingAfter(previous)) -> current
                 added.isNotEmpty() -> added.last().text
-                previous is TaskState.Running && (current == null || state.waitingAfter(previous)) -> old?.line
-                else -> current
+                previous is TaskState.Running -> old?.line
+                else -> null
             }
             val history = old?.steps.orEmpty()
-            val recorded = if (added.isEmpty()) history else history + added.dropWhile { it.text == history.lastOrNull()?.text }
+            val report = history.lastOrNull()?.takeIf { it.actionStep == null }
+            val recorded = when {
+                added.isEmpty() -> history
+                // 已经写下的当前进展仍然在最后,迟到的动作补在它之前。
+                report != null && report.text == line && line != last?.text -> history.dropLast(1) + added + report
+                // 刚报过的动作实际完成时只记一次,连续做的几个相同动作仍各自保留。
+                report?.text == added.first().text -> history.dropLast(1) + added
+                else -> history + added
+            }
             val steps = if (moving && line != null && recorded.lastOrNull()?.text != line) recorded + DeskStep(line, now) else recorded
             val startedAt = old?.startedAt ?: now.takeIf { phase != DeskTaskPhase.Queued }
             val changed = old == null || old.state != phase || old.line != line || old.need != need || added.isNotEmpty()
@@ -236,6 +248,7 @@ class FrontDesk(
         }
     }
 
+    /** 新一轮等模型时还带着上次的任务计数,不能用它覆盖刚做的动作或刷新进度时间。 */
     private fun TaskState.Running.waitingAfter(before: TaskState.Running): Boolean =
         tool == null && mcpConnector == null && deskLine(narration) == null && deskLine(reason) == null &&
             progress is RunProgress.Task && progress.display == (before.progress as? RunProgress.Task)?.display
