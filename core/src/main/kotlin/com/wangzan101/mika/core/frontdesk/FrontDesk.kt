@@ -163,6 +163,7 @@ class FrontDesk(
     ) {
         val now = clock()
         val current = lineOf(state)
+        val need = needOf(state)
         views.update { list ->
             val phase = phaseOf(taskId, state)
             val old = list.firstOrNull { it.taskId == taskId }
@@ -179,11 +180,11 @@ class FrontDesk(
             val recorded = if (added.isEmpty()) history else history + added.dropWhile { it.text == history.lastOrNull()?.text }
             val steps = if (moving && line != null && recorded.lastOrNull()?.text != line) recorded + DeskStep(line, now) else recorded
             val startedAt = old?.startedAt ?: now.takeIf { phase != DeskTaskPhase.Queued }
-            val changed = old == null || old.state != phase || old.line != line || added.isNotEmpty()
+            val changed = old == null || old.state != phase || old.line != line || old.need != need || added.isNotEmpty()
             val view = DeskTaskView(
                 taskId, title, phase, line, null,
                 goal = old?.goal ?: ledger.get(taskId)?.words?.ifBlank { null },
-                startedAt = startedAt, steps = steps, need = needOf(state),
+                startedAt = startedAt, steps = steps, need = need,
                 updatedAt = if (changed) now else old!!.updatedAt,
                 jumpTo = (state as? TaskState.Held)?.reason?.takeIf { it.waitingSeat }?.ref,
                 actions = actions,
@@ -197,7 +198,7 @@ class FrontDesk(
     /** 要你处理时在等你做的事;不在等你时为 null。说明是原文(问题卡上要看全,引号里的选项、名字都留着)。 */
     private fun needOf(state: TaskState): DeskNeed? = when (state) {
         is TaskState.WaitingInput -> DeskNeed(state.prompt.trim().ifBlank { null }, state.options?.takeIf { it.isNotEmpty() })
-        is TaskState.WaitingConfirmation -> DeskNeed(null, action = ActionKind.Confirm)
+        is TaskState.WaitingConfirmation -> DeskNeed(deskLine(tasks.confirmationPrompt(state.request)), action = ActionKind.Confirm)
         is TaskState.WaitingTakeover -> DeskNeed(state.message.trim().ifBlank { null }, action = ActionKind.Takeover)
         is TaskState.Held -> if (state.reason.needsYou) DeskNeed(state.reason.why.trim().ifBlank { null }, action = ActionKind.Prerequisite) else null
         else -> null

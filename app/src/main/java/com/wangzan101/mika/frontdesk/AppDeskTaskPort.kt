@@ -13,7 +13,9 @@ import com.wangzan101.mika.core.frontdesk.DeskTaskPort
 import com.wangzan101.mika.core.frontdesk.DispatchOutcome
 import com.wangzan101.mika.core.frontdesk.deskLine
 import com.wangzan101.mika.core.run.record.RunEvent
+import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
 import com.wangzan101.mika.settings.ui.StatusCopy
+import com.wangzan101.mika.task.ConfirmationCopy
 import com.wangzan101.mika.ui.ToolLabels
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -218,6 +220,8 @@ class AppDeskTaskPort(
             ?: state.tool?.let { tool -> labels.label(tool).takeUnless { it == tool } }
         return listOfNotNull(action, progress?.let(StatusCopy::progress)).distinct().joinToString(" · ").ifBlank { null }
     }
+
+    override fun confirmationPrompt(request: ConfirmationRequest) = ConfirmationCopy.deskPrompt(request, appLabel)
 
     override fun queuePosition(taskId: String): Int? {
         val live = current()

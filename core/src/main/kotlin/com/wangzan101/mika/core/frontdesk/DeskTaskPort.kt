@@ -2,6 +2,8 @@ package com.wangzan101.mika.core.frontdesk
 
 import com.wangzan101.mika.core.agent.RunProgress
 import com.wangzan101.mika.core.agent.TaskState
+import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
+import com.wangzan101.mika.core.safety.gate.IrrevAction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -37,6 +39,12 @@ interface DeskTaskPort {
     /** 这一刻在做什么。宿主可以补上当前动作、连接器和批量进度在界面上的说法。 */
     fun runningLine(state: TaskState.Running): String? =
         deskLine(state.narration) ?: deskLine(state.reason) ?: (state.progress as? RunProgress.Task)?.display
+
+    /** 在等用户同意什么。app 有时是能力编号,只有宿主知道它的显示名。 */
+    fun confirmationPrompt(request: ConfirmationRequest): String = with(request) {
+        listOfNotNull(action.name.takeUnless { action == IrrevAction.other }, target.takeUnless { it in content }, content, amount)
+            .joinToString(" ")
+    }
 
     /**
      * 运行 [runKey] 是不是这个端口正跟着的那件任务的运行,是的话给出任务编号。一件任务的子会话里之后再开的运行

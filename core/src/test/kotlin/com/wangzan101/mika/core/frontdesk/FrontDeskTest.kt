@@ -309,6 +309,29 @@ class FrontDeskTest {
     }
 
     @Test
+    fun confirmationOnTheBoardTracksTheRequestAndClearsWhenAnswered() = runTest {
+        val request = confirmation().copy(amount = "¥28", app = "com.calendar")
+        val state = port.add("t1", TaskState.WaitingConfirmation(request))
+        val desk = desk()
+        desk.track("t1", "订会议室")
+        runCurrent()
+        fun board() = DeskBoard.render(desk.active.value)!!
+        assertEquals(ActionKind.Confirm, desk.active.value.single().need?.action)
+        assertTrue(board(), board().endsWith("waiting on the user for: order 会议室 十点 ¥28"))
+        assertFalse("com.calendar" in board())
+
+        now = 1_000
+        state.value = TaskState.WaitingConfirmation(ConfirmationRequest(IrrevAction.other, "12345", "拨号 12345", null, "calls"))
+        runCurrent()
+        assertTrue(board(), board().endsWith("waiting on the user for: 拨号 12345"))
+        assertEquals(now, desk.active.value.single().updatedAt)
+        state.value = running()
+        runCurrent()
+        assertEquals(null, desk.active.value.single().need)
+        assertFalse("12345" in board())
+    }
+
+    @Test
     fun waitingForTheNextReplyKeepsTheLastProgressAndItsTime() = runTest {
         val state = port.add("t1", running(" [1,2] ").copy(reason = "核对「明天」 （30，40）"))
         val desk = desk()

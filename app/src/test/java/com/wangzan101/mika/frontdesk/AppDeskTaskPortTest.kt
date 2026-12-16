@@ -14,6 +14,8 @@ import com.wangzan101.mika.core.frontdesk.DeskTaskPhase
 import com.wangzan101.mika.core.frontdesk.DeskTools
 import com.wangzan101.mika.core.frontdesk.DispatchOutcome
 import com.wangzan101.mika.core.run.record.RunEvent
+import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
+import com.wangzan101.mika.core.safety.gate.IrrevAction
 import com.wangzan101.mika.i18n.ChineseTexts
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.settings.ui.StatusCopy
@@ -134,6 +136,21 @@ class AppDeskTaskPortTest {
         }
         assertEquals("找日程", port.runningLine(running.copy(reason = "找日程 [10,20]")))
         assertEquals("查明天", port.runningLine(running.copy(narration = "查明天", reason = "找日程")))
+    }
+
+    @Test fun confirmationUsesTheActionAndObjectInsteadOfCapabilityIds() = runTest {
+        val port = Rig(this).port
+        val order = ConfirmationRequest(IrrevAction.order, "咖啡店", "大杯拿铁", "¥18", "com.chat")
+        assertEquals("要你同意：下单 · 在 聊天 · 对象：咖啡店 · 内容：大杯拿铁 · 金额：¥18", port.confirmationPrompt(order))
+        val dial = ConfirmationRequest(IrrevAction.other, "12345", "拨号 12345（SIM 1）", null, "calls")
+        val prompt = port.confirmationPrompt(dial)
+        assertTrue(prompt, "拨号 12345（SIM 1）" in prompt && "calls" !in prompt)
+        fun reset(op: String): String {
+            val target = "app $op com.chat"
+            return port.confirmationPrompt(ConfirmationRequest(IrrevAction.delete, target, "修改手机数据:$target", null, "mika:phonedata"))
+        }
+        assertEquals("清除「聊天」的全部数据", reset("clear_data"))
+        assertEquals("卸载「聊天」", reset("uninstall"))
     }
 
     // 收尾后补写的交代:等写好了才从子会话里那次运行的一轮读出来;停下的取交代,没办成的取原因后面补的进度
