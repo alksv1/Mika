@@ -258,8 +258,10 @@ fun editedTrigger(
             val originalStart = original?.takeIf {
                 preserveFutureCalendarStart && it.matchesCalendarRule(clocks, zone.id, days)
             }?.takeIf {
-                it.nextAtMs > nowMs || (it.enabled && draft.enabled && execution != null &&
-                    it.executionWindowZone == execution.first && it.executionWindows == execution.second)
+                // 时段没变(「随时」两侧都是空时段),而且在等什么才没被认领:有执行时段,或随时但只在空闲时执行
+                it.nextAtMs > nowMs || (it.enabled && draft.enabled &&
+                    it.executionWindowZone == execution?.first && it.executionWindows == execution?.second.orEmpty() &&
+                    (execution != null || (it.idleOnly && draft.whenIdle)))
             }?.nextAtMs
             nextAt = originalStart ?: nextCalendarAt(clocks, zone.id, days, nowMs)
             calendarTime = clocks.first()

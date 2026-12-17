@@ -136,6 +136,7 @@
     <string name="calls_closing_line">Thời gian của chúng ta sắp hết rồi, mình kết thúc ở đây nhé. Tạm biệt.</string>
     <string name="calls_audio_probe_ready">Đường dẫn âm thanh đã sẵn sàng</string>
     <string name="calls_audio_probe_unavailable">Trình hỗ trợ tích hợp không phát hiện được âm thanh cuộc gọi</string>
+    <string name="calls_audio_needs_shell">Âm thanh cuộc gọi cần chạy dưới quyền shell, nhưng trợ thủ đang chạy dưới quyền root. Hãy khởi động Shizuku bằng gỡ lỗi không dây thay vì root, hoặc trong Mika đặt «Cách kết nối» thành «Gỡ lỗi qua Wi-Fi».</string>
     <string name="calls_history_summary_updated">Đã cập nhật tóm tắt</string>
     <string name="calls_voice_briefing_left_foreground">Đã rời khỏi nền trước, chưa thực hiện cuộc gọi</string>
     <string name="calls_voice_briefing_greeting">Hãy cho tôi biết cuộc gọi này để làm gì, tôi đang nghe.</string>

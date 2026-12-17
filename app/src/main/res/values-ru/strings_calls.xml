@@ -136,6 +136,7 @@
     <string name="calls_closing_line">Наше время подходит к концу, давайте на этом закончим. До свидания.</string>
     <string name="calls_audio_probe_ready">Аудиоканал готов</string>
     <string name="calls_audio_probe_unavailable">Встроенный помощник не смог определить аудио звонка</string>
+    <string name="calls_audio_needs_shell">Аудио звонков должно работать от shell, но помощник работает от root. Запустите Shizuku через беспроводную отладку, а не через root, или в Mika выберите «Подключение» → «Беспроводная отладка».</string>
     <string name="calls_history_summary_updated">Сводка обновлена</string>
     <string name="calls_voice_briefing_left_foreground">Приложение свернуто, звонок не выполнен</string>
     <string name="calls_voice_briefing_greeting">Расскажите, зачем нужен этот звонок, я слушаю.</string>

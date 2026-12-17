@@ -34,6 +34,7 @@
     <string name="external_no_model">Mika has no model set up yet. Please open Mika on the phone and set one in Settings.</string>
     <string name="external_conversation_gone">This conversation was deleted on the phone.</string>
     <string name="external_conversation_replaced">The earlier conversation was deleted on the phone, so this is a new conversation.</string>
+    <string name="external_save_failed">Mika could not save the reply. Check phone storage and task status before retrying.</string>
     <string name="external_file_gone">That file is no longer on the phone.</string>
     <string name="external_no_files">This phone cannot take files.</string>
     <string name="mcp_external_title">Conversations with Mika</string>

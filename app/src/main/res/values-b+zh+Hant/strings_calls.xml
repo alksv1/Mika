@@ -136,6 +136,7 @@
     <string name="calls_closing_line">時間差不多了，那我們先這樣吧</string>
     <string name="calls_audio_probe_ready">音訊路徑具備運作條件</string>
     <string name="calls_audio_probe_unavailable">內建助手無法偵測電話音訊</string>
+    <string name="calls_audio_needs_shell">通話音訊必須以 shell 身分執行，但內建助手正以 root 執行。請在 Shizuku 裡改用無線偵錯啟動（不要用 root 啟動）；或者在 Mika 裡把「連線方式」改成「無線偵錯」。</string>
     <string name="calls_history_summary_updated">摘要已更新</string>
     <string name="calls_voice_briefing_left_foreground">已離開前景，未撥號</string>
     <string name="calls_voice_briefing_greeting">請交代這通電話要辦的事，我在聽。</string>

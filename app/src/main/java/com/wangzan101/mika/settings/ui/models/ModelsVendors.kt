@@ -45,7 +45,6 @@ import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.SearchField
 import com.wangzan101.mika.ui.components.SelectChip
 import com.wangzan101.mika.ui.components.StatusPill
-import com.wangzan101.mika.ui.components.TileTone
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.voice.model.SttSelectionController
@@ -129,14 +128,15 @@ internal class AddedVendors(val providers: List<Provider>, val voice: VoiceCatal
 }
 
 /**
- * 「服务商」页:一处列出所有接好的服务商,每家写清这把 Key 能用来做什么、在给哪些用途干活。
- * 这台手机自带的听、说排最上面;聊天服务商、单独接的语音账号、填了 Key 的搜索服务依次往下;最后是「添加服务商」(打开目录)。
+ * 「服务商」页:上面列出所有接好的服务商,每家写清这把 Key 能用来做什么、在给哪些用途干活;
+ * 下面直接摊开「添加服务商」目录,不用再进一层页面。
+ * 这台手机自带的听、说排最上面;聊天服务商、单独接的语音账号、填了 Key 的搜索服务依次往下。
  */
 @Composable
 internal fun VendorProvidersSection(
-    ui: ModelSetupUi, actions: ModelSetupActions, added: AddedVendors, openDirectory: () -> Unit,
+    ui: ModelSetupUi, actions: ModelSetupActions, added: AddedVendors,
+    directory: VendorDirectoryActions, initialFilter: VendorFilter = VendorFilter.All,
 ) {
-    val c = MikaTheme.colors
     GroupCard {
         // 一家聊天服务商都没有:先说一句为什么要接,下面就是「添加服务商」
         if (ui.providers.isEmpty()) {
@@ -162,10 +162,10 @@ internal fun VendorProvidersSection(
             ListRow(MikaIcons.Search, Vendors.bySearch(p)?.name ?: p.wire, abilityLine(listOf(Ability.Search)),
                 onClick = actions.openWebSearch, modifier = Modifier.testTag("vendor-row-search-${p.wire}")) { RowChevron() }
         }
-        ListRow(MikaIcons.Plus, ModelsCopy.ADD_PROVIDER, titleColor = c.ink, tone = TileTone.Accent,
-            onClick = openDirectory, modifier = Modifier.testTag("vendor-add"))
     }
     ProbeNote(ui, actions)
+    GroupLabel(ModelsCopy.ADD_PROVIDER)
+    VendorDirectoryContent(added, initialFilter, directory)
     com.wangzan101.mika.ui.components.FooterNote(ModelsCopy.KEY_NOTE)
 }
 
@@ -214,6 +214,11 @@ class VendorDirectoryActions(
 internal fun VendorDirectoryContent(added: AddedVendors, initial: VendorFilter, actions: VendorDirectoryActions) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(initial) }
+    // 从别的页带着筛选进来(如图片页 → 出图):目录已经开着时也切到这次的筛选
+    androidx.compose.runtime.LaunchedEffect(initial) {
+        filter = initial
+        query = ""
+    }
     SearchField(query, { query = it }, stringResource(R.string.vendor_search_hint), Modifier.padding(top = 4.dp, bottom = 10.dp),
         onClear = { query = "" })
     // 筛选一行排开,放不下时横着滑

@@ -40,6 +40,11 @@ class TaskGate(
     private val onRecoveryFailure: (String) -> Unit = {},
     /** 等「继续」最多等多久(见 [resumeTimeoutFor]);null 不限。 */
     private val resumeTimeoutMs: Long? = null,
+    /**
+     * 这一步虽用了手机、但只读写 Mika 的隐藏虚拟屏、不碰主屏时,允许在手机锁着时照常进行(不唤醒、不物理解锁)。
+     * 开了「锁屏时在虚拟屏上办」开关(所有来源)才放行;默认 false(锁屏仍要等解锁)。
+     */
+    private val allowVirtualDisplayWhileLocked: () -> Boolean = { false },
     private val moveBack: suspend () -> Boolean,
 ) {
     private val movedAway = MutableStateFlow(false)
@@ -103,7 +108,7 @@ class TaskGate(
                     }
                     if (shellAvailable.value) movedAway.value = false
                 }
-                onPhone && locked.value -> {
+                onPhone && locked.value && !allowVirtualDisplayWhileLocked() -> {
                     recoveredMidRun = recoveredMidRun || hasPassed
                     setWaiting(TaskState.Held(LOCKED))
                     if (unattendedUnlock == null) {

@@ -337,6 +337,10 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
                 else -> unlockFailureLine(paused = if (local) config.localBlocked else config.blocked)
             }
         },
+        // 开了「锁屏时在虚拟屏上办」:锁屏不挡任何来源,只在隐藏虚拟屏上读写、不物理解锁
+        allowVirtualDisplayWhileLocked = {
+            app.deviceAccess.settings.config.value.virtualDisplayWhileLocked
+        },
     ) {
         moveBackTarget(ph)
     }

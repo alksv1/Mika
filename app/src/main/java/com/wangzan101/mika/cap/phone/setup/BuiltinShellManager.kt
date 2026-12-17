@@ -99,6 +99,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         WirelessDebuggingAutoOn(
             wants = { consent().wants(RecoveryCapability.AutoWirelessDebugging) },
             canWrite = { app.checkSelfPermission(PermissionCommands.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED },
+            usable = { !DeveloperSettings.wirelessDebuggingMissing(app.contentResolver) },
             read = platform::wirelessDebugging,
             write = { DeveloperSettings.writeWirelessDebuggingOn(app.contentResolver) },
         )
@@ -239,19 +240,27 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             val bound = withTimeoutOrNull(HANDOFF_WAIT_MS) { hub.shell.first { it != null } } ?: return
             val uid = runCatching { bound.identity()[0] }.getOrNull() ?: return
             if (!HelperHandoff.mustDropRoot(uid)) return
-            val started = runCatching {
-                bound.startShellHelper(app.applicationInfo.sourceDir, app.packageName, Process.myUid(), ownCertPin(app), hub.issueLaunchNonce())
-            }.getOrDefault(false)
-            if (!started) {
-                MikaLog.w(TAG, "shizuku runs as root and could not start a shell helper; keeping the root one")
-                return
+            // 起一次内置助手(它自己再降成 shell);交接没等到就再起一次——第一次可能只是没来得及把 Binder 交上来。
+            repeat(HANDOFF_ATTEMPTS) { attempt ->
+                val started = runCatching {
+                    bound.startShellHelper(app.applicationInfo.sourceDir, app.packageName, Process.myUid(), ownCertPin(app), hub.issueLaunchNonce())
+                }.getOrDefault(false)
+                if (!started) {
+                    MikaLog.w(TAG, "shizuku runs as root and could not start a shell helper; keeping the root one")
+                    launchStage("shizuku_root_shell_start_failed")
+                    return
+                }
+                if (withTimeoutOrNull(HANDOFF_WAIT_MS) { hub.shell.first { it != null && it !== bound } } != null) {
+                    Log.i(TAG, "shizuku runs as root: switched to a shell helper")
+                    launchStage("shizuku_root_shell_switched")
+                    shizuku.stopHelper()
+                    return
+                }
+                MikaLog.w(TAG, "shell helper from shizuku root did not hand off (attempt ${attempt + 1})")
             }
-            if (withTimeoutOrNull(HANDOFF_WAIT_MS) { hub.shell.first { it != null && it !== bound } } == null) {
-                MikaLog.w(TAG, "shell helper from shizuku root did not hand off; keeping the root one")
-                return
-            }
-            Log.i(TAG, "shizuku runs as root: switched to a shell helper")
-            shizuku.stopHelper()
+            // 两次都没交接到:诊断能看出是起不来还是交接超时,通话音讯页也能据此提示改用无线调试
+            launchStage("shizuku_root_shell_handoff_timeout")
+            MikaLog.w(TAG, "shell helper from shizuku root did not hand off; keeping the root one")
         }
 
         /**
@@ -418,6 +427,8 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         private const val LOCAL_PORT_TIMEOUT_MS = 3_000
         private const val PORT_RANGE_FILE = "/proc/sys/net/ipv4/ip_local_port_range"
         private const val HANDOFF_WAIT_MS = 15_000L
+        /** root 助手降成 shell 助手时最多起几次;没等到交接再起一次,规避一次性的慢。 */
+        private const val HANDOFF_ATTEMPTS = 2
         /** 看门狗经 su 起助手时等 su 回话(授权过的马上回;要弹授权框时给用户一点时间)。 */
         private const val ROOT_ASK_MS = 45_000L
     }

@@ -77,7 +77,7 @@ fun ChatDrawer(
     onQueryChange: (String) -> Unit = {},
     /** 当前查询的结果;还没搜完时 [DrawerSearch.searching] 为真。 */
     search: DrawerSearch? = null,
-    /** 有对话可搜时才显示搜索框。 */
+    /** 有搜索索引就显示搜索框;没有对话也一直显示。 */
     canSearch: Boolean = false,
     /** 搜索结果的归档筛选:全部 / 只看未归档 / 只看已归档。 */
     searchFilter: SearchArchiveFilter = SearchArchiveFilter.All,

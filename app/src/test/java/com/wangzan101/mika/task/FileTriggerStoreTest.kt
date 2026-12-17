@@ -134,8 +134,37 @@ class FileTriggerStoreTest {
         }
     }
 
+    @Test fun savingTaskTextKeepsTheIdleWaitOfTasksWithoutAnExecutionWindow() {
+        val due = Instant.parse("2026-12-14T08:00:00Z").toEpochMilli()
+        val savedAt = Instant.parse("2026-12-14T08:30:00Z").toEpochMilli()
+        val idleAt = Instant.parse("2026-12-14T08:35:00Z").toEpochMilli()
+        val file = Files.createTempDirectory("trigger-anytime-idle").resolve("triggers.json").toFile()
+        val store = FileTriggerStore(file)
+        store.upsert(editedTrigger(anytimeTask.copy(whenIdle = true), null, "task", "thread", due - 60_000))
+        var idle = false
+        val dispatched = mutableListOf<Pair<Long, String>>()
+        fun engine(store: FileTriggerStore) = TriggerEngine(store, {}, isIdle = { idle }) { trigger, window ->
+            dispatched += window.dueAtMs to trigger.goal
+            store.mark(window.key, TriggerWindowState.Delivered)
+        }
+        // 到点时忙:没认领,排期停在今天 08:00
+        engine(store).fire(due)
+        assertTrue(store.windows().isEmpty())
+        val original = store.get("task")!!
+        assertEquals(due, original.nextAtMs)
+
+        val draft = original.toPlanDraft().copy(content = "new goal")
+        assertTrue(store.edit(editedTrigger(draft, original, "unused", "unused", savedAt), original))
+        val reopened = FileTriggerStore(file)
+        assertEquals(due, reopened.get("task")!!.nextAtMs)
+        idle = true
+        engine(reopened).fire(idleAt)
+        assertEquals(listOf(due to "new goal"), dispatched)
+    }
+
     private val windowedTask = PlanDraft("old goal", repeat = PlanRepeat.Daily, firstAt = "", clock = "08:00", zone = "UTC",
         executionWindow = PlanExecutionWindow.Custom, windowStart = "09:00", windowEnd = "10:00")
+    private val anytimeTask = PlanDraft("old goal", repeat = PlanRepeat.Daily, firstAt = "", clock = "08:00", zone = "UTC")
 
     @Test fun savingAnOpenCalendarEditorKeepsTheChatRescheduleUnlessTheClockWasEdited() {
         val openedAt = Instant.parse("2026-12-14T08:00:00Z").toEpochMilli()

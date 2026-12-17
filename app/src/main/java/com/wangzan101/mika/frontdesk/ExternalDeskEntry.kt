@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -62,9 +61,17 @@ class ExternalDeskEntry(
 ) : ExternalDesk {
     private val conversations: ConversationStore get() = app.conversations
     private val latest = LatestConversations(File(app.filesDir, "external-desk/latest.json"))
+    private val pending = PendingDeskReplies(conversations)
 
     /** 每个 AI 的一次调用攥多久:按它实际在多久时放弃学的,记在文件里。 */
     private val holds = ClientHolds(File(app.filesDir, "external-desk/holds.json"))
+    private val writes = DeskWriteFailures()
+
+    private fun saveFailed(): Nothing = throw ExternalDesk.Refused(tr(R.string.external_save_failed))
+
+    private fun checkWrite(caller: ExternalDesk.Caller, id: String, run: String? = null) {
+        if (writes.take(caller.key, id, run)) saveFailed()
+    }
 
     override fun holdMs(caller: ExternalDesk.Caller): Long = holds.holdMs(caller.key)
 
@@ -76,9 +83,13 @@ class ExternalDeskEntry(
         caller: ExternalDesk.Caller, text: String, conversation: String?, new: Boolean, attachments: List<String>, waitMs: Long,
     ): ExternalDesk.Reply {
         if (text.isBlank() && attachments.isEmpty()) throw ExternalDesk.Refused(tr(R.string.external_nothing_to_send))
-        val (id, note) = withContext(Dispatchers.IO) { pick(caller, conversation, new) }
-        val before = withContext(Dispatchers.IO) { snapshot(id) }
-        val line = app.deskTurns.line(id)
+        val target = withContext(Dispatchers.IO) { target(caller, conversation, new) }
+        val line = target.line
+        val id = line.conversationId
+        // 之前等待超时后写入才失败的旧一轮还没报告：开始新的一轮前先领取并拒绝，别让旧失败留到以后 read 才冒出来。
+        checkWrite(caller, id)
+        val note = target.note
+        val before = target.before
         val brain = if (attachments.isEmpty()) {
             textDeskBrain(app, id, conversations.runMainChoice(id), via = caller.label)
                 ?: throw ExternalDesk.Refused(tr(R.string.external_no_model))
@@ -88,13 +99,15 @@ class ExternalDeskEntry(
         line.name(text.ifBlank { attachments.joinToString() })
         val runId = DeskTurn.RUN_PREFIX + UUID.randomUUID()
         val startedAt = System.currentTimeMillis()
-        val job = if (brain != null) {
-            scope.launch { line.queue.withLock { line.reply(brain, text, runId, startedAt, object : DeskTurnSink {}, via = caller.label) } }
+        val write = if (brain != null) {
+            writes.launch(scope, caller.key, id, runId) {
+                line.queue.withLock { line.reply(brain, text, runId, startedAt, object : DeskTurnSink {}, via = caller.label) }
+            }
         } else {
             // 带附件的一句和 Mika 里一样不经前台模型,直接派成一件新任务;文件先放进这段对话,再复制进那件任务
             val files = withContext(Dispatchers.IO) { importUploads(id, attachments) }
             val goal = ChatReduce.withAttachments(text, files)
-            scope.launch {
+            writes.launch(scope, caller.key, id, runId) {
                 val (tasks, failure) = line.dispatchFiles(line.remember(text), text.ifBlank { files.first().first.substringAfterLast('/') }) { child ->
                     copyInto(id, child, files)?.let { ChatReduce.withAttachments(text, it) }
                 }
@@ -103,30 +116,59 @@ class ExternalDeskEntry(
                 }
             }
         }
-        val done = withTimeoutOrNull(waitMs) { job.join() } != null
+        pending.track(id, line.epoch, write.job)
+        val done = withTimeoutOrNull(waitMs) { write.job.join() } != null
+        if (done) {
+            if (write.failed) {
+                writes.take(caller.key, id, runId)
+                saveFailed()
+            }
+            checkWrite(caller, id, runId)
+        }
         val after = withContext(Dispatchers.IO) { snapshot(id) }
         val delta = DeskFeed.since(after.rows, after.views, before.cursor)
         return ExternalDesk.Reply(id, delta.text, delta.cursor.encode(), replying = !done, note = note)
     }
 
     override suspend fun read(caller: ExternalDesk.Caller, conversation: String, cursor: String?, waitMs: Long): ExternalDesk.Reply {
-        if (!withContext(Dispatchers.IO) { conversations.exists(conversation) }) throw ExternalDesk.Refused(tr(R.string.external_conversation_gone))
+        if (!withContext(Dispatchers.IO) { pending.available(conversation) }) {
+            // 首轮写入失败也没有对话文件，优先报告真正的失败原因。
+            checkWrite(caller, conversation)
+            throw ExternalDesk.Refused(tr(R.string.external_conversation_gone))
+        }
         val since = DeskFeed.Cursor.decode(cursor)
-        val desk = withContext(Dispatchers.IO) { app.desks.desk(conversation) }
         val deadline = System.currentTimeMillis() + waitMs
         // 跟着的这段时间替对方接住汇报:写进对话,不发通知;别的入口(聊天页、通话)接着时不抢
         val surface = Follower(conversation)
         var handle: AutoCloseable? = null
+        var desk: com.wangzan101.mika.core.frontdesk.FrontDesk? = null
         try {
             while (true) {
-                if (handle == null && desk.attached.value == null) handle = desk.attach(surface)
+                // 首轮回复还没落盘、也还没建前台时不替它建:一直写不进去会留下没处收的常驻前台。
+                if (desk == null) {
+                    desk = withContext(Dispatchers.IO) {
+                        app.desks.existing(conversation)
+                            ?: if (conversations.exists(conversation)) app.desks.desk(conversation) else null
+                    }
+                }
+                val currentDesk = desk
+                if (handle == null && currentDesk != null && currentDesk.attached.value == null) handle = currentDesk.attach(surface)
                 val now = withContext(Dispatchers.IO) { snapshot(conversation) }
+                checkWrite(caller, conversation)
                 val delta = DeskFeed.since(now.rows, now.views, since)
                 val left = deadline - System.currentTimeMillis()
-                if (delta.urgent || left <= 0) return ExternalDesk.Reply(conversation, delta.text, delta.cursor.encode())
+                if (delta.urgent || left <= 0) {
+                    return ExternalDesk.Reply(conversation, delta.text, delta.cursor.encode(), replying = pending.replying(conversation))
+                }
                 // 等对话存进新的一轮,或在办的事有变化;普通的进展攒着,到点或有要紧的再一起给
-                withTimeoutOrNull(left) {
-                    merge(conversations.changes.filter { it == conversation }.map { }, desk.active.filter { it != now.views }.map { }).first()
+                val changes = conversations.changes.filter { it == conversation }.map { }
+                val failureChanges = writes.changes(caller.key, conversation)
+                if (currentDesk != null) {
+                    withTimeoutOrNull(left) {
+                        merge(changes, currentDesk.active.filter { it != now.views }.map { }, failureChanges).first()
+                    }
+                } else {
+                    withTimeoutOrNull(minOf(left, DESK_RECHECK_MS)) { merge(changes, failureChanges).first() }
                 }
             }
         } finally {
@@ -148,16 +190,43 @@ class ExternalDeskEntry(
         return item.read(offset)
     }
 
-    /** 对方要接哪段对话;第二个是要原样转给用户的一句(之前那段已被删除)。 */
-    private fun pick(caller: ExternalDesk.Caller, asked: String?, new: Boolean): Pair<String, String?> {
-        if (asked != null) {
-            if (conversations.exists(asked) && conversations.deskParent(asked) == null) return asked to null
-            return fresh(caller) to tr(R.string.external_conversation_replaced)
+    /** 要接的对话、要原样转给用户的一句(之前那段已被删除)和起始快照;三者属于同一代对话。 */
+    private class Target(val line: DeskLine, val note: String?, val before: Snapshot)
+
+    /** 选出要接的对话并截下起始快照;检查之间对话被删过就换一段新的并说明。在 IO 上调用。 */
+    private fun target(caller: ExternalDesk.Caller, asked: String?, new: Boolean): Target {
+        val existing = when {
+            asked != null -> asked.takeIf { conversations.deskParent(it) == null }
+            new -> null
+            else -> latest.of(caller.key)
         }
-        if (new) return fresh(caller) to null
-        val last = latest.of(caller.key) ?: return fresh(caller) to null
-        if (conversations.exists(last)) return last to null
-        return fresh(caller) to tr(R.string.external_conversation_replaced)
+        if (existing != null) {
+            existingLine(existing)?.let { line ->
+                snapshotIfCurrent(line)?.let { return Target(line, null, it) }
+            }
+            return freshTarget(caller, tr(R.string.external_conversation_replaced))
+        }
+        return freshTarget(caller, if (asked != null) tr(R.string.external_conversation_replaced) else null)
+    }
+
+    /** 同一代的 [DeskLine]:先记代次再查是否存在，建好入口后再核对一次，期间被删过就放弃。 */
+    private fun existingLine(id: String): DeskLine? {
+        val epoch = conversations.epoch(id)
+        if (!pending.available(id)) return null
+        val line = app.deskTurns.line(id)
+        return line.takeIf { it.epoch == epoch && conversations.epoch(id) == epoch }
+    }
+
+    private fun snapshotIfCurrent(line: DeskLine): Snapshot? {
+        val id = line.conversationId
+        if (conversations.epoch(id) != line.epoch) return null
+        val snap = snapshot(id)
+        return snap.takeIf { conversations.epoch(id) == line.epoch }
+    }
+
+    private fun freshTarget(caller: ExternalDesk.Caller, note: String?): Target {
+        val line = app.deskTurns.line(fresh(caller))
+        return Target(line, note, snapshot(line.conversationId))
     }
 
     private fun fresh(caller: ExternalDesk.Caller): String = conversations.newConversation().also { latest.remember(caller.key, it) }
@@ -199,9 +268,14 @@ class ExternalDeskEntry(
             val whole = mime.startsWith("image/")
             uri?.let { u ->
                 val size = item.size ?: 0
-                val bytes = app.contentResolver.openInputStream(Uri.parse(u))?.use { input ->
-                    if (whole) input.readBytes() else chunk(input, offset)
-                } ?: throw ExternalDesk.Refused(tr(R.string.external_file_gone))
+                // 交给用户的文件按地址读:文件被外部挪走/清掉、或 App 数据清空重装后,系统可能不再放行这条
+                // MediaStore 地址(它不是 SAF 授权,重申请不到)。这类情况按「文件已不在了」降级,别把
+                // SecurityException/FileNotFoundException 冒给调用方(#1382)。
+                val bytes = runCatching {
+                    app.contentResolver.openInputStream(Uri.parse(u))?.use { input ->
+                        if (whole) input.readBytes() else chunk(input, offset)
+                    }
+                }.getOrNull() ?: throw ExternalDesk.Refused(tr(R.string.external_file_gone))
                 val from = if (whole) 0 else offset
                 val next = (from + bytes.size).takeIf { !whole && it < size }
                 return ExternalDesk.FileChunk(item.name, mime, size, null, from, bytes, next)
@@ -268,6 +342,9 @@ class ExternalDeskEntry(
         const val INBOX = "inbox"
         const val CHUNK = 128 * 1024
         const val LIST_SIZE = 20
+
+        /** 首轮回复还没落盘时多久看一眼有没有新建前台。 */
+        const val DESK_RECHECK_MS = 100L
 
         /** 从 [offset] 起读一段(最多 [CHUNK] 字节)。 */
         fun chunk(input: java.io.InputStream, offset: Long): ByteArray {

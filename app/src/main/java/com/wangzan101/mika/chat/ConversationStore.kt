@@ -416,29 +416,6 @@ class ConversationStore(
     @Synchronized
     fun titleByModel(conversationId: String): Boolean = autoTitleFile(conversationId).isFile
 
-    /**
-     * 一次性清掉以前起坏的标题:以前模型的回复超长时被截到正好上限存下([shouldDrop] 认这种),名字成了半句回答。
-     * 只看分开记之前的旧标题(没有模型标记的);删掉后界面退回第一句话。做过一次就记下,之后不再扫。返回清掉几个。
-     */
-    @Synchronized
-    fun dropOldCutTitles(shouldDrop: (String) -> Boolean): Int {
-        val done = File(dir, TITLES_CHECKED)
-        if (done.isFile) return 0
-        var dropped = 0
-        dir.listFiles { f -> f.name.endsWith(".title") }?.forEach { f ->
-            val id = f.name.removeSuffix(".title")
-            val title = runCatching { f.readText().trim() }.getOrNull() ?: return@forEach
-            if (autoTitleFile(id).isFile || !shouldDrop(title)) return@forEach
-            if (f.delete()) {
-                dropped++
-                touch(id) { it.copy(title = null) }
-                _changes.tryEmit(id)
-            }
-        }
-        if (dir.isDirectory) runCatching { done.writeText("1") }
-        return dropped
-    }
-
     private fun writeTitle(conversationId: String, title: String): Boolean {
         val t = title.trim()
         if (t.isEmpty() || safe(conversationId) in deleted) return false
@@ -944,12 +921,14 @@ class ConversationStore(
      * 只改已有那一轮的 [updateTurn] 不算。
      *
      * 前台回话和任务运行带着发送或入队时记下的对话代次 [runEpoch],在这里(同一把锁内)和当前代次核对。
-     * 对不上说明对话在运行中途被删过,静默丢弃这一轮,不解除墓碑,也不把对话文件重新写出来。
+     * 对不上说明对话在运行中途被删过,静默丢弃这一轮,不解除墓碑,也不把对话文件重新写出来,返回 false。
      * 删掉之后新触发的计划取到的是新代次,照旧写入;提醒等没传 [runEpoch] 的写入不受影响。
+     *
+     * 返回是否真的把这一轮写进去了;调用方需要知道是否被代次检查丢掉时看返回值。
      */
     @Synchronized
-    fun append(conversationId: String, turn: Turn, files: List<SharedFile> = emptyList(), runEpoch: Long? = null) {
-        if (runEpoch != null && runEpoch != readEpoch(conversationId)) return
+    fun append(conversationId: String, turn: Turn, files: List<SharedFile> = emptyList(), runEpoch: Long? = null): Boolean {
+        if (runEpoch != null && runEpoch != readEpoch(conversationId)) return false
         bumpArchiveVersion(conversationId)
         deleted -= safe(conversationId)
         // 先解除归档再写:write 发出的 changes 里读到的就是取消归档后的状态
@@ -968,6 +947,7 @@ class ConversationStore(
         } else turn
         val stored = if (withEdit.atMs == null) withEdit.copy(atMs = clock()) else withEdit
         write(conversationId, insertByTime(prior.orEmpty(), stored to files))
+        return true
     }
 
     private val pendingEditMetadata = java.util.concurrent.ConcurrentHashMap<String, Pair<String, List<String>>>()
@@ -1080,8 +1060,6 @@ class ConversationStore(
         /** 对话自己的运行设置；不是一轮对话，不进入列表、归档或导出。 */
         private const val SETTINGS_SUFFIX = ".settings.json"
         private const val DESK_PARENT_SUFFIX = ".desk_parent"
-        /** 旧标题清理做过的标记(见 [dropOldCutTitles])。 */
-        private const val TITLES_CHECKED = "titles-checked"
     }
 
     // id 来自 newConversation 或外部传入,只留安全字符,免得拼出目录外的路径

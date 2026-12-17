@@ -6,7 +6,7 @@ import java.util.Locale
 
 /**
  * 空对话的案例库(`assets/chat/empty_ideas.json`):挑过的一份门面名单,不是越多越好。按界面语言各一套:
- * 中文界面用国内 App 的那套(简体、繁体两种写法),其他语言用海外 App 的那套,文字是该语言的。
+ * 中文界面用国内 App 的那套(简体、繁体两种写法),维吾尔语也用国内 App 的那套，其他语言用海外 App 的那套,文字是该语言的。
  * 每条绑定具体 App 的包名,手机上装了才显示。挑的规矩:一句话就看得出是替你进 App 办事、一行放得下、
  * 不放领金币签到这类;场景(吃喝、购物、出行……)分开,空对话每次凑三条不同场景的。
  */
@@ -41,6 +41,7 @@ internal object IdeaLibrary {
             val hant = locale.script == "Hant" || (locale.script.isEmpty() && locale.country in setOf("TW", "HK", "MO"))
             return "zh" to (if (hant) "zh-Hant" else "zh-Hans")
         }
+        if (lang == "ug") return "zh" to (if (locale.script == "Latn") "ug-Latn" else "ug")
         return "intl" to lang
     }
 }

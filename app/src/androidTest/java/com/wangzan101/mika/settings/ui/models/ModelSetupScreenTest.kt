@@ -585,13 +585,14 @@ class ModelSetupScreenTest {
         assertEquals(listOf("signin ChatGpt", "signin OpenRouter", "provider p3"), calls)
     }
 
-    /** 目录里标「已接」的一家:点了打开它的详情,不再开一个空的填 Key 页。 */
+    /** 服务商页把「添加服务商」目录直接摊在已添加的服务商下面;目录里标「已接」的一家点了打开详情,不再开一个空的填 Key 页。 */
     @Test fun addedVendorInDirectoryOpensItsDetail() {
         val store = navStore()
         store.connect("DeepSeek", deepseek.kind, deepseek.baseUrl, null, listOf(ListedModel("deepseek-chat")))
         compose.setContent { MikaTheme { ModelSetupScreen(store, onboarding = false, onBack = {}, onDone = {}) } }
         compose.onNodeWithText(ModelsCopy.PROVIDERS).performScrollTo().performClick()
-        compose.onNodeWithTag("vendor-add").performScrollTo().performClick()
+        compose.onNodeWithTag("provider-DeepSeek").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("vendor-add").assertDoesNotExist()
         compose.onNodeWithTag("vendor-deepseek").performScrollTo().performClick()
         compose.onNodeWithTag("provider-base-url").performScrollTo().assertExists()
         compose.onNodeWithTag("setup-test").assertDoesNotExist()

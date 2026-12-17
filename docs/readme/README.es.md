@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 94596e6b75a3 -->
+<!-- translated-from: README.md @ d60b87d92489 -->
 
 <div align="center">
 
@@ -19,7 +19,7 @@ Maneja apps, navega por la web, ejecuta código, crea imágenes y vídeos, conte
 
 <img src="../media/readme/hero.webp" width="100%" alt="Animación de presentación de Mika: empieza con el logo de Mika y la frase «el asistente de IA que vive en tu móvil»; luego dices «compara tres teterías de bubble tea cercanas y hazme una tabla» y sigues usando el móvil mientras Mika abre una app de comida a domicilio en su pantalla en segundo plano, compara los locales uno a uno y te devuelve una tabla; luego tres grabaciones de pantalla reales: comparar dos móviles en la web en una tabla, guardar en Dianping tres cafeterías vistas en Xiaohongshu y hacer un gráfico de una factura; al final, los ocho tipos de cosas que puede hacer" />
 
-[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · Español · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md)
+[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · Español · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md) · [ئۇيغۇرچە](README.ug.md) · [Uyghurche](README.ug-Latn.md)
 
 <sub>Esta versión en español es una traducción del README en inglés. Si ves algo que suena raro o que no coincide con el original, te agradecemos que lo corrijas con un PR.</sub>
 
@@ -89,6 +89,20 @@ También puedes decir:
 <tr>
 <td align="center" width="26%"><img src="../media/readme/remote-wechat.webp" width="180" alt="En WeChat le envías a Mika «mira cuántas estrellas tiene wangzan101/Mika en GitHub y mándame una captura»; Mika lo comprueba en segundo plano y devuelve el texto y la captura a WeChat" /><br/><b>¿Fuera de casa? Envía una frase por WeChat</b><br/><sub>Los resultados vuelven a WeChat; Feishu también funciona</sub></td>
 <td align="center" width="74%"><img src="../media/readme/remote-computer.webp" width="700" alt="A la izquierda, Claude en un ordenador encarga una tarea con una frase; a la derecha, Mika en el móvil abre un gráfico de ventas de SUV en su pantalla en segundo plano, y el resultado vuelve al ordenador" /><br/><b>Los agentes de IA de tu ordenador pueden encargarle tareas</b><br/><sub>Una frase en Claude Code o Codex y se hace en el móvil (<a href="../computer.en.md">usar Mika desde un ordenador</a>)</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<th colspan="2" align="center">🤖 Any AI product can call Mika</th>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><img src="../media/readme/remote-doubao.webp" width="360" alt="In Doubao, say &quot;use Mika MCP, open Settings and look up this phone's model&quot;; Mika opens Settings in the background and replies with the model, system, chip, memory and storage" /><br/><b>Doubao</b><br/><sub>"Open Settings and tell me this phone's model"</sub></td>
+<td align="center" valign="top" width="50%"><img src="../media/readme/remote-workbuddy.webp" width="360" alt="In WorkBuddy, say &quot;use Mika MCP to open Xiaohongshu and see what's there&quot;; Mika opens the app and lists the posts on the feed" /><br/><b>WorkBuddy</b><br/><sub>"Open Xiaohongshu and see what's there"</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><img src="../media/readme/remote-today.webp" width="180" alt="In Today, say &quot;open the first three jobs and just say hi&quot;; Mika opens each job on the app, greets the recruiter and moves on, then reports all three as delivered" /><br/><b>Today</b><br/><sub>"Open the first three jobs and say hi"</sub></td>
+<td align="center" valign="top" width="50%"><img src="../media/readme/remote-manus.webp" width="180" alt="In Manus, ask to send a message to a test group; Mika opens WeChat, finds the group, sends the message and confirms it appeared" /><br/><b>Manus</b><br/><sub>"Send a message to the test group on WeChat"</sub></td>
 </tr>
 </table>
 

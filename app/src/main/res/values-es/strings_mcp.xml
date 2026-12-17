@@ -34,6 +34,7 @@
     <string name="external_no_model">Mika aún no tiene un modelo configurado. Abre Mika en el teléfono y elige uno en Ajustes.</string>
     <string name="external_conversation_gone">Esta conversación se eliminó en el teléfono.</string>
     <string name="external_conversation_replaced">La conversación anterior se eliminó en el teléfono, así que esta es una conversación nueva.</string>
+    <string name="external_save_failed">Mika no pudo guardar la respuesta. Comprueba el almacenamiento del teléfono y el estado de la tarea antes de volver a intentarlo.</string>
     <string name="external_file_gone">Ese archivo ya no está en el teléfono.</string>
     <string name="external_no_files">Este teléfono no puede recibir archivos.</string>
     <string name="mcp_external_title">Conversaciones con Mika</string>

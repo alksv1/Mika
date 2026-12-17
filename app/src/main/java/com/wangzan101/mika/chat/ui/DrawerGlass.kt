@@ -45,7 +45,7 @@ private val PillShape = RoundedCornerShape(percent = 50)
 /**
  * 侧栏最底下的一条:搜索框和新对话两块玻璃,悬在对话列表上面,对话从下面滚过时透过玻璃模糊可见。
  * 正在搜索([searching])时键盘在下面,换成普通浅灰底的搜索框,右边是「取消」。
- * 还没有对话([canSearch] 为假)时只留新对话,靠右。
+ * 没有搜索索引([canSearch] 为假)时只留新对话,靠右。
  */
 @Composable
 internal fun DrawerBottomBar(

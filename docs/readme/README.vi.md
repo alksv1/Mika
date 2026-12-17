@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 94596e6b75a3 -->
+<!-- translated-from: README.md @ d60b87d92489 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -18,7 +18,7 @@ Nó điều khiển ứng dụng, duyệt web, chạy code, tạo ảnh và vide
 
 <img src="../media/readme/hero.webp" width="100%" alt="Hoạt ảnh giới thiệu Mika: mở đầu bằng logo Mika và câu &quot;trợ lý AI sống trong điện thoại của bạn&quot;; sau đó nói &quot;so sánh ba quán trà sữa gần đây và lập bảng&quot;, bạn vẫn lướt điện thoại trong khi Mika mở một ứng dụng giao đồ ăn trên màn hình nền, so sánh từng quán và trả lại một bảng; tiếp theo là ba đoạn quay màn hình thật: so sánh hai điện thoại trên web thành bảng, lưu ba quán cà phê thấy trên Xiaohongshu vào Dianping, và vẽ biểu đồ một hóa đơn; cuối cùng là tám loại việc nó làm được" />
 
-[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · Tiếng Việt · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md)
+[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · Tiếng Việt · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md) · [ئۇيغۇرچە](README.ug.md) · [Uyghurche](README.ug-Latn.md)
 
 <sub>Bản tiếng Việt này được dịch từ README.md tiếng Anh. Nếu thấy chỗ nào nghe chưa tự nhiên hoặc chưa khớp với bản gốc, rất mong bạn góp ý sửa qua một PR.</sub>
 
@@ -88,6 +88,20 @@ Bạn cũng có thể nói:
 <tr>
 <td align="center" width="26%"><img src="../media/readme/remote-wechat.webp" width="180" alt="Trong WeChat, nhắn cho Mika &quot;xem wangzan101/Mika trên GitHub có bao nhiêu sao và gửi tôi ảnh chụp màn hình&quot;; Mika kiểm tra trong nền rồi gửi chữ và ảnh chụp màn hình về WeChat" /><br/><b>Đang ở ngoài? Gửi một dòng qua WeChat</b><br/><sub>Kết quả gửi về WeChat; Feishu cũng được</sub></td>
 <td align="center" width="74%"><img src="../media/readme/remote-computer.webp" width="700" alt="Bên trái, Claude trên máy tính giao việc bằng một câu; bên phải, Mika trên điện thoại mở biểu đồ doanh số SUV trên màn hình nền, và kết quả quay về máy tính" /><br/><b>Các AI agent trên máy tính có thể giao việc cho nó</b><br/><sub>Một câu trong Claude Code hoặc Codex là việc được làm trên điện thoại (<a href="../computer.en.md">dùng Mika từ máy tính</a>)</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<th colspan="2" align="center">🤖 Any AI product can call Mika</th>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><img src="../media/readme/remote-doubao.webp" width="360" alt="In Doubao, say &quot;use Mika MCP, open Settings and look up this phone's model&quot;; Mika opens Settings in the background and replies with the model, system, chip, memory and storage" /><br/><b>Doubao</b><br/><sub>"Open Settings and tell me this phone's model"</sub></td>
+<td align="center" valign="top" width="50%"><img src="../media/readme/remote-workbuddy.webp" width="360" alt="In WorkBuddy, say &quot;use Mika MCP to open Xiaohongshu and see what's there&quot;; Mika opens the app and lists the posts on the feed" /><br/><b>WorkBuddy</b><br/><sub>"Open Xiaohongshu and see what's there"</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><img src="../media/readme/remote-today.webp" width="180" alt="In Today, say &quot;open the first three jobs and just say hi&quot;; Mika opens each job on the app, greets the recruiter and moves on, then reports all three as delivered" /><br/><b>Today</b><br/><sub>"Open the first three jobs and say hi"</sub></td>
+<td align="center" valign="top" width="50%"><img src="../media/readme/remote-manus.webp" width="180" alt="In Manus, ask to send a message to a test group; Mika opens WeChat, finds the group, sends the message and confirms it appeared" /><br/><b>Manus</b><br/><sub>"Send a message to the test group on WeChat"</sub></td>
 </tr>
 </table>
 

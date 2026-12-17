@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 94596e6b75a3 -->
+<!-- translated-from: README.md @ d60b87d92489 -->
 
 <div align="center">
 
@@ -19,7 +19,7 @@
 
 <img src="../media/readme/hero.webp" width="100%" alt="Mika 介紹動畫：先是 Mika 圖示和「住在你手機裡的 AI 助手」；接著說一句「比比附近三家奶茶，做成表格」，你照常滑手機，Mika 在背景螢幕上打開外送 App 逐家比價，做成表格交回對話；接著是三段實機錄影：上網比較兩款手機做成表格、看著小紅書到大眾點評收藏三家店、幫帳單畫花費圖；最後是它能做的八類事" />
 
-[English](../../README.md) · [简体中文](README.zh-CN.md) · 繁體中文 · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md)
+[English](../../README.md) · [简体中文](README.zh-CN.md) · 繁體中文 · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md) · [ئۇيغۇرچە](README.ug.md) · [Uyghurche](README.ug-Latn.md)
 
 <sub>這份繁體中文版譯自簡體中文版。用詞不夠道地、或內容跟原文對不上的地方，歡迎直接發 PR 修改。</sub>
 
@@ -89,6 +89,20 @@
 <tr>
 <td align="center" width="26%"><img src="../media/readme/remote-wechat.webp" width="180" alt="在微信裡傳給 Mika「看看 GitHub 上 wangzan101/Mika 這個倉庫現在多少 star，截圖傳給我」，Mika 在背景查完，文字和截圖傳回微信" /><br/><b>人在外面，微信裡傳一句</b><br/><sub>結果傳回微信；飛書也一樣</sub></td>
 <td align="center" width="74%"><img src="../media/readme/remote-computer.webp" width="700" alt="左邊電腦上的 Claude 一句話交辦任務，右邊手機上 Mika 在背景螢幕打開汽車之家查 SUV 銷量排行，結果回到電腦" /><br/><b>電腦上的 AI 助手也能交辦任務</b><br/><sub>在 Claude Code、Codex 說一句，手機上就辦起來（<a href="../computer.md">從電腦使用 Mika</a>）</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<th colspan="2" align="center">🤖 Any AI product can call Mika</th>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><img src="../media/readme/remote-doubao.webp" width="360" alt="In Doubao, say &quot;use Mika MCP, open Settings and look up this phone's model&quot;; Mika opens Settings in the background and replies with the model, system, chip, memory and storage" /><br/><b>Doubao</b><br/><sub>"Open Settings and tell me this phone's model"</sub></td>
+<td align="center" valign="top" width="50%"><img src="../media/readme/remote-workbuddy.webp" width="360" alt="In WorkBuddy, say &quot;use Mika MCP to open Xiaohongshu and see what's there&quot;; Mika opens the app and lists the posts on the feed" /><br/><b>WorkBuddy</b><br/><sub>"Open Xiaohongshu and see what's there"</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><img src="../media/readme/remote-today.webp" width="180" alt="In Today, say &quot;open the first three jobs and just say hi&quot;; Mika opens each job on the app, greets the recruiter and moves on, then reports all three as delivered" /><br/><b>Today</b><br/><sub>"Open the first three jobs and say hi"</sub></td>
+<td align="center" valign="top" width="50%"><img src="../media/readme/remote-manus.webp" width="180" alt="In Manus, ask to send a message to a test group; Mika opens WeChat, finds the group, sends the message and confirms it appeared" /><br/><b>Manus</b><br/><sub>"Send a message to the test group on WeChat"</sub></td>
 </tr>
 </table>
 

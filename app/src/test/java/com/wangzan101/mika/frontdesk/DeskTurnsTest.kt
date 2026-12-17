@@ -54,6 +54,29 @@ class DeskTurnsTest {
         backgroundScope, StandardTestDispatcher(testScheduler),
     )
 
+    @Test fun externalWriteFailureIsVisibleWithoutLosingLocalUiFallback() = runTest {
+        // 用普通文件代替对话目录，让写入确定失败。
+        val line = turns(ConversationStore(tmp.newFile())).line("c")
+        val turn = Turn("question", "answer", DeskTurn.STATUS, via = "Claude")
+        val failure = runCatching { line.persist(turn) }.exceptionOrNull()
+        assertEquals(true, failure is java.io.IOException)
+        line.persist(turn.copy(via = null))
+    }
+
+    @Test fun externalPersistOfDeletedConversationFailsWhileChatPersistStaysSilent() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        store.append("c", Turn("旧话", "旧回话", DeskTurn.STATUS))
+        val turns = turns(store)
+        runCurrent()
+        val line = turns.line("c")
+        store.delete("c")
+        val external = Turn("question", "answer", DeskTurn.STATUS, via = "Claude")
+        val failure = runCatching { line.persist(external) }.exceptionOrNull()
+        assertTrue(failure is java.io.IOException)
+        line.persist(external.copy(via = null))
+        assertTrue(store.turns("c").isEmpty())
+    }
+
     @Test fun everyEntryGetsTheSameLineSoOneConversationHasOneQueue() = runTest {
         val turns = turns(ConversationStore(tmp.newFolder()))
         assertSame(turns.line("c"), turns.line("c"))

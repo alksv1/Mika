@@ -105,6 +105,20 @@ class TaskGateTest {
     }
 
     @Test
+    fun virtualDisplayWhileLockedSkipsTheLockGate() = runTest {
+        locked.value = true
+        var unlocks = 0
+        val gate = TaskGate(locked, shellUp,
+            unattendedUnlock = { unlocks++; "unlocked" },
+            allowVirtualDisplayWhileLocked = { true }) { true }
+
+        gate.pass { reported += it }
+
+        assertEquals(0, unlocks)
+        assertEquals(listOf<TaskState?>(null), reported)
+    }
+
+    @Test
     fun channelUnlockFailureUsesItsOwnGuidanceAndDoesNotRetry() = runTest {
         locked.value = true
         var unlocks = 0

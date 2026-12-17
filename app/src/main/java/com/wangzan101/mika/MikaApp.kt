@@ -504,6 +504,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         super.onTrimMemory(level)
         if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && level != ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
             OnDeviceEngines.shared.release()
+            com.wangzan101.mika.cap.phone.a11y.PhoneOcr.arabicScript?.release()
         }
     }
 
@@ -516,6 +517,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         t.step("crash guard") { com.wangzan101.mika.diag.CrashGuard.install(this) }
         // 发给模型的图一律转 JPEG:哪条路径没传编码器也用这一个(见 ModelImage.installed)
         com.wangzan101.mika.core.screen.vision.ModelImage.installed = com.wangzan101.mika.media.BitmapImageOps
+        com.wangzan101.mika.cap.phone.a11y.PhoneOcr.arabicScript = com.wangzan101.mika.cap.phone.a11y.ArabicScriptOcr(this)
         // 环形日志定期落盘(没有新的就不写)
         scope.launch(Dispatchers.IO) {
             while (true) {

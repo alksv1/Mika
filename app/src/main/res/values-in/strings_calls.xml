@@ -136,6 +136,7 @@
     <string name="calls_closing_line">Waktu kita hampir habis, mari kita akhiri di sini. Sampai jumpa.</string>
     <string name="calls_audio_probe_ready">Jalur audio siap</string>
     <string name="calls_audio_probe_unavailable">Asisten bawaan tidak dapat mendeteksi audio panggilan</string>
+    <string name="calls_audio_needs_shell">Audio panggilan harus berjalan sebagai shell, tetapi pembantu berjalan sebagai root. Mulai Shizuku lewat debugging nirkabel, bukan root; atau di Mika setel Koneksi ke Wireless debugging.</string>
     <string name="calls_history_summary_updated">Ringkasan diperbarui</string>
     <string name="calls_voice_briefing_left_foreground">Meninggalkan layar depan, panggilan tidak dilakukan</string>
     <string name="calls_voice_briefing_greeting">Silakan sampaikan apa keperluan panggilan ini, saya mendengarkan.</string>

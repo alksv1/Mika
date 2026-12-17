@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 94596e6b75a3 -->
+<!-- translated-from: README.md @ d60b87d92489 -->
 
 <div align="center">
 
@@ -19,7 +19,7 @@
 
 <img src="../media/readme/hero.webp" width="100%" alt="Mika 介绍动画：先是 Mika 图标和「住在你手机里的 AI 助手」；接着说一句「比比附近三家奶茶，做成表格」，你照常刷手机，Mika 在后台屏上打开外卖 App 逐家比价，做成表格交回对话；接着是三段真机录屏：上网对比两款手机做成表格、看着小红书去大众点评收藏三家店、给账单画花销图；最后是它能做的八类事" />
 
-[English](../../README.md) · 简体中文 · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md)
+[English](../../README.md) · 简体中文 · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [العربية](README.ar.md) · [فارسی](README.fa.md) · [ئۇيغۇرچە](README.ug.md) · [Uyghurche](README.ug-Latn.md)
 
 </div>
 
@@ -88,11 +88,26 @@
 </tr>
 </table>
 
+<table>
+<tr>
+<th colspan="2" align="center">🤖 别的 AI 产品也能叫 Mika</th>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><img src="../media/readme/remote-doubao.webp" width="360" alt="在豆包里说「用 Mika MCP，打开设置帮我查这个手机的型号」，Mika 在后台打开设置，回型号、系统、芯片、内存和存储" /><br/><b>豆包</b><br/><sub>「打开设置帮我查这个手机的型号」</sub></td>
+<td align="center" valign="top" width="50%"><img src="../media/readme/remote-workbuddy.webp" width="360" alt="在 WorkBuddy 里说「用 Mika MCP 打开小红书看看」，Mika 打开 App 读出信息流上的笔记" /><br/><b>WorkBuddy</b><br/><sub>「打开小红书看看有什么」</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><img src="../media/readme/remote-today.webp" width="180" alt="在 Today 里说「把前三个岗位点开打招呼」，Mika 逐个点开投递，回报三个都送达" /><br/><b>Today</b><br/><sub>「把前三个岗位点开，打个招呼」</sub></td>
+<td align="center" valign="top" width="50%"><img src="../media/readme/remote-manus.webp" width="180" alt="在 Manus 里让 Mika 往测试群发消息，Mika 打开微信找到群、发出并确认" /><br/><b>Manus</b><br/><sub>「给微信测试群发条消息」</sub></td>
+</tr>
+</table>
+
 | 从哪 | 怎么用 |
 |---|---|
 | **悬浮胶囊** | 在别的 App 里点一下胶囊，选「问这一屏」，把眼前这一屏发给它：「这个怎么回」「把这几家都收藏」；也可以直接打字、说话 |
 | **长按电源键** | 设成默认数字助理后，长按就叫出来，自动带上当前这一屏 |
 | **电话** | 替你接听、替你拨打，挂断后整理摘要和跟进消息 |
+| **其他 AI 产品**（豆包、Manus、Today、WorkBuddy 等） | 打开「让 AI 用 Mika」接上，这些 AI 就能像你一样叫 Mika（[从电脑使用 Mika](../computer.md)） |
 
 ## 三步开始
 

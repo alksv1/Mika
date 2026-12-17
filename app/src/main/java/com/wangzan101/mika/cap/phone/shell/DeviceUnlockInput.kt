@@ -66,8 +66,10 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
         if (!mainScreen.on || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return false
         val bounds = runCatching { screenBounds() }.getOrNull() ?: return false
         val x = bounds.exactCenterX()
-        val startY = bounds.bottom - bounds.height() * 0.15f
-        val endY = bounds.top + bounds.height() * 0.45f
+        // 起点尽量贴底、终点尽量靠上:部分 ROM(如 OPPO 数字密码)要先从锁屏底部往上滑才拉出密码页,
+        // 太短或只滑到中部的上滑不被认成「调出密码页」
+        val startY = bounds.bottom - bounds.height() * 0.08f
+        val endY = bounds.top + bounds.height() * 0.18f
         val downAt = SystemClock.uptimeMillis()
         fun send(action: Int, at: Long, y: Float): Boolean {
             val event = MotionEvent.obtain(downAt, at, action, x, y, 0)

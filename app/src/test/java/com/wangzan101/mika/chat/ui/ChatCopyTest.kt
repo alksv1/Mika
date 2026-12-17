@@ -255,6 +255,18 @@ class ChatCopyTest {
         assertEquals("晚上好", ChatCopy.greeting(20))
         assertEquals("夜深了", ChatCopy.greeting(2))
         assertEquals("夜深了", ChatCopy.greeting(23))
+        // one wording: every turn shows it
+        assertEquals("夜深了", ChatCopy.greeting(23, turn = -7))
+    }
+
+    @Test fun greetingVariantsRotateByTurn() {
+        assertEquals("A", ChatCopy.greetingVariant("A|B", 0))
+        assertEquals("B", ChatCopy.greetingVariant("A|B", 1))
+        assertEquals("A", ChatCopy.greetingVariant("A|B", 2))
+        assertEquals("B", ChatCopy.greetingVariant("A|B", -1))
+        assertEquals("A", ChatCopy.greetingVariant("A", 3))
+        assertEquals("B", ChatCopy.greetingVariant("|B|", 0))
+        assertEquals("", ChatCopy.greetingVariant("", 0))
     }
 
     @Test fun clockLabel() {

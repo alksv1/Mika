@@ -42,4 +42,12 @@ class SetupScreensTest {
         assertEquals(SetupScreen.Computer, pick(missing.copy(developerOptions = true)))
         assertEquals(SetupScreen.Computer, pick(missing.copy(developerOptions = true), auto = false))
     }
+
+    @Test fun huaweiWithTheHiddenWirelessSwitchAlsoGoesToTheComputer() {
+        val hidden = a11yOn.copy(
+            accessibilityConfirmationPending = false, developerOptions = true, usbDebugging = true,
+            wirelessDebugging = false, wirelessMissing = true,
+        )
+        assertEquals(SetupScreen.Computer, pick(hidden))
+    }
 }

@@ -392,14 +392,12 @@ internal fun turnGapAbove(exchanges: List<Exchange>, i: Int): androidx.compose.u
 }
 
 /**
- * 第 [i] 轮用户的话要在气泡里写「经 …」时那个 AI 的名字:只在来源换了的那一句写——
- * 同一个 AI 连着说只写第一句,中间在 Mika 里打过一句(没有来源)之后它再说时再写。
+ * 第 [i] 轮用户的话要在气泡里写「经 …」时那个 AI 的名字:每一句带来源的话都写,
+ * 让人一眼看出这一句是谁交来的(电脑、别的 AI 连着发几句也句句都标)。没有来源(在 Mika 里打的)为 null。
  */
 internal fun viaShown(exchanges: List<Exchange>, i: Int): String? {
     val ex = exchanges.getOrNull(i) ?: return null
-    val via = ex.via?.takeIf { it.isNotBlank() && ex.goal.isNotEmpty() } ?: return null
-    val before = (i - 1 downTo 0).asSequence().map { exchanges[it] }.firstOrNull { it.goal.isNotEmpty() }
-    return via.takeIf { before?.via != it }
+    return ex.via?.takeIf { it.isNotBlank() && ex.goal.isNotEmpty() }
 }
 
 /** 转圈:淡色圆环,顶上一段实色。[spinning] 为假(关了动画、停下来等你)时停在原处。 */

@@ -136,6 +136,7 @@
     <string name="calls_closing_line">そろそろお時間ですので、このあたりで失礼いたします。</string>
     <string name="calls_audio_probe_ready">音声経路の準備は整っています</string>
     <string name="calls_audio_probe_unavailable">内蔵ヘルパーが通話音声を検出できませんでした</string>
+    <string name="calls_audio_needs_shell">通話音声は shell として動作する必要がありますが、ヘルパーが root として動作しています。Shizuku は root ではなくワイヤレスデバッグで起動するか、Mika の「接続方法」を「ワイヤレスデバッグ」に変更してください。</string>
     <string name="calls_history_summary_updated">要約を更新しました</string>
     <string name="calls_voice_briefing_left_foreground">フォアグラウンドを離れたため発信しませんでした</string>
     <string name="calls_voice_briefing_greeting">この電話でお願いしたい用件を教えてください。お聞きしています。</string>

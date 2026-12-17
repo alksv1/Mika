@@ -136,6 +136,7 @@
     <string name="calls_closing_line">لقد أوشك وقتنا على الانتهاء، لنختتم المكالمة هنا. مع السلامة.</string>
     <string name="calls_audio_probe_ready">مسار الصوت جاهز</string>
     <string name="calls_audio_probe_unavailable">تعذّر على المساعد المدمج اكتشاف صوت المكالمة</string>
+    <string name="calls_audio_needs_shell">يجب أن يعمل صوت المكالمات بصلاحية shell، لكن المساعد يعمل بصلاحية root. شغّل Shizuku عبر التصحيح اللاسلكي بدلًا من root، أو اضبط «طريقة الاتصال» في Mika على «التصحيح اللاسلكي».</string>
     <string name="calls_history_summary_updated">تم تحديث الملخص</string>
     <string name="calls_voice_briefing_left_foreground">تمت مغادرة الواجهة، لم يتم إجراء المكالمة</string>
     <string name="calls_voice_briefing_greeting">من فضلك أخبرني بالغرض من هذه المكالمة، أنا أستمع.</string>

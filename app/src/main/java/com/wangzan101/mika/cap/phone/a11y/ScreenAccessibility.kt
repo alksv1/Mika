@@ -176,6 +176,12 @@ open class ScreenAccessibility : AccessibilityService() {
                 if (!service.dispatchGesture(gesture, callback, null)) done(false)
             }
             if (result != null) return result
+            // 等过余量仍没回音:先看服务是不是在这期间被重新绑定/清掉了——若是,这次手势其实被系统丢了,
+            // 报失败让调用方换通道再试,而不是当成已下发、成没成只看画面(画面没变会让「能点不能滚」静默成 ok)
+            if (instance.value !== service) {
+                MikaLog.w(TAG, "gesture dropped: accessibility service disconnected while dispatching")
+                return false
+            }
             MikaLog.w(TAG, "gesture result not reported within $waitMs ms; continuing as delivered")
             return true
         }

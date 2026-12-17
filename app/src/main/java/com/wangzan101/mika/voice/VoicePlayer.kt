@@ -100,11 +100,12 @@ class VoicePlayer(private val context: Context) {
                 val audio = when {
                     fallback?.index == index -> fallback.response
                     next != null -> next.await().getOrThrow()
-                    else -> model.synthesize(requests[index])
+                    // 合成可能阻塞(系统 TTS 初始化/合成、供应商解析),放到 IO 线程,别卡主线程
+                    else -> withContext(Dispatchers.IO) { model.synthesize(requests[index]) }
                 }
                 val hasNext = index < requests.lastIndex
                 // 下一段合成失败先记着,等这一段播完再报
-                next = if (hasNext) async { runCatching { model.synthesize(requests[index + 1]) } } else null
+                next = if (hasNext) async(Dispatchers.IO) { runCatching { model.synthesize(requests[index + 1]) } } else null
                 _state.value = VoicePlayback.Loading
                 val completion = if (hasNext) CompletableDeferred<VoicePlayback>(currentCoroutineContext().job) else null
                 prepareFile(ticket, audio.bytes, audio.mime, { if (index == 0) onStarted() }, completion, hasNext)

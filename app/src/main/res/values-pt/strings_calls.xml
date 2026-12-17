@@ -136,6 +136,7 @@
     <string name="calls_closing_line">Nosso tempo está quase acabando, vamos encerrar por aqui. Tchau.</string>
     <string name="calls_audio_probe_ready">O caminho de áudio está pronto</string>
     <string name="calls_audio_probe_unavailable">O assistente integrado não conseguiu detectar o áudio da chamada</string>
+    <string name="calls_audio_needs_shell">O áudio de chamadas precisa rodar como shell, mas o assistente está rodando como root. Inicie o Shizuku pela depuração sem fio em vez de root, ou no Mika mude Conexão para Depuração sem fio.</string>
     <string name="calls_history_summary_updated">Resumo atualizado</string>
     <string name="calls_voice_briefing_left_foreground">Saiu do primeiro plano, chamada não realizada</string>
     <string name="calls_voice_briefing_greeting">Diga para que é esta ligação, estou ouvindo.</string>

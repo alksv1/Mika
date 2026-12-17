@@ -118,6 +118,15 @@ fun DeviceAccessSection(settings: DeviceAccessSettings) {
     ) {
         MikaSwitch(on, { v -> change({ settings.setEnabled(v) }) }, Modifier.testTag("device-access-enabled"), enabled = !busy)
     }
+    ListRow(
+        MikaIcons.Screens, stringResource(R.string.device_virtual_display_title),
+        subtitle = stringResource(R.string.device_virtual_display_sub),
+        tone = TileTone.Neutral,
+        modifier = Modifier.testTag("device-virtual-display-locked"),
+    ) {
+        MikaSwitch(config.virtualDisplayWhileLocked, { v -> change({ settings.setVirtualDisplayWhileLocked(v) }) },
+            Modifier.testTag("device-access-virtual-display-enabled"), enabled = !busy)
+    }
     if (on && config.kind != null) RowActions {
         MikaButton(stringResource(R.string.device_access_clear), { change({ settings.clearCredential() }) }, kind = ButtonKind.Tonal, size = ButtonSize.Small, enabled = !busy)
     }

@@ -94,4 +94,29 @@ class DeviceAccessSettingsTest {
         assertFalse(settings().enabled)
         assertNull(settings().credential())
     }
+
+    /** 「锁屏时在虚拟屏上办」默认开、随重启存活,与「亮屏和解锁」互不带动。 */
+    @Test fun virtualDisplayWhileLockedPersistsIndependently() {
+        val s = settings()
+        assertTrue(s.config.value.virtualDisplayWhileLocked)
+        s.setVirtualDisplayWhileLocked(false)
+        assertFalse(s.config.value.virtualDisplayWhileLocked)
+        assertFalse(settings().config.value.virtualDisplayWhileLocked)
+        s.setEnabled(false)
+        assertFalse(s.config.value.virtualDisplayWhileLocked)
+        assertFalse(s.enabled)
+    }
+
+    /** 0.1.66 留下的「默认关 false」旧文件,升级后按默认开处理;迁过之后用户主动关才保存成关。 */
+    @Test fun virtualDisplayWhileLockedMigratesOldDefaultOffToOn() {
+        fun oldWithFalse(): DeviceAccessSettings {
+            val o = """{"unlock":true,"virtual_display_while_locked":false,"blocked":false,"local_blocked":false,"revision":""}"""
+            tmp.root.resolve("device-access.bin").writeBytes(AesGcmKeyCipher { key }.encrypt(o.toByteArray()))
+            return settings()
+        }
+        assertTrue(oldWithFalse().config.value.virtualDisplayWhileLocked)
+        val s = oldWithFalse()
+        s.setVirtualDisplayWhileLocked(false)
+        assertFalse(settings().config.value.virtualDisplayWhileLocked)
+    }
 }

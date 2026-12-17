@@ -34,6 +34,7 @@
     <string name="external_no_model">Mika chưa được thiết lập mô hình. Hãy mở Mika trên điện thoại và chọn một mô hình trong Cài đặt.</string>
     <string name="external_conversation_gone">Cuộc trò chuyện này đã bị xóa trên điện thoại.</string>
     <string name="external_conversation_replaced">Cuộc trò chuyện trước đã bị xóa trên điện thoại, nên đây là cuộc trò chuyện mới.</string>
+    <string name="external_save_failed">Mika không thể lưu phản hồi. Hãy kiểm tra bộ nhớ điện thoại và trạng thái tác vụ trước khi thử lại.</string>
     <string name="external_file_gone">Tệp đó không còn trên điện thoại.</string>
     <string name="external_no_files">Điện thoại này không nhận được tệp.</string>
     <string name="mcp_external_title">Cuộc trò chuyện với Mika</string>
