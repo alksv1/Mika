@@ -27,7 +27,7 @@
 
 ### 引擎：Haze 为主 + RuntimeShader 折射为辅
 
-- **主模糊引擎用 Haze**（已有依赖 `dev.chrisbanes.haze:haze:1.2.2`）：`HazeState` + `hazeSource`（标背景）+ `hazeEffect`（标玻璃）。Haze 的 `LocalHazeState` 让任何组件都能就近取到同一块玻璃状态，**不需要逐卡片传 backdrop**——这是让整 app 玻璃化、又不改动 300+ 个调用点的关键。
+- **主模糊引擎用 Haze**（已有依赖 `dev.chrisbanes.haze:haze:1.2.2`）：`HazeState` + `hazeSource`（标背景）+ `hazeEffect`（标玻璃）。Mika 的 `LocalGlassHaze` 让任何组件都能就近取到同一块玻璃状态，**不需要逐卡片传 backdrop**——这是让整 app 玻璃化、又不改动 300+ 个调用点的关键。
 - **折射（hero）用 `RuntimeShader`**：沿用 `UpdateGlassSurface` 的 AGSL 折射 + 色散 + 饱和，喂给它一块本地 `GraphicsLayer` 捕获的背景；Android 13+ 生效，否则退回 Haze 模糊。
 
 ### 统一材料 token

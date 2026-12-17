@@ -170,7 +170,7 @@ fun ChatDrawer(
             // 多选从长按菜单进;进去以后这里换成「取消」,返回键同样能退出
             if (selecting) HeaderAction(stringResource(R.string.cancel), "drawer-select-cancel", c.ink2, onExitSelect)
             else {
-                onUpdate?.let { UpdateButton(it); Spacer(Modifier.width(10.dp)) }
+                onUpdate?.let { UpdateButton(haze, it); Spacer(Modifier.width(10.dp)) }
                 NewChatButton(haze, onClick = onNew)
             }
         }
