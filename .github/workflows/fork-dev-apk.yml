@@ -63,6 +63,7 @@ jobs:
         with:
           cache-provider: basic
       - name: Install fixed debug keystore
+        id: keystore
         shell: bash
         env:
           MIKA_DEV_DEBUG_KEYSTORE_B64: ${{ secrets.MIKA_DEV_DEBUG_KEYSTORE_B64 }}
@@ -72,10 +73,20 @@ jobs:
             echo "::error::Missing secret MIKA_DEV_DEBUG_KEYSTORE_B64; refusing to generate a random debug.keystore"
             exit 1
           fi
-          mkdir -p "$HOME/.android"
-          printf '%s' "$MIKA_DEV_DEBUG_KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$HOME/.android/debug.keystore"
-          chmod 600 "$HOME/.android/debug.keystore"
-          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E 'SHA-?256|Alias'
+          ks_dir="$HOME/.android"
+          ks_path="${ks_dir}/debug.keystore"
+          mkdir -p "$ks_dir"
+          printf '%s' "$MIKA_DEV_DEBUG_KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$ks_path"
+          chmod 600 "$ks_path"
+          echo "ANDROID_USER_HOME=${ks_dir}" >> "$GITHUB_ENV"
+          ks_sha256="$(keytool -list -keystore "$ks_path" -storepass android -alias androiddebugkey | sed -n 's/.*SHA-256[^:]*: *//p' | tr 'A-F' 'a-f' | tr -d ': \r\n')"
+          if [ "${#ks_sha256}" -ne 64 ]; then
+            echo "::error::Failed to read SHA-256 fingerprint from fixed debug.keystore (got '${ks_sha256}')"
+            exit 1
+          fi
+          echo "ks_path=${ks_path}" >> "$GITHUB_OUTPUT"
+          echo "expected_sha256=${ks_sha256}" >> "$GITHUB_OUTPUT"
+          printf 'Installed fixed debug.keystore at %s (SHA-256=%s)\n' "$ks_path" "$ks_sha256"
       - name: Unit tests and dev APK
         shell: bash
         env:
@@ -87,30 +98,57 @@ jobs:
           else
             ./gradlew :app:assembleDebug -PdevInstall --stacktrace
           fi
-      - name: Prepare download and verify signature
+      - name: Sign with fixed keystore and verify
         shell: bash
         env:
           INPUT_REF: ${{ inputs.ref }}
           TARGET_SHA: ${{ steps.meta.outputs.target_sha }}
           TARGET_SHORT: ${{ steps.meta.outputs.target_short }}
+          KS_PATH: ${{ steps.keystore.outputs.ks_path }}
+          EXPECTED_SHA256: ${{ steps.keystore.outputs.expected_sha256 }}
         run: |
           set -euo pipefail
           mkdir -p dist/test-apk
           task_apk_name="Mika-Dev-${TARGET_SHORT}.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/test-apk/${task_apk_name}"
+          apk_path="dist/test-apk/${task_apk_name}"
+          cp app/build/outputs/apk/debug/app-debug.apk "$apk_path"
           sdk_dir="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          cert_info="$("${sdk_dir}/build-tools/35.0.0/apksigner" verify --print-certs "dist/test-apk/${task_apk_name}")"
+          apksigner="${sdk_dir}/build-tools/35.0.0/apksigner"
+          zipalign="${sdk_dir}/build-tools/35.0.0/zipalign"
+
+          current_sha256="$("$apksigner" verify --print-certs "$apk_path" 2>/dev/null | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr 'A-F' 'a-f' | tr -d ': \r\n' || true)"
+          if [ "$current_sha256" != "$EXPECTED_SHA256" ]; then
+            printf 'Gradle debug cert (%s) differed from fixed keystore (%s); re-signing with apksigner\n' "${current_sha256:-none}" "$EXPECTED_SHA256"
+            "$apksigner" sign \
+              --ks "$KS_PATH" \
+              --ks-pass pass:android \
+              --ks-key-alias androiddebugkey \
+              --key-pass pass:android \
+              --v4-signing-enabled false \
+              "$apk_path"
+          fi
+
+          "$zipalign" -c -p 4 "$apk_path"
+          cert_info="$("$apksigner" verify --print-certs "$apk_path")"
           echo "$cert_info"
+          actual_sha256="$(printf '%s\n' "$cert_info" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr 'A-F' 'a-f' | tr -d ': \r\n')"
+          if [ "$actual_sha256" != "$EXPECTED_SHA256" ]; then
+            echo "::error::APK SHA-256 (${actual_sha256:-empty}) does not match fixed keystore SHA-256 (${EXPECTED_SHA256})"
+            exit 1
+          fi
+
           (cd dist/test-apk && sha256sum *.apk > SHA256SUMS.txt)
           {
             printf 'ref=%s\n' "$INPUT_REF"
             printf 'target_sha=%s\n' "$TARGET_SHA"
             printf 'apk=%s\n' "$task_apk_name"
+            printf 'expected_sha256=%s\n' "$EXPECTED_SHA256"
             printf '%s\n' "$cert_info"
           } > dist/test-apk/BUILD_INFO.txt
           {
             printf '%s\n' '## Mika Dev test APK (Fixed Keystore)'
             printf 'Ref: `%s` · Commit: `%s`\n' "$INPUT_REF" "$TARGET_SHA"
+            printf 'Verified SHA-256: `%s`\n' "$actual_sha256"
             printf '%s\n' 'Package: `com.wangzan101.mika.dev` (in-place upgrade compatible with fixed debug keystore).'
             printf '```\n%s\n```\n' "$cert_info"
           } >> "$GITHUB_STEP_SUMMARY"
