@@ -31,7 +31,7 @@ import com.wangzan101.mika.settings.ProviderStore.Companion.get
 // 服务商存储:按用途、配置与模型组造出可调用的模型及备用链
 /**
  * 这个用途实际用的配置;没选、不用时为 null。看图标记按当下推出来,不看存着的列表数据有没有写:
- * 看图这一路总是 true(用户选了它来看图);别的用途按 [ModelOptions.seesImages]——用户在这个模型上说过的为准,
+ * 单独选作看图模型时总是 true;组成员和别的用途按 [ModelOptions.seesImages]——用户在这个模型上说过的为准,
  * 没说过而看图也用这条配置(选了同一个模型,或「用主模型」)的,同样算能看,截图直接附给它,不必另调一次看图。
  */
 fun ProviderStore.configFor(role: ModelRole): ProviderConfig? = configFor(role, _roles.value)
@@ -41,10 +41,10 @@ internal fun ProviderStore.configFor(role: ModelRole, choices: RoleChoices): Pro
     // 组按「排在最前的启用成员」给界面一个代表;真正的路由在 primaryModelFor 里按成员走
     val id = choices.resolveConfig(role)
         ?: choices.resolveGroup(role)?.let(::group)?.enabledMembers?.firstOrNull()?.configId ?: return null
-    val cfg = _configs.value.firstOrNull { it.id == id } ?: return null
-    val sees = role == ModelRole.Vision || ModelOptions.seesImages(cfg.capabilities.vision,
-        provider(cfg.providerId)?.visionOverrides?.get(cfg.model), usedForVision = choices.resolveConfig(ModelRole.Vision) == cfg.id)
-    return if (sees == cfg.capabilities.vision) cfg else cfg.copy(capabilities = cfg.capabilities.copy(vision = sees))
+    val cfg = configById(id) ?: return null
+    val visionConfigId = choices.resolveConfig(ModelRole.Vision)
+    return cfg.withEffectiveVision(provider(cfg.providerId), visionConfigId,
+        forceVision = role == ModelRole.Vision && visionConfigId != null)
 }
 
 /** 一个覆盖此刻是否仍能当主模型；失效覆盖保留在对话旁文件里，仅解析时退回全局。 */
@@ -152,9 +152,11 @@ internal fun ProviderStore.groupModelFor(
     session: ModelSession,
     choices: RoleChoices = _roles.value,
 ): ChatModel? {
+    val visionConfigId = choices.resolveConfig(ModelRole.Vision)
     val members = group.members.filter { it.enabled }.mapNotNull { m ->
-        val cfg = _configs.value.firstOrNull { it.id == m.configId } ?: return@mapNotNull null
-        val p = provider(cfg.providerId) ?: return@mapNotNull null
+        val raw = configById(m.configId) ?: return@mapNotNull null
+        val p = provider(raw.providerId) ?: return@mapNotNull null
+        val cfg = raw.withEffectiveVision(p, visionConfigId)
         val effort = memberReasoningEffort(cfg, p, m.reasoningEffort ?: choices.reasoningEffort(role))
         val model = meteredWith(cfg, role, session, UsagePurpose.of(role), {},
             effortOverride = effort, useRoleEffort = false)
@@ -181,11 +183,13 @@ internal fun ProviderStore.memberReasoningEffort(cfg: ProviderConfig, p: Provide
 /** [configId] 这条配置本身(不按用途推看图标记);不存在为 null。 */
 fun ProviderStore.configById(configId: String): ProviderConfig? = _configs.value.firstOrNull { it.id == configId }
 
-/** 这条配置当指定角色用时的样子: 看图标记按角色规矩推导。 */
-internal fun ProviderStore.asRole(cfg: ProviderConfig, role: ModelRole): ProviderConfig {
-    val sees = role == ModelRole.Vision || ModelOptions.seesImages(cfg.capabilities.vision,
-        provider(cfg.providerId)?.visionOverrides?.get(cfg.model), usedForVision = _roles.value.resolve(ModelRole.Vision) == cfg.id)
-    return if (sees == cfg.capabilities.vision) cfg else cfg.copy(capabilities = cfg.capabilities.copy(vision = sees))
+/** 只有直接承担看图请求的单模型强制看图。选组时仍逐个判断成员,以便路由跳过不能看图的模型。 */
+internal fun ProviderConfig.withEffectiveVision(
+    provider: Provider?, visionConfigId: String? = null, forceVision: Boolean = false,
+): ProviderConfig {
+    val sees = forceVision || ModelOptions.seesImages(capabilities.vision,
+        provider?.visionOverrides?.get(model), usedForVision = visionConfigId == id)
+    return if (sees == capabilities.vision) this else copy(capabilities = capabilities.copy(vision = sees))
 }
 
 /**
@@ -204,7 +208,7 @@ fun ProviderStore.modelForRoleConfig(
     val source = UsageSource(raw.providerId, p?.name ?: raw.name, raw.model, UsagePurpose.of(role))
     val listed = listedOf(raw)
     val settings = p?.contextSettings?.get(raw.model)
-    val adjusted = asRole(raw, role)
+    val adjusted = raw.withEffectiveVision(p, _roles.value.resolveConfig(ModelRole.Vision), forceVision = role == ModelRole.Vision)
     val configured = if (settings == null) adjusted.copy(capabilities = adjusted.capabilities.copy(
         compactionEveryRounds = TEMP_COMPACTION_EVERY_ROUNDS,
     )) else adjusted.copy(capabilities = adjusted.capabilities.copy(

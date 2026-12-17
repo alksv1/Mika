@@ -22,6 +22,7 @@ import com.wangzan101.mika.settings.configFor
 import com.wangzan101.mika.settings.markVerified
 import com.wangzan101.mika.settings.openRouterAccount
 import com.wangzan101.mika.settings.rememberModels
+import com.wangzan101.mika.settings.withEffectiveVision
 import com.wangzan101.mika.voice.SpeechChoice
 import com.wangzan101.mika.voice.SystemCapability
 import com.wangzan101.mika.voice.model.VoiceCatalogSnapshot
@@ -275,7 +276,9 @@ data class ModelSetupUi(
 
     /** 组能不能用于这个用途(主模型要求全员支持工具,看图要求至少一个能看图)。 */
     fun usable(group: ModelGroup, role: ModelRole): Boolean =
-        group.usableFor(role) { id -> configOf(id)?.capabilities }
+        group.usableFor(role) { id ->
+            configOf(id)?.let { cfg -> cfg.withEffectiveVision(providerOf(cfg)).capabilities }
+        }
 
     fun providerOf(cfg: ProviderConfig): Provider? = providers.firstOrNull { it.id == cfg.providerId }
 
