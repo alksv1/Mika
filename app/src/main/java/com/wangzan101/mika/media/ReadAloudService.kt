@@ -20,10 +20,15 @@ import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.enterForeground
+import com.wangzan101.mika.i18n.tr
+import com.wangzan101.mika.task.TaskService
 import com.wangzan101.mika.voice.VoicePlayback
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** null 时撤下媒体通知，包括结束、出错和被普通音频替换。 */
@@ -35,19 +40,33 @@ internal fun VoicePlayback.readingMediaState(reading: Boolean): Int? = if (!read
 
 /** 通知只带控制，不把回答正文交给锁屏。播放和取消仍归进程里的 VoicePlayer。 */
 class ReadAloudService : Service() {
+    private var watch: Job? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val notification = current
-        if (notification == null) {
-            stopSelf(startId)
-            return START_NOT_STICKY
+        val notice = current.value
+        // 即使合成立刻失败或用户已停止朗读，也要先进入前台，再按本次启动编号退出。
+        val promoted = enterForeground(ID, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK, Build.VERSION_CODES.Q) {
+            notice ?: baseNotification(this).build()
         }
-        if (!enterForeground(ID, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK, Build.VERSION_CODES.Q) { notification }) {
-            post(this, notification)
+        watch?.cancel()
+        if (!promoted) {
+            if (notice != null) post(this, notice)
             stopSelf(startId)
+        } else {
+            watch = (application as MikaApp).appScope.launch(Dispatchers.Main.immediate) {
+                current.first { it == null }
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf(startId)
+            }
         }
         return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        watch?.cancel()
+        super.onDestroy()
     }
 
     companion object {
@@ -56,7 +75,7 @@ class ReadAloudService : Service() {
         private const val STOP = "stop_reading"
 
         // 和服务回调一样只在主线程读写。服务启动时重新取当前通知，快速停止或换读时不会复活旧通知。
-        private var current: Notification? = null
+        private val current = MutableStateFlow<Notification?>(null)
 
         internal fun observe(app: MikaApp) {
             app.appScope.launch(Dispatchers.Main) {
@@ -70,19 +89,18 @@ class ReadAloudService : Service() {
                         val active = session
                         if (state == null) {
                             if (active == null) return@collect
-                            current = null
+                            current.value = null
                             session = null
                             active.release()
-                            app.stopService(service)
                             manager.cancel(ID)
                         } else if (active != null) {
-                            active.setPlaybackState(playbackState(app, state))
+                            active.setPlaybackState(playbackState(state))
                         } else {
                             val media = MediaSession(app, CHANNEL)
                             session = media
-                            media.setPlaybackState(playbackState(app, state))
+                            media.setPlaybackState(playbackState(state))
                             val notice = notification(app, media)
-                            current = notice
+                            current.value = notice
                             // 后台完成的回答可能遇到系统限制启动前台服务，仍保留媒体通知的停止入口。
                             runCatching { app.startForegroundService(service) }.onFailure { post(app, notice) }
                         }
@@ -102,15 +120,23 @@ class ReadAloudService : Service() {
         }
 
         // Android 13 起锁屏从 PlaybackState 取按钮，旧系统从 MediaStyle 取。
-        private fun playbackState(app: MikaApp, state: Int) = PlaybackState.Builder()
+        private fun playbackState(state: Int) = PlaybackState.Builder()
             .setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
             .setActions(PlaybackState.ACTION_STOP or PlaybackState.ACTION_PAUSE)
-            .addCustomAction(STOP, app.getString(R.string.chat_audio_stop), R.drawable.ic_stop_reading)
+            .addCustomAction(STOP, tr(R.string.chat_audio_stop), R.drawable.ic_stop_reading)
             .build()
 
+        private fun baseNotification(context: Context) = Notification.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(tr(R.string.voice_hub_tts))
+            .setContentIntent(TaskService.openApp(context))
+            .setOnlyAlertOnce(true)
+            .setOngoing(true)
+            .setShowWhen(false)
+
         private fun notification(app: MikaApp, session: MediaSession): Notification {
-            val title = app.getString(R.string.voice_hub_tts)
-            val stop = app.getString(R.string.chat_audio_stop)
+            val title = tr(R.string.voice_hub_tts)
+            val stop = tr(R.string.chat_audio_stop)
             app.getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(CHANNEL, title, NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
             )
@@ -126,13 +152,8 @@ class ReadAloudService : Service() {
             val action = PendingIntent.getBroadcast(
                 app, ID, Intent(app, StopReadingReceiver::class.java), PendingIntent.FLAG_IMMUTABLE,
             )
-            return Notification.Builder(app, CHANNEL)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(title)
+            return baseNotification(app)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setOnlyAlertOnce(true)
-                .setOngoing(true)
-                .setShowWhen(false)
                 .addAction(Notification.Action.Builder(Icon.createWithResource(app, R.drawable.ic_stop_reading), stop, action).build())
                 .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0))
                 .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }

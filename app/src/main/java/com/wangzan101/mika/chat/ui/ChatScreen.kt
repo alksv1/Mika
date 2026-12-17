@@ -545,7 +545,7 @@ fun ChatScreen(
                 }
             }
             if (reading) {
-                GlassSurface(backdrop = backdrop, modifier = Modifier.align(Alignment.CenterHorizontally), shape = TopBarShape) {
+                GlassSurface(haze = haze, modifier = Modifier.align(Alignment.CenterHorizontally), shape = TopBarShape) {
                     Row(
                         Modifier.clip(TopBarShape).clickable(role = Role.Button, onClick = vm::stopSpeaking)
                             .testTag("chat-stop-reading").height(MikaSize.IconButton).padding(horizontal = 14.dp),
