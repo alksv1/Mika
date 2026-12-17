@@ -150,4 +150,12 @@ class CapsuleControlsTest {
         assertTrue(CapsuleEdge.shouldWake(hideAtEdge = true, visible = false, previous = runA, current = runB))
         assertTrue(CapsuleEdge.shouldWake(hideAtEdge = true, visible = true, previous = runA, current = runB))
     }
+
+    @Test fun hiddenEdgeGlowShowsOnlyWhileRunningWithoutPendingNeeds() {
+        assertTrue(CapsuleEdge.showsRunningGlow(CapsuleKind.Running))
+        assertFalse(CapsuleEdge.showsRunningGlow(CapsuleKind.Running, needs = 1))
+        for (kind in CapsuleKind.entries.filter { it != CapsuleKind.Running }) {
+            assertFalse("expected no running edge glow for $kind", CapsuleEdge.showsRunningGlow(kind))
+        }
+    }
 }
