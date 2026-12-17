@@ -36,14 +36,18 @@ class RealtimeSelectionController(private val environment: VoiceModelEnvironment
         return model.copy(realtime = binding.copy(speaker = speaker))
     }
 
+    private fun requireCallRef(): VoiceModelRef =
+        callCurrent() ?: throw VoiceModelError.IncompleteConfig("No Realtime model is selected")
+
+    fun callCredentials(): VolcRealtimeCredentials = credentials(requireCallRef())
+
     fun callProvider(): CallRealtimeProvider {
-        val ref = callCurrent() ?: throw VoiceModelError.IncompleteConfig("No Realtime model is selected")
-        val resolved = requireModel(ref).let { it.copy(model = forCalls(it.model)) }
+        val resolved = requireModel(requireCallRef()).let { it.copy(model = forCalls(it.model)) }
         return environment.registry.realtime(resolved).create(resolved)
     }
 
     fun callProfile(): CallVoiceProfile {
-        val ref = callCurrent() ?: throw VoiceModelError.IncompleteConfig("No Realtime model is selected")
+        val ref = requireCallRef()
         val (service, model) = requireBinding(ref)
         return forCalls(model).realtimeProfile(
             credentialsConfigured = environment.accountResolver.credentialsConfigured(service),
