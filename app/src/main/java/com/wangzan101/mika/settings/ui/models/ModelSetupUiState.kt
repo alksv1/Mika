@@ -296,6 +296,12 @@ data class ModelSetupUi(
     /** 实际在用这个服务商的用途。 */
     fun rolesOf(p: Provider): List<ModelRole> = ModelRole.entries.filter { configFor(it)?.providerId == p.id }
 
+    /** 只有看图用途解析到具体模型时才隐含能看图,包括「用主模型」跟随单模型时。 */
+    fun usedForVision(providerId: String, model: String): Boolean {
+        val id = roles.resolveConfig(ModelRole.Vision) ?: return false
+        return configOf(id)?.let { it.providerId == providerId && it.model == model } == true
+    }
+
     /** 这家正在使用的对话模型，包括各用途的备援。 */
     fun usedChatModels(p: Provider): List<String> =
         roles.referenced.mapNotNull { id -> configs.firstOrNull { it.id == id && it.providerId == p.id }?.model }

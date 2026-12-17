@@ -114,11 +114,15 @@ class ProviderStoreGroupTest {
 
         assertTrue(s.setModelVision(p.id, "eye", false))
         assertFalse(s.groupUsable(group.id, ModelRole.Vision))
-        assertFalse(s.saveGroup(group))
+        assertEquals(RoleChoice.Off, s.roles.value.vision)
         assertNull(s.primaryModelFor(ModelRole.Vision))
+        assertEquals(s.configJson(), s.configFile.readText())
+        assertEquals(RoleChoice.Off, store().roles.value.vision)
+        assertTrue(s.saveGroup(group))
 
         assertTrue(s.setModelVision(p.id, "plain", true))
         assertTrue(s.groupUsable(group, ModelRole.Vision))
+        assertTrue(s.choose(ModelRole.Vision, RoleChoice.Group(group.id)))
         val pool = s.primaryModelFor(ModelRole.Vision) as GroupPool
         assertEquals(listOf(false, true), pool.members.map { it.model.capabilities.vision })
         assertTrue(s.saveGroup(group.copy(members = listOf(GroupMember(plain)))))

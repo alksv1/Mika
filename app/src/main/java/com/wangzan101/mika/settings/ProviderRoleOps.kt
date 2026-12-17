@@ -265,6 +265,7 @@ fun ProviderStore.setModelVision(providerId: String, model: String, sees: Boolea
     return synchronized(this) {
         val p = provider(providerId) ?: return false
         _providers.value = _providers.value.map { if (it.id == p.id) p.copy(visionOverrides = p.visionOverrides + (model to sees)) else it }
+        repairGroupRoles()
         writeConfig()
         return true
     }

@@ -176,7 +176,7 @@ internal fun UseAsSheet(ui: ModelSetupUi, p: Provider, model: String, actions: P
                 pick is ListState.Failed -> FooterNote(pick.message, Modifier.testTag("use-as-failed"), color = c.bad)
             }
             option?.let { o ->
-                val usedForVision = ModelRole.Vision in ui.rolesOf(p.id, model)
+                val usedForVision = ui.usedForVision(p.id, model)
                 val sees = ModelOptions.seesImages(o.capabilities.vision, o.visionByUser, usedForVision)
                 ListRow(null, ModelsCopy.SEES_IMAGES, ModelsCopy.seesNote(o, usedForVision)) {
                     MikaSwitch(sees, { actions.setVision(model, it) }, Modifier.testTag("model-sees-images"))
