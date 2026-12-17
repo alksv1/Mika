@@ -190,7 +190,7 @@ class DeskChatOpsTest {
             io = io, desk = deps, sandboxReady = MutableStateFlow(true), mainModels = mainModels,
             removeConversation = deleter(store)::delete,
             sharedDrafts = sharedDrafts, importAttachments = importAttachments, branchWorkspace = branchWorkspace,
-            autoRead = autoRead, speakText = speakText).also { runCurrent() }
+            voiceReady = MutableStateFlow(true), autoRead = autoRead, speakText = speakText).also { runCurrent() }
         return Harness(vm, store, port, sunk) { entry(it).first }
     }
 
@@ -470,6 +470,28 @@ class DeskChatOpsTest {
         h.port.states.getValue("child-2").value = TaskState.Failed("没有空位", FailKind.GaveUp)
         runCurrent()
         assertEquals(listOf("好,我让后面去订。", "明早 8 点", "好,我让后面去订。", "没订上。"), spoken)
+    }
+
+    @Test fun aDraftOverrideAppliesToItsFirstReplyAndStaysWithThatConversation() = runTest {
+        val global = MutableStateFlow(false)
+        val spoken = mutableListOf<String>()
+        val h = harness(ScriptBrain({ _, ctx -> ctx.say("答。") }), autoRead = global, speakText = { spoken += it })
+        h.vm.chooseAutoRead(true)
+        assertTrue(h.vm.send("一", ok))
+        runCurrent()
+        val id = h.vm.ui.value.conversationId!!
+        assertEquals(true, h.store.settings(id).autoRead)
+        assertEquals(listOf("答。"), spoken)
+        h.vm.newConversation()
+        assertEquals(null, h.vm.conversationSettings().autoRead)
+        global.value = true
+        h.vm.chooseAutoRead(false)
+        assertTrue(h.vm.send("二", ok))
+        runCurrent()
+        assertEquals(listOf("答。"), spoken)
+        h.vm.openConversation(id)
+        runCurrent()
+        assertEquals(true, h.vm.conversationSettings().autoRead)
     }
 
     @Test fun autoReadOffReadsNoDeskAnswer() = runTest {

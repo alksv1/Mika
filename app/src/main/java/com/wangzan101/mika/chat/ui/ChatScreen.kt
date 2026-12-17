@@ -388,7 +388,10 @@ fun ChatScreen(
     val c = MikaTheme.colors
     val backdrop = rememberGlassBackdrop()
     /** 长按了的那条消息;菜单开着(收起的动画放完才清掉)。 */
-    var menu by remember { mutableStateOf<MessageTarget?>(null) }
+    var menu by remember(ui.conversationId) { mutableStateOf<MessageTarget?>(null) }
+    var showAutoRead by remember(ui.conversationId) { mutableStateOf(false) }
+    val canSpeak by vm.canSpeak.collectAsState()
+    val reading by vm.reading.collectAsState()
     var queueActions by remember(ui.conversationId) { mutableStateOf<com.wangzan101.mika.task.QueuedFollowUp?>(null) }
     /** 选了「选择文字」的那条:它换回系统的长按选中;换对话时清掉。 */
     var selecting by remember(ui.conversationId) { mutableStateOf<String?>(null) }
@@ -423,7 +426,7 @@ fun ChatScreen(
             menu = null
         }
     }
-    val menuHost = remember(selecting) { MessageMenuHost(selecting) { menu = it } }
+    val menuHost = remember(selecting, ui.conversationId) { MessageMenuHost(selecting) { menu = it } }
     val menuOpen = menu != null
     /** 空对话:只有问候和推荐卡片,左右不套消息列表那圈留白,由卡片自己和输入栏对齐。 */
     val emptyConversation = ui.exchanges.isEmpty() && ui.blocked == null && calls.isEmpty()
@@ -515,6 +518,7 @@ fun ChatScreen(
                                 backdrop,
                                 onRecords = { showRecords = true },
                                 onTasks = { showTasks = true },
+                                onAutoRead = { showAutoRead = true },
                                 onCallSettings = openCallSettings,
                                 onExport = { showExport = true }.takeIf { ui.conversationId != null && ui.exchanges.isNotEmpty() },
                                 bare = true,
@@ -537,6 +541,18 @@ fun ChatScreen(
                                 Text(currentProject.name, style = MikaType.Hint, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
+                    }
+                }
+            }
+            if (reading) {
+                GlassSurface(backdrop = backdrop, modifier = Modifier.align(Alignment.CenterHorizontally), shape = TopBarShape) {
+                    Row(
+                        Modifier.clip(TopBarShape).clickable(role = Role.Button, onClick = vm::stopSpeaking)
+                            .testTag("chat-stop-reading").height(MikaSize.IconButton).padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(MikaIcons.Stop, null, Modifier.size(16.dp), tint = c.accent)
+                        Text(stringResource(R.string.chat_stop_reading), style = MikaType.BodyStrong, color = c.accent)
                     }
                 }
             }
@@ -736,6 +752,22 @@ fun ChatScreen(
             label = pipLabel,
         )
 
+        if (showAutoRead) {
+            val current = remember(ui.conversationId) { vm.conversationSettings().autoRead }
+            fun option(value: Boolean?, label: String) = SheetAction(label, icon = if (value == current) MikaIcons.Check else null) {
+                vm.chooseAutoRead(value)
+            }
+            ActionSheet(
+                stringResource(R.string.chat_auto_read),
+                listOf(
+                    option(null, stringResource(R.string.chat_auto_read_default)),
+                    option(true, stringResource(R.string.chat_auto_read_on)),
+                    option(false, stringResource(R.string.chat_auto_read_off)),
+                ),
+                onDismiss = { showAutoRead = false },
+            )
+        }
+
         queueActions?.let { item ->
             ActionSheet(
                 ChatCopy.plainTitle(item.text),
@@ -765,6 +797,9 @@ fun ChatScreen(
                     closeMenu { saveTaskPrompt = m.text }
                 }) else null,
                 onCopy = { closeMenu { copyMessage(context, m.text) } },
+                onRead = if (canSpeak && m.text.isNotBlank() && readableReply(ui.exchanges, m.key)) ({
+                    closeMenu { vm.speak(m.text) }
+                }) else null,
                 onQuote = { closeMenu { vm.quote(m.from, m.text) } },
                 onSelect = {
                     closeMenu {
