@@ -52,6 +52,7 @@
     <!-- 沙箱联网时读当前网络的 DNS 服务器 -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- 语音通话:通话期间后台持麦走麦克风型前台服务；安卓 12 以下免提切换要改音频路由(普通权限,安装即授)。 -->
@@ -432,6 +433,11 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <service
+            android:name=".media.ReadAloudService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <receiver android:name=".media.StopReadingReceiver" android:exported="false" />
         <receiver android:name=".calls.CallNotificationAction" android:exported="false" />
         <!-- AI 电话里请示主人:通知里直接回复的落点,不导出(PendingIntent 指明本组件) -->
         <receiver android:name=".calls.OwnerReplyReceiver" android:exported="false" />
