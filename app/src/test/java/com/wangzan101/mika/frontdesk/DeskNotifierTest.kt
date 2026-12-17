@@ -180,7 +180,7 @@ class DeskNotifierTest {
         assertEquals("line.wav", file.item.name)
         assertTrue(file.item.id.isNotBlank())
         assertEquals(audio.path, file.path)
-        assertEquals(listOf("c1", "p"), file.workspaces)
+        assertEquals(listOf("c1"), file.workspaces)
     }
 
     // 汇报行带上这件任务这一轮生成的图和视频(照片格子、视频卡片),记在汇报那一轮里:任务之后被续聊、生成了新图,旧汇报也不变

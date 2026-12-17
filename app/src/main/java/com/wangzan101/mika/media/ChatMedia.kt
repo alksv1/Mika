@@ -12,6 +12,7 @@ import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.ttsModel
 import com.wangzan101.mika.voice.model.VoiceModelEnvironment
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -26,11 +27,19 @@ class ChatMedia(private val app: MikaApp) {
         if (!path.startsWith(prefix)) return
         val rel = path.removePrefix(prefix)
         if (rel.isEmpty() || rel.split('/').any { it.isEmpty() || it == "." || it == ".." }) return
-        val dirs = SandboxDirs(app)
-        val key = app.workspaceResolver.resolve(conversationId)
-        val bytes = dirs.tree.shared {
-            dirs.gate.openRead(dirs.workspace(key), rel).use { g ->
-                if (g.size > 20L * 1024 * 1024) null else g.read(0, g.size.toInt())
+        val bytes = withContext(Dispatchers.IO) {
+            try {
+                val dirs = SandboxDirs(app)
+                val key = app.workspaceResolver.resolve(conversationId)
+                dirs.tree.shared {
+                    dirs.gate.openRead(dirs.workspace(key), rel).use { g ->
+                        if (g.size > 20L * 1024 * 1024) null else g.read(0, g.size.toInt())
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
             }
         } ?: return
         val mime = MimeTypeMap.getSingleton()

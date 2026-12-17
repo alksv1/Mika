@@ -92,6 +92,23 @@ class ChatViewModelTest {
         assertEquals(1, errors.size)
     }
 
+    @Test fun workspaceAudioReportsPlaybackFailureButNotCancellation() = runTest {
+        val errors = mutableListOf<String>()
+        var attempts = 0
+        val vm = ChatViewModel(backgroundScope, state, stage, actions, ConversationStore(tmp.newFolder()),
+            playAudio = { _, _ ->
+                if (++attempts == 1) throw java.io.IOException("cannot play audio")
+                throw kotlinx.coroutines.CancellationException("stopped")
+            },
+            voiceFailed = errors::add, shownTask = shown, activeConversations = active)
+        repeat(2) {
+            vm.playAudio("/workspace/out/audio/line.wav", "child")
+            runCurrent()
+        }
+        assertEquals(2, attempts)
+        assertTrue(errors.single().contains("cannot play audio"))
+    }
+
     @Test fun readAloudCancellationDoesNotBecomeAPlaybackError() = runTest {
         val errors = mutableListOf<String>()
         val vm = ChatViewModel(backgroundScope, state, stage, actions, ConversationStore(tmp.newFolder()),
