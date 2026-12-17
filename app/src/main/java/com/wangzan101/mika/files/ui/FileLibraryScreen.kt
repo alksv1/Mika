@@ -362,7 +362,10 @@ internal fun FileLibraryScreen(
                     onCancel = { exitSelection() },
                     onSelectAll = { selectedList = LibrarySelection.toggleAll(selectedList.toSet(), rows.map { it.key }).toList() },
                 )
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
                         "$conversationLabel · $sourceLabel · $typeLabel", Modifier.weight(1f).testTag("file-library-scope"),
                         style = MikaType.Hint, color = MikaTheme.colors.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -448,19 +451,24 @@ internal fun FileLibraryScreen(
                     }
                 }
             }
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = MikaTheme.colors.hair)
             if (loaded?.partial == true && loaded?.failed == false) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(R.string.file_library_partial), Modifier.weight(1f).padding(vertical = 12.dp), style = MikaType.Hint, color = MikaTheme.colors.warn)
                     TextButton(onClick = { revision++ }) { Text(stringResource(R.string.file_library_retry)) }
                 }
             }
+            val noteModifier = Modifier.weight(1f).wrapContentHeight()
             when {
-                loaded == null -> LoadingNote(stringResource(R.string.file_library_loading))
+                loaded == null -> LoadingNote(stringResource(R.string.file_library_loading), noteModifier)
                 loaded?.failed == true -> ErrorNote(
-                    stringResource(R.string.file_library_load_failed), onRetry = { revision++ },
+                    stringResource(R.string.file_library_load_failed), noteModifier, onRetry = { revision++ },
                     retryLabel = stringResource(R.string.file_library_retry),
                 )
-                rows.isEmpty() -> EmptyNote(stringResource(if (allRows.isEmpty()) R.string.file_library_none else R.string.file_library_empty))
+                rows.isEmpty() -> EmptyNote(
+                    stringResource(if (allRows.isEmpty()) R.string.file_library_none else R.string.file_library_empty),
+                    noteModifier,
+                )
                 else -> {
                     val groups = rows.groupBy { row ->
                         row.at?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }
