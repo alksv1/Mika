@@ -266,7 +266,7 @@ class McpToolOutput(val structured: JsonObject?, val text: String = structured.t
 /**
  * 把 MCP 挂到电脑连接的门后([com.wangzan101.mika.core.remote.RemoteEndpoints]):每个请求现搭一个 [McpRpc]。
  * 对外只有三件工具([McpDeskTools]),话交给对话的前台;手机没接前台时([desk] 为 null)一件工具也没有,说明里说清楚。
- * 老一代协议只在握手时报客户端名,这里按来源记下,之后的调用接着用。
+ * 老一代协议只在握手时报客户端名,这里按 [HttpRequest.connection] 记下,之后的调用接着用。
  */
 object McpEndpoint : ProtocolEndpoint {
     override val path = McpRpc.PATH
@@ -278,11 +278,11 @@ object McpEndpoint : ProtocolEndpoint {
     override fun handle(
         req: HttpRequest, service: RemoteTaskService, phone: PhoneTools, desk: ExternalDesk?, serverVersion: String, onClient: (String?) -> Unit,
     ): HttpResponse {
-        // 老一代协议只在握手时报名字,之后的调用按「同一个客户端」([HttpRequest.connection])认回来
-        val tools: McpTools = desk?.let { McpDeskTools(it, req.accessClient, req.watch) { names[req.connection] } } ?: NoTools
+        val connection = req.connection
+        val tools: McpTools = desk?.let { McpDeskTools(it, req.accessClient, req.watch, req.grantKey) { names[connection] } } ?: NoTools
         return McpRpc(tools, serverVersion) { _, name ->
             if (name != null) {
-                names[req.connection] = name
+                names[connection] = name
                 if (names.size > 256) names.keys.firstOrNull()?.let(names::remove)
             }
             onClient(name)

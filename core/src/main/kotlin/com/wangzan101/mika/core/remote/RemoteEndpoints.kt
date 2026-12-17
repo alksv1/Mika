@@ -71,17 +71,14 @@ class RemoteEndpoints(
         return RemoteTaskApi.error(404, "not_found", "No such endpoint")
     }
 
-    /**
-     * 近期连接按「从哪来」记:本地监听就是对方地址;经网关转发的是网关看到的调用方([HttpRequest.source],`relay|…`),
-     * 和远程任务记录认来源的方式一致,所以不同的调用方各算一个客户端,不会都挤在同一个假地址上。
-     */
+    /** 近期连接按 [HttpRequest.connection] 记:优先认独立令牌,否则按来源和 User-Agent 区分。 */
     private fun seen(req: HttpRequest, name: String?) {
         val now = clock()
         val known = synchronized(this) {
             val conn = req.connection
             if (name != null) { names.remove(conn); names[conn] = name; if (names.size > 256) names.keys.firstOrNull()?.let(names::remove) }
             val known = name ?: names[conn]
-            val key = "$conn|${known.orEmpty()}"
+            val key = req.grantKey ?: "$conn|${known.orEmpty()}"
             clients.remove(key); clients[key] = now
             clients.entries.removeAll { now - it.value > RemoteHost.RECENT_MS }
             mutable.value = RemoteActivity(clients.size, now)

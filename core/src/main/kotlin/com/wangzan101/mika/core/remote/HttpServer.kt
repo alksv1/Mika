@@ -33,11 +33,10 @@ class HttpRequest(
     val accessGrant: String? = null,
 ) {
     fun header(name: String): String? = headers[name.lowercase()]
-    /**
-     * 认「是同一个客户端」用:来源([source])加上它的 User-Agent。经 Tailscale 或网关来的 [source] 是对方的公网地址,
-     * 同一台电脑上的两个 AI 地址一样,靠 User-Agent 分开(网关不转 User-Agent 时就只按地址)。
-     */
-    val connection: String get() = header("user-agent")?.take(80)?.let { "$source|$it" } ?: source
+    /** 独立令牌用鉴权得到的编号认客户端。网关不转 User-Agent,同一来源可能有多个客户端。 */
+    internal val grantKey: String? = accessGrant?.let { "grant:$it" }
+    /** 没有独立令牌时,仍按来源和 User-Agent 记住握手时的名字。 */
+    val connection: String get() = grantKey ?: header("user-agent")?.take(80)?.let { "$source|$it" } ?: source
     fun ownedBy(owner: String, client: RemoteOAuth.ClientRef? = null, grant: String? = null) =
         HttpRequest(method, path, headers, body, remote, query, source, owner, client, watch, grant)
     fun watched(watch: ConnectionWatch) = HttpRequest(method, path, headers, body, remote, query, source, accessOwner, accessClient, watch, accessGrant)
