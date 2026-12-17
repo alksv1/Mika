@@ -13,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -132,7 +131,6 @@ internal fun loadLibraryData(
     return LibraryLoadResult(files, names, archived, partial || files?.hasReadFailures == true, projectIds)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FileLibraryScreen(
     vm: ChatViewModel,
@@ -382,20 +380,19 @@ internal fun FileLibraryScreen(
                     onSelect = { selecting = true },
                 )
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    SearchField(query, { query = it }, stringResource(R.string.file_library_search), Modifier.testTag("file-library-search"))
-                    FlowRow(
-                        Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        val pillMaxWidth = ((LocalConfiguration.current.screenWidthDp.dp - 32.dp - 10.dp) / 2).coerceAtLeast(120.dp)
-                        LibraryFilterPill(
+                    SearchField(
+                        query, { query = it }, stringResource(R.string.file_library_search),
+                        Modifier.testTag("file-library-search"), onClear = { query = "" },
+                    )
+                    // 会话名和文件类型通常比来源长,三项各自在自己的列内省略。
+                    Row(Modifier.fillMaxWidth()) {
+                        LibraryFilter(
                             label = conversationLabel,
                             active = conversation != null,
                             expanded = conversationMenu,
                             onToggle = { conversationMenu = true },
                             onDismiss = { conversationMenu = false },
-                            modifier = Modifier.widthIn(max = pillMaxWidth),
+                            modifier = Modifier.weight(1f),
                         ) {
                             FilterMenuItem(stringResource(R.string.file_library_all), conversation == null) {
                                 conversation = null
@@ -414,13 +411,13 @@ internal fun FileLibraryScreen(
                                 }
                             }
                         }
-                        LibraryFilterPill(
+                        LibraryFilter(
                             label = sourceLabel,
                             active = source != 0,
                             expanded = sourceMenu,
                             onToggle = { sourceMenu = true },
                             onDismiss = { sourceMenu = false },
-                            modifier = Modifier.widthIn(max = pillMaxWidth),
+                            modifier = Modifier.weight(0.8f),
                         ) {
                             listOf(R.string.file_library_sources, R.string.file_library_input, R.string.file_library_output).forEachIndexed { index, text ->
                                 FilterMenuItem(stringResource(text), source == index) {
@@ -429,13 +426,13 @@ internal fun FileLibraryScreen(
                                 }
                             }
                         }
-                        LibraryFilterPill(
+                        LibraryFilter(
                             label = typeLabel,
                             active = type != null,
                             expanded = typeMenu,
                             onToggle = { typeMenu = true },
                             onDismiss = { typeMenu = false },
-                            modifier = Modifier.widthIn(max = pillMaxWidth).testTag("file-library-type-filter"),
+                            modifier = Modifier.weight(1f).testTag("file-library-type-filter"),
                         ) {
                             FilterMenuItem(stringResource(R.string.file_library_type_all), type == null) {
                                 type = null
