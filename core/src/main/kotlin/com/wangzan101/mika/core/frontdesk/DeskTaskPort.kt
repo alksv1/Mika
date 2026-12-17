@@ -1,6 +1,5 @@
 package com.wangzan101.mika.core.frontdesk
 
-import com.wangzan101.mika.core.agent.RunProgress
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
 import com.wangzan101.mika.core.safety.gate.IrrevAction
@@ -38,7 +37,7 @@ interface DeskTaskPort {
 
     /** 这一刻在做什么。宿主可以补上当前动作、连接器和批量进度在界面上的说法。 */
     fun runningLine(state: TaskState.Running): String? =
-        deskLine(state.narration) ?: deskLine(state.reason) ?: (state.progress as? RunProgress.Task)?.display
+        deskLine(state.narration) ?: deskLine(state.reason)
 
     /** 在等用户同意什么。app 有时是能力编号,只有宿主知道它的显示名。 */
     fun confirmationPrompt(request: ConfirmationRequest): String = with(request) {

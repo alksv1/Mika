@@ -348,14 +348,18 @@ class FrontDeskTest {
         val progress = RunProgress.Task("已核对", 2, 4, "下午")
         state.value = TaskState.Running(2, "", progress = progress)
         runCurrent()
+        assertEquals(first, desk.active.value.single())
+
+        state.value = TaskState.Running(3, "", progress = progress, narration = "查下午的安排")
+        runCurrent()
         val updated = desk.active.value.single()
         assertEquals(2_000L, updated.updatedAt)
-        assertEquals("已核对 · 2/4 · 下午", updated.line)
+        assertEquals("查下午的安排", updated.line)
         now = 3_000
-        state.value = TaskState.Running(3, "task_progress", progress = progress)
+        state.value = TaskState.Running(4, "task_progress", progress = progress.copy(done = 3))
         runCurrent()
         assertEquals(updated, desk.active.value.single())
-        assertTrue(DeskBoard.render(desk.active.value)!!.endsWith("核对「明天」 → 已核对 · 2/4 · 下午"))
+        assertTrue(DeskBoard.render(desk.active.value)!!.endsWith("核对「明天」 → 查下午的安排"))
 
         state.value = TaskState.Held(GateReason.queued("等候"))
         runCurrent()

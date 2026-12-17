@@ -216,9 +216,8 @@ class AppDeskTaskPort(
         deskLine(state.mcpConnector)?.let { return StatusCopy.callingMcp(it) }
         val progress = state.progress
         if (progress != null && progress !is RunProgress.Task) return StatusCopy.progress(progress)
-        val action = deskLine(state.narration) ?: deskLine(state.reason)
+        return super.runningLine(state)
             ?: state.tool?.let { tool -> labels.label(tool).takeUnless { it == tool } }
-        return listOfNotNull(action, progress?.let(StatusCopy::progress)).distinct().joinToString(" · ").ifBlank { null }
     }
 
     override fun confirmationPrompt(request: ConfirmationRequest) = ConfirmationCopy.deskPrompt(request, appLabel)

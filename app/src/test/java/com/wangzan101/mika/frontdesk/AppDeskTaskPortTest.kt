@@ -7,6 +7,7 @@ import com.wangzan101.mika.chat.ui.Exchange
 import com.wangzan101.mika.chat.ui.ExchangeStatus
 import com.wangzan101.mika.core.agent.FailKind
 import com.wangzan101.mika.core.agent.GateReason
+import com.wangzan101.mika.core.agent.GoalChecklist
 import com.wangzan101.mika.core.agent.RunProgress
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.agent.Turn
@@ -88,7 +89,9 @@ class AppDeskTaskPortTest {
         assertTrue(card().actions.isEmpty())
         assertNull(card().line)
 
-        val run = FakeRun(id, TaskState.Running(1, "phone_launch_app", tool = "phone_launch_app"))
+        val goals = GoalChecklist(listOf("查日程", "核对时间"), emptySet(), stale = false)
+        val progress = RunProgress.Task("", 0, 2, null, goals)
+        val run = FakeRun(id, TaskState.Running(1, "phone_launch_app", tool = "phone_launch_app", progress = progress))
         val other = FakeRun("other", TaskState.Running(1, ""))
         rig.runs.value = listOf(other, run)
         runCurrent()
@@ -104,9 +107,10 @@ class AppDeskTaskPortTest {
         assertEquals(now, opened.updatedAt)
 
         now = 300L
-        run.flow.value = TaskState.Running(2, "phone_launch_app", preview = "草稿")
+        run.flow.value = TaskState.Running(2, "phone_launch_app", progress = progress, preview = "草稿")
         runCurrent()
         assertEquals(opened, card())
+        assertFalse("0/2" in background.render("到哪了？")!!)
         run.activities.value += listOf(
             RunEvent.Activity(now, 2, "observe", "phone_observe", "com.chat", title = "日程 [20,40]"),
             RunEvent.Activity(now, 2, "observe", "web_observe", "网站 example.org", title = "天气"),

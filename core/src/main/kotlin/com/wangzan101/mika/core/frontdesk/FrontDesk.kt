@@ -175,7 +175,7 @@ class FrontDesk(
                 state !is TaskState.Running -> current
                 state.mcpConnector != null || state.progress is RunProgress.WaitingForApp -> current
                 state.tool != null && last?.actionStep == state.step -> last.text
-                current != null && (previous !is TaskState.Running || !state.waitingAfter(previous)) -> current
+                current != null -> current
                 added.isNotEmpty() -> added.last().text
                 previous is TaskState.Running -> old?.line
                 else -> null
@@ -247,11 +247,6 @@ class FrontDesk(
             // 兜底写失败只丢这一条,不能让投递协程停下、后面的汇报全丢。
         }
     }
-
-    /** 新一轮等模型时还带着上次的任务计数,不能用它覆盖刚做的动作或刷新进度时间。 */
-    private fun TaskState.Running.waitingAfter(before: TaskState.Running): Boolean =
-        tool == null && mcpConnector == null && deskLine(narration) == null && deskLine(reason) == null &&
-            progress is RunProgress.Task && progress.display == (before.progress as? RunProgress.Task)?.display
 
     private fun lineOf(state: TaskState): String? = when (state) {
         is TaskState.Running -> deskLine(tasks.runningLine(state))
