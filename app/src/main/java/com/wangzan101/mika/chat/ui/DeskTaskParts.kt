@@ -54,7 +54,7 @@ import com.wangzan101.mika.R
 import com.wangzan101.mika.core.frontdesk.DeskStep
 import com.wangzan101.mika.core.frontdesk.DeskTaskPhase
 import com.wangzan101.mika.core.frontdesk.DeskTaskView
-import com.wangzan101.mika.ui.components.GlassBackdrop
+import dev.chrisbanes.haze.HazeState
 import com.wangzan101.mika.ui.components.GlassSurface
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaShapes
@@ -79,7 +79,7 @@ internal fun trayOrder(tasks: List<DeskTaskView>): List<DeskTaskView> =
  * 一件时:状态点、名字、此刻这一步、用时;几件时:「N 件在办 · M 件等你」。点它滚回那张卡片(有等你的先回等你的那张)。
  */
 @Composable
-internal fun DeskPill(hidden: List<DeskTaskView>, reduceMotion: Boolean, backdrop: GlassBackdrop?, onOpen: (String) -> Unit) {
+internal fun DeskPill(hidden: List<DeskTaskView>, reduceMotion: Boolean, haze: HazeState?, onOpen: (String) -> Unit) {
     val active = trayOrder(hidden)
     if (active.isEmpty()) return
     val c = MikaTheme.colors
@@ -87,7 +87,7 @@ internal fun DeskPill(hidden: List<DeskTaskView>, reduceMotion: Boolean, backdro
     val waiting = active.count { it.state == DeskTaskPhase.NeedsYou }
     val now = rememberNow(head.startedAt != null)
     Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
-        GlassSurface(Modifier.testTag("desk-pill"), backdrop, MikaShapes.Pill) {
+        GlassSurface(Modifier.testTag("desk-pill"), haze, MikaShapes.Pill) {
             Row(
                 Modifier.clip(MikaShapes.Pill).clickable(role = Role.Button) { onOpen(head.taskId) }
                     .height(38.dp).padding(start = 14.dp, end = 10.dp),

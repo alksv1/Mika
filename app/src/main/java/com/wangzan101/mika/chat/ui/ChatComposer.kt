@@ -55,7 +55,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
-import com.wangzan101.mika.ui.components.GlassBackdrop
+import dev.chrisbanes.haze.HazeState
 import com.wangzan101.mika.ui.components.GlassBar
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaSize
@@ -120,7 +120,7 @@ internal fun Composer(
     onResetMainModel: () -> Unit = {},
     editRequest: Int = 0,
     /** 输入栏后面那层内容的画面;为 null 时输入栏不做模糊、用不透明底。 */
-    backdrop: GlassBackdrop? = null,
+    haze: HazeState? = null,
     reduceMotion: Boolean = false,
     /** 输入框聚焦状态变化:空对话的示例跟它同步进退,不等收键盘的动画放完。 */
     onFieldFocusChanged: (Boolean) -> Unit = {},
@@ -197,7 +197,7 @@ internal fun Composer(
             .padding(start = ComposerInset, end = ComposerInset, top = 10.dp, bottom = 6.dp),
     ) {
         Column(Modifier.fillMaxWidth()) {
-            DeskPill(deskHidden, reduceMotion, backdrop, onTaskOpen)
+            DeskPill(deskHidden, reduceMotion, haze, onTaskOpen)
             FollowUpTray(
                 queued, active = mode != ComposerMode.Idle,
                 onEdit = onEditQueued, onCancel = onCancelQueued, onStartNow = onStartQueued, onActions = onQueueActions,
@@ -232,7 +232,7 @@ internal fun Composer(
             if (vh != null) {
                 val title = if (busy && !steerTarget.isNullOrBlank()) stringResource(R.string.voice_steer_to, steerTarget)
                 else stringResource(R.string.voice_listening)
-                VoiceFloat(vh, vState, title, backdrop, reduceMotion)
+                VoiceFloat(vh, vState, title, haze, reduceMotion)
             }
             Box(Modifier.fillMaxWidth()) {
             // 实底卡片:半透明玻璃在两行身后衬的底不一致会显出两个色,输入栏不走高斯模糊

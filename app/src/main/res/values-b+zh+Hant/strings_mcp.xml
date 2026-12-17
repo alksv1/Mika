@@ -8,13 +8,9 @@
     <string name="mcp_copy">複製</string>
     <string name="mcp_copy_config">複製 MCP 設定</string>
     <string name="mcp_copied">已複製</string>
-    <string name="mcp_notif_title">電腦連線已開啟</string>
-    <string name="mcp_notif_body">正在 Wi-Fi 和私有網路上監聽連接埠 %1$d</string>
-    <string name="mcp_turn_off">關閉</string>
+    <string name="mcp_notif_title">Mika 正在運行</string>
     <string name="mcp_usb_title">經 USB 連線</string>
     <string name="mcp_network_title">經 Wi-Fi 連線</string>
-    <string name="mcp_notif_body_usb">經 USB 連線，連接埠 %1$d（只在本機監聽）</string>
-    <string name="mcp_notif_body_both">連接埠 %1$d：經 USB，也在 Wi-Fi 和私有網路上</string>
     <string name="mcp_port_title">監聽埠</string>
     <string name="mcp_port_dialog_sub">預設埠被手機上其他服務佔用時換一個。改完立即生效，電腦按新埠重新連線。</string>
     <string name="mcp_port_default">預設（%1$d）</string>

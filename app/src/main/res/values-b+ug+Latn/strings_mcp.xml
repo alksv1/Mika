@@ -8,13 +8,9 @@
     <string name="mcp_copy">Köchürüsh</string>
     <string name="mcp_copy_config">MCP seplimisini köchürüsh</string>
     <string name="mcp_copied">Köchürüldi</string>
-    <string name="mcp_notif_title">Kompyutër ulinishi ëchildi</string>
-    <string name="mcp_notif_body">Wi-Fi we xususiy torda %1$d ëghizi angliniwatidu</string>
-    <string name="mcp_turn_off">Taqash</string>
+    <string name="mcp_notif_title">Muka ishlewatidu</string>
     <string name="mcp_usb_title">USB arqiliq ulash</string>
     <string name="mcp_network_title">Wi-Fi arqiliq ulash</string>
-    <string name="mcp_notif_body_usb">USB arqiliq ulandi, ëghiz %1$d (peqet mushu üskünidila anglinidu)</string>
-    <string name="mcp_notif_body_both">Ëghiz %1$d: USB arqiliq, shundaqla Wi-Fi we xususiy tordimu</string>
     <string name="mcp_port_title">Anglash ëghizi</string>
     <string name="mcp_port_dialog_sub">Köngüldiki ëghizni tëlëfondiki bashqa mulazimet igiliwalghanda almashturung. Özgertkendin këyin derhal küchke ige bolidu, kompyutër yëngi ëghiz boyiche qayta ulinidu.</string>
     <string name="mcp_port_default">Köngüldiki (%1$d)</string>

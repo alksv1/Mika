@@ -8,13 +8,9 @@
     <string name="mcp_copy">Copiar</string>
     <string name="mcp_copy_config">Copiar configuração MCP</string>
     <string name="mcp_copied">Copiado</string>
-    <string name="mcp_notif_title">O acesso do computador está ativado</string>
-    <string name="mcp_notif_body">Escutando na porta %1$d, em Wi-Fi e redes privadas</string>
-    <string name="mcp_turn_off">Desativar</string>
+    <string name="mcp_notif_title">Mika em funcionamento</string>
     <string name="mcp_usb_title">Conectar por USB</string>
     <string name="mcp_network_title">Conectar por Wi-Fi</string>
-    <string name="mcp_notif_body_usb">Conectado por USB na porta %1$d (somente este celular)</string>
-    <string name="mcp_notif_body_both">Porta %1$d: por USB, em Wi-Fi e em redes privadas</string>
     <string name="mcp_port_title">Porta de escuta</string>
     <string name="mcp_port_dialog_sub">Troque quando a porta padrão estiver sendo usada por outro serviço neste telefone. Aplica na hora; o computador reconecta pela nova porta.</string>
     <string name="mcp_port_default">Padrão (%1$d)</string>

@@ -8,13 +8,9 @@
     <string name="mcp_copy">نسخ</string>
     <string name="mcp_copy_config">نسخ إعدادات MCP</string>
     <string name="mcp_copied">تم النسخ</string>
-    <string name="mcp_notif_title">الوصول من الكمبيوتر مفعّل</string>
-    <string name="mcp_notif_body">يستمع على المنفذ %1$d عبر Wi-Fi والشبكات الخاصة</string>
-    <string name="mcp_turn_off">إيقاف</string>
+    <string name="mcp_notif_title">Mika يعمل</string>
     <string name="mcp_usb_title">الاتصال عبر USB</string>
     <string name="mcp_network_title">الاتصال عبر Wi-Fi</string>
-    <string name="mcp_notif_body_usb">متصل عبر USB على المنفذ %1$d (هذا الهاتف فقط)</string>
-    <string name="mcp_notif_body_both">المنفذ %1$d: عبر USB، وكذلك عبر Wi-Fi والشبكات الخاصة</string>
     <string name="mcp_port_title">منفذ الاستماع</string>
     <string name="mcp_port_dialog_sub">غيّره إذا كان المنفذ الافتراضي مستخدمًا من خدمة أخرى على هذا الهاتف. يُطبَّق فورًا ويعيد الحاسوب الاتصال عبر المنفذ الجديد.</string>
     <string name="mcp_port_default">الافتراضي (%1$d)</string>

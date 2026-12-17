@@ -8,13 +8,9 @@
     <string name="mcp_copy">Salin</string>
     <string name="mcp_copy_config">Salin konfigurasi MCP</string>
     <string name="mcp_copied">Disalin</string>
-    <string name="mcp_notif_title">Akses komputer aktif</string>
-    <string name="mcp_notif_body">Mendengarkan di port %1$d pada Wi-Fi dan jaringan pribadi</string>
-    <string name="mcp_turn_off">Matikan</string>
+    <string name="mcp_notif_title">Mika sedang berjalan</string>
     <string name="mcp_usb_title">Hubungkan lewat USB</string>
     <string name="mcp_network_title">Hubungkan lewat Wi-Fi</string>
-    <string name="mcp_notif_body_usb">Terhubung lewat USB di port %1$d (hanya ponsel ini)</string>
-    <string name="mcp_notif_body_both">Port %1$d: lewat USB, serta pada Wi-Fi dan jaringan pribadi</string>
     <string name="mcp_port_title">Port pendengaran</string>
     <string name="mcp_port_dialog_sub">Ubah jika port bawaan dipakai layanan lain di ponsel ini. Berlaku langsung; komputer tersambung ulang lewat port baru.</string>
     <string name="mcp_port_default">Bawaan (%1$d)</string>

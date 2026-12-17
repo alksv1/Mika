@@ -8,13 +8,9 @@
     <string name="mcp_copy">كۆچۈرۈش</string>
     <string name="mcp_copy_config">MCP سەپلىمىسىنى كۆچۈرۈش</string>
     <string name="mcp_copied">كۆچۈرۈلدى</string>
-    <string name="mcp_notif_title">كومپيۇتېر ئۇلىنىشى ئېچىلدى</string>
-    <string name="mcp_notif_body">Wi-Fi ۋە خۇسۇسىي توردا %1$d ئېغىزى ئاڭلىنىۋاتىدۇ</string>
-    <string name="mcp_turn_off">تاقاش</string>
+    <string name="mcp_notif_title">مۇكا ئىشلەۋاتىدۇ</string>
     <string name="mcp_usb_title">USB ئارقىلىق ئۇلاش</string>
     <string name="mcp_network_title">Wi-Fi ئارقىلىق ئۇلاش</string>
-    <string name="mcp_notif_body_usb">USB ئارقىلىق ئۇلاندى، ئېغىز %1$d (پەقەت مۇشۇ ئۈسكۈنىدىلا ئاڭلىنىدۇ)</string>
-    <string name="mcp_notif_body_both">ئېغىز %1$d: USB ئارقىلىق، شۇنداقلا Wi-Fi ۋە خۇسۇسىي توردىمۇ</string>
     <string name="mcp_port_title">ئاڭلاش ئېغىزى</string>
     <string name="mcp_port_dialog_sub">كۆڭۈلدىكى ئېغىزنى تېلېفوندىكى باشقا مۇلازىمەت ئىگىلىۋالغاندا ئالماشتۇرۇڭ. ئۆزگەرتكەندىن كېيىن دەرھال كۈچكە ئىگە بولىدۇ، كومپيۇتېر يېڭى ئېغىز بويىچە قايتا ئۇلىنىدۇ.</string>
     <string name="mcp_port_default">كۆڭۈلدىكى (%1$d)</string>
