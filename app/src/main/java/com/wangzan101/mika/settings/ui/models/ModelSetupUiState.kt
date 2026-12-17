@@ -258,6 +258,8 @@ data class ModelSetupUi(
     val sttCatalog: VoiceCatalogSnapshot? = null,
     /** 正在拿一小段录音试转的服务商 id;没有时为 null。 */
     val speechTesting: String? = null,
+    /** 通话「想」单独保存的主选和备援,不属于全局用途。 */
+    val thinkConfigIds: Set<String> = emptySet(),
 ) {
     /** 还没有服务商时表单总是展开。 */
     val showForm: Boolean get() = formOpen || providers.isEmpty()
@@ -284,7 +286,10 @@ data class ModelSetupUi(
 
     /** 一个服务商的全部模型,在用的排前面,其余保持原来的顺序。 */
     fun sortedOptions(p: Provider): List<ModelOption> = ModelOptions.ofProvider(p, configs, includeTts = true)
-        .sortedBy { if (rolesOf(p.id, it.id).isNotEmpty()) 0 else 1 }
+        .sortedBy { if (rolesOf(p.id, it.id).isNotEmpty() || usedForThink(p.id, it.id)) 0 else 1 }
+
+    fun usedForThink(providerId: String, model: String? = null): Boolean =
+        configs.any { it.providerId == providerId && (model == null || it.model == model) && it.id in thinkConfigIds }
 
     /** 实际在用这个模型的用途(含「用主模型」跟过来的),按主模型、看图、轻量的顺序。 */
     fun rolesOf(providerId: String, model: String): List<ModelRole> =
@@ -295,7 +300,7 @@ data class ModelSetupUi(
 
     /** 这家正在使用的对话模型，包括各用途的备援。 */
     fun usedChatModels(p: Provider): List<String> =
-        roles.referenced.mapNotNull { id -> configs.firstOrNull { it.id == id && it.providerId == p.id }?.model }
+        (roles.referenced + thinkConfigIds).mapNotNull { id -> configs.firstOrNull { it.id == id && it.providerId == p.id }?.model }
             .distinct().filter { it.isNotBlank() }
 
     /** 在用、没有模型列表且未验证的手填模型。 */

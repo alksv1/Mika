@@ -399,10 +399,16 @@ object ModelsCopy {
     fun deleteTitle(name: String) = tr(R.string.models_delete_title, name)
 
     /** 删除前说清会影响哪些用途、哪些语音模型。 */
-    fun deleteBody(roles: List<ModelRole>, voiceModels: List<VoiceModelRef> = emptyList()) =
-        tr(R.string.models_delete_body) +
-            if (roles.isEmpty()) tr(R.string.models_delete_unused) else tr(R.string.models_delete_used, roleNames(roles)) +
-            if (voiceModels.isEmpty()) "" else tr(R.string.models_delete_voice, voiceModelNames(voiceModels))
+    fun deleteBody(roles: List<ModelRole>, voiceModels: List<VoiceModelRef> = emptyList(), usedForThink: Boolean = false) = buildString {
+        append(tr(R.string.models_delete_body))
+        if (roles.isEmpty() && !usedForThink && voiceModels.isEmpty()) append(tr(R.string.models_delete_unused))
+        if (roles.isNotEmpty()) append(tr(R.string.models_delete_used, roleNames(roles)))
+        if (usedForThink) {
+            val path = listOf(tr(R.string.voice_hub_call_mode), tr(R.string.call_mode_think), tr(R.string.call_think_source_own))
+            append("\n").append(tr(R.string.models_used_by, path.joinToString(" › ")))
+        }
+        if (voiceModels.isNotEmpty()) append("\n").append(tr(R.string.models_delete_voice, voiceModelNames(voiceModels)))
+    }
 
     private fun voiceModelNames(refs: List<VoiceModelRef>) =
         refs.map { it.modelId }.distinct().joinToString(tr(R.string.list_sep))
@@ -436,7 +442,11 @@ object ModelsCopy {
     }
 
     /** 服务商一行的说明:已连接 · N 个模型 · 哪些用途在用;刷新失败时说明。 */
-    fun providerLine(p: Provider, state: ListState?, roles: List<ModelRole>): String =
-        if (state is ListState.Failed) LIST_FAILED
-        else listOfNotNull(CONNECTED, modelCount(p), roles.takeIf { it.isNotEmpty() }?.let { tr(R.string.models_used_by, roleNames(it)) }).joinToString(" · ")
+    fun providerLine(p: Provider, ui: ModelSetupUi): String {
+        if (ui.listing[p.id] is ListState.Failed) return LIST_FAILED
+        val uses = ui.rolesOf(p).mapTo(mutableListOf(), ::roleName)
+        if (ui.usedForThink(p.id)) uses.add(tr(R.string.call_mode_think))
+        val usage = uses.takeIf { it.isNotEmpty() }?.let { tr(R.string.models_used_by, it.joinToString(tr(R.string.list_sep))) }
+        return listOfNotNull(CONNECTED, modelCount(p), usage).joinToString(" · ")
+    }
 }
