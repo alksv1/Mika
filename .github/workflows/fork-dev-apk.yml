@@ -1,0 +1,136 @@
+name: Mika Dev APK (Fixed Keystore)
+
+# Fork-only workflow on the fork-ci default branch so Mika Dev APKs always share
+# one fixed debug keystore and support in-place overwrite installation across runs.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag, or commit SHA in alksv1/Mika to build"
+        required: true
+        default: "main"
+        type: string
+      run_tests:
+        description: "Run :core:test and :app:testDebugUnitTest before assembling APK"
+        required: false
+        default: true
+        type: boolean
+
+run-name: "Mika Dev APK (${{ inputs.ref }})"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build and upload Mika Dev (fixed keystore)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Resolve checked-out commit
+        id: meta
+        shell: bash
+        env:
+          INPUT_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          echo "target_sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "target_short=${sha:0:7}" >> "$GITHUB_OUTPUT"
+          printf 'Checked out ref %s at %s\n' "$INPUT_REF" "$sha"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;35.0.0"
+      - uses: actions/setup-go@v7
+        if: hashFiles('companions/tailscale/go.mod') != ''
+        with:
+          go-version-file: companions/tailscale/go.mod
+          cache: true
+          cache-dependency-path: companions/tailscale/go.sum
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+      - name: Install fixed debug keystore
+        shell: bash
+        env:
+          MIKA_DEV_DEBUG_KEYSTORE_B64: ${{ secrets.MIKA_DEV_DEBUG_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MIKA_DEV_DEBUG_KEYSTORE_B64:-}" ]; then
+            echo "::error::Missing secret MIKA_DEV_DEBUG_KEYSTORE_B64; refusing to generate a random debug.keystore"
+            exit 1
+          fi
+          mkdir -p "$HOME/.android"
+          printf '%s' "$MIKA_DEV_DEBUG_KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E 'SHA-?256|Alias'
+      - name: Unit tests and dev APK
+        shell: bash
+        env:
+          RUN_TESTS: ${{ inputs.run_tests }}
+        run: |
+          set -euo pipefail
+          if [ "$RUN_TESTS" = "true" ]; then
+            ./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug -PdevInstall --stacktrace
+          else
+            ./gradlew :app:assembleDebug -PdevInstall --stacktrace
+          fi
+      - name: Prepare download and verify signature
+        shell: bash
+        env:
+          INPUT_REF: ${{ inputs.ref }}
+          TARGET_SHA: ${{ steps.meta.outputs.target_sha }}
+          TARGET_SHORT: ${{ steps.meta.outputs.target_short }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/test-apk
+          task_apk_name="Mika-Dev-${TARGET_SHORT}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/test-apk/${task_apk_name}"
+          sdk_dir="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          cert_info="$("${sdk_dir}/build-tools/35.0.0/apksigner" verify --print-certs "dist/test-apk/${task_apk_name}")"
+          echo "$cert_info"
+          (cd dist/test-apk && sha256sum *.apk > SHA256SUMS.txt)
+          {
+            printf 'ref=%s\n' "$INPUT_REF"
+            printf 'target_sha=%s\n' "$TARGET_SHA"
+            printf 'apk=%s\n' "$task_apk_name"
+            printf '%s\n' "$cert_info"
+          } > dist/test-apk/BUILD_INFO.txt
+          {
+            printf '%s\n' '## Mika Dev test APK (Fixed Keystore)'
+            printf 'Ref: `%s` · Commit: `%s`\n' "$INPUT_REF" "$TARGET_SHA"
+            printf '%s\n' 'Package: `com.wangzan101.mika.dev` (in-place upgrade compatible with fixed debug keystore).'
+            printf '```\n%s\n```\n' "$cert_info"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload test APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: Mika-Dev-${{ steps.meta.outputs.target_sha }}
+          path: dist/test-apk/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Mika-Dev-test-results-${{ steps.meta.outputs.target_sha }}
+          path: |
+            core/build/test-results/test/
+            core/build/reports/tests/test/
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 7
