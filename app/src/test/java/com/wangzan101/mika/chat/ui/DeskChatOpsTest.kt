@@ -38,6 +38,7 @@ import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.Message
 import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.Part
+import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.model.StopReason
 import com.wangzan101.mika.core.model.StreamingChatModel
 import com.wangzan101.mika.core.model.ToolSpec
@@ -58,6 +59,7 @@ import com.wangzan101.mika.takeover.Takeover
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -68,6 +70,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -335,6 +338,10 @@ class DeskChatOpsTest {
         h.openDrawerConversation("a")
         runCurrent()
         assertEquals(listOf("reply A", "partial", "", "old task report"), vm.ui.value.exchanges.map { it.deskReply })
+        h.openDrawerConversation("b")
+        val hit = store.search.search("old task report", store.list()).hits.single()
+        vm.openConversationAt(hit.id, requireNotNull(hit.target))
+        assertEquals("r3", chatTargetKey(vm.ui.value.exchanges, requireNotNull(vm.jump.value).target))
         val restored = vm.ui.value.exchanges
         vm.refresh()
         assertEquals(restored, vm.ui.value.exchanges)
@@ -1488,46 +1495,91 @@ class DeskChatOpsTest {
     }
 
     @Test fun deletingConversationDiscardsStreamingAndQueuedReplies() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        val brain = ScriptBrain({ _, ctx -> ctx.say("partial"); gate.await(); ctx.say(" done") })
-        val h = harness(brain)
-        h.store.append("other", Turn("prior", "ok", DeskTurn.STATUS))
-        h.vm.newConversation()
-        val id = requireNotNull(h.vm.ui.value.conversationId)
-        runCurrent()
-        assertTrue(h.vm.send("first", ok))
-        runCurrent()
-        assertEquals("partial", h.vm.ui.value.exchanges.last().deskReply)
-        assertTrue(h.vm.send("queued", ok))
-        assertEquals(listOf("first"), brain.replies)
+        for (bulk in listOf(false, true)) {
+            val gate = CompletableDeferred<Unit>()
+            val requests = mutableListOf<String>()
+            val model = object : StreamingChatModel {
+                override val name = "desk-model"
+                override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 64_000, reasoning = false)
+                override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>) = error("Unexpected follow-through check")
+                override suspend fun completeStreaming(
+                    system: String, messages: List<Message>, tools: List<ToolSpec>, onText: (String) -> Unit,
+                ): ModelReply {
+                    if (messages.last().role == Role.Tool) return ModelReply(emptyList(), StopReason.EndTurn, null)
+                    val text = messages.last().parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
+                    requests += text
+                    if (text == "first") {
+                        onText("partial")
+                        gate.await()
+                        return ModelReply(emptyList(), StopReason.EndTurn, null)
+                    }
+                    val args = dispatch(text, "queued task").toString()
+                    return ModelReply(listOf(Part.ToolCall("queued-call", DeskTools.DISPATCH, args)), StopReason.ToolUse, null)
+                }
+            }
+            val specs = DeskTools.specs(DeskToolSet.User).map(LlmBrain::toolSpec)
+            val h = harness(null, brains = { LlmBrain(model, "You are Mika", specs) })
+            h.store.append("other", Turn("prior", "ok", DeskTurn.STATUS))
+            h.vm.newConversation()
+            val id = requireNotNull(h.vm.ui.value.conversationId)
+            if (bulk) {
+                h.store.append(id, Turn("history A", "reply A", DeskTurn.STATUS))
+                h.store.append("extra", Turn("also selected", "ok", DeskTurn.STATUS))
+            }
+            runCurrent()
+            assertTrue(h.vm.send("first", ok))
+            runCurrent()
+            assertEquals("partial", h.vm.ui.value.exchanges.last().deskReply)
+            assertTrue(h.vm.send("queued", ok))
+            assertEquals(listOf("first"), requests)
 
-        h.openDrawerConversation("other")
-        val row = h.drawer().running.single { it.id == id }
-        h.vm.deleteConversation(requireNotNull(row.id))
-        h.vm.openConversation(id)
-        assertEquals("other", h.vm.ui.value.conversationId)
-        assertEquals(listOf("prior"), h.vm.ui.value.exchanges.map { it.goal })
-        assertTrue(h.drawer().running.isEmpty())
-        runCurrent()
-        gate.complete(Unit)
-        runCurrent()
+            h.openDrawerConversation("other")
+            if (bulk) {
+                val selected = drawerSelectableIds(h.drawer(), emptyList(), archivedView = false).intersect(setOf("extra", id))
+                assertEquals(setOf("extra", id), selected)
+                h.vm.deleteConversations(selected)
+            } else {
+                val row = h.drawer().running.single { it.id == id }
+                h.vm.deleteConversation(requireNotNull(row.id))
+            }
+            h.vm.openConversation(id)
+            assertEquals("other", h.vm.ui.value.conversationId)
+            assertEquals(listOf("prior"), h.vm.ui.value.exchanges.map { it.goal })
+            assertTrue(h.drawer().running.isEmpty())
+            runCurrent()
+            gate.complete(Unit)
+            runCurrent()
 
-        assertTrue(h.store.turns(id).isEmpty())
-        assertTrue(h.vm.pendingReplyTitles.value.isEmpty())
-        assertTrue(h.drawer().running.isEmpty())
-        assertEquals("other", h.drawer().recent.single().id)
+            assertEquals("Model requests and task dispatches after deleting A",
+                listOf("first") to emptyList<String>(), requests to h.port.dispatched)
+            assertTrue(h.store.turns(id).isEmpty())
+            assertTrue(h.vm.pendingReplyTitles.value.isEmpty())
+            assertTrue(h.drawer().running.isEmpty())
+            assertEquals("other", h.drawer().recent.single().id)
+        }
     }
 
     @Test fun lateReplyDoesNotMixWithNewHistoryAndSwitchingAwayStillSaves() = runTest {
         val gate = CompletableDeferred<Unit>()
-        val h = harness(ScriptBrain({ _, ctx -> gate.await(); ctx.say("done") }))
+        val brain = ScriptBrain({ text, ctx ->
+            if (text == "old") {
+                ctx.callTool(DeskTools.DISPATCH, dispatch(text, "started task"))
+                withContext(NonCancellable) { gate.await() }
+            }
+            ctx.say("done:$text")
+        })
+        val h = harness(brain)
         h.store.append("c", Turn("prior", "ok", DeskTurn.STATUS))
+        h.store.append("other", Turn("prior B", "ok", DeskTurn.STATUS))
         h.vm.openConversation("c")
         runCurrent()
         assertTrue(h.vm.send("old", ok))
         runCurrent()
+        assertEquals(listOf("old"), h.port.dispatched)
+        h.openDrawerConversation("other")
         h.vm.deleteConversation("c")
         runCurrent()
+        assertTrue(h.vm.send("B", ok))
 
         // 定时任务在原编号下重新留下结果,用户接着说了一句就切走。
         h.store.append("c", Turn("scheduled", "ok", "succeeded"), runEpoch = h.store.epoch("c"))
@@ -1535,10 +1587,14 @@ class DeskChatOpsTest {
         h.vm.openConversation("c")
         assertEquals(listOf("scheduled"), h.vm.ui.value.exchanges.map { it.goal })
         assertTrue(h.vm.send("new", ok))
-        h.vm.openConversation("other")
+        h.openDrawerConversation("other")
         gate.complete(Unit)
         runCurrent()
 
+        assertEquals(listOf("old", "B", "new"), brain.replies)
+        assertEquals(listOf("prior B", "B"), h.store.turns("other").map { it.userText })
+        assertEquals(listOf("old"), h.port.dispatched)
+        assertTrue(h.port.cancelled.isEmpty())
         assertEquals(listOf("scheduled", "new"), h.store.turns("c").map { it.userText })
         h.vm.openConversation("c")
         assertEquals(listOf("scheduled", "new"), h.vm.ui.value.exchanges.map { it.goal })

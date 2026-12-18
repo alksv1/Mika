@@ -175,6 +175,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
             drafts.update { it - id }
             sharedDrafts?.clear(id)
             _deleted.update { it + id }
+            vm.desking?.discardTextReplies(id)
             if (id == _ui.value.conversationId) startOver(id) else vm.live.unpark(id)
         }
         session.releaseUnusedLibraryCopies()

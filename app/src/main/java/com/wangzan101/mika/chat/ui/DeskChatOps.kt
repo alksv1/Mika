@@ -113,6 +113,12 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
         }
     }
 
+    /** 确认删除时就丢掉等回复的文字，批量删除也不等轮到它清理文件。 */
+    fun discardTextReplies(conversationId: String) {
+        val line = synchronized(lines) { lines[conversationId] }
+        line?.discardTextReplies()
+    }
+
     /** 接上还没写进历史的文字回复（含排队消息）；[tracked] 是屏上其余尚未匹配到历史的行。 */
     fun withPendingReplies(conversationId: String, saved: List<Exchange>, tracked: List<Exchange> = emptyList()): List<Exchange> {
         val line = synchronized(lines) { lines[conversationId] } ?: return saved + tracked
@@ -161,11 +167,14 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
             vm.store.deletions.collect { id ->
                 children.remove(id)
                 val line = synchronized(lines) { lines[id] }
-                if (line != null && line.epoch != vm.store.epoch(id)) synchronized(lines) {
-                    if (lines[id] === line) {
-                        lines.remove(id)
-                        _pendingTitles.update { it - id }
+                if (line != null && line.epoch != vm.store.epoch(id)) {
+                    synchronized(lines) {
+                        if (lines[id] === line) {
+                            lines.remove(id)
+                            _pendingTitles.update { it - id }
+                        }
                     }
+                    line.discardTextReplies()
                 }
             }
         }
@@ -213,6 +222,7 @@ internal class DeskChatOps(
 
     /** 还没回完的话(含汇报、排队回复)和附件派发;输入框的停止键一起停掉。 */
     private val replies = java.util.concurrent.ConcurrentHashMap.newKeySet<Job>()
+    private val textReplies = ConcurrentHashMap.newKeySet<Job>()
 
     /** 文字发送按发送顺序留在这一代对话的入口，切走时继续收回复片段，等回话协程收尾后释放。 */
     private val pendingText = linkedMapOf<String, Exchange>()
@@ -223,6 +233,18 @@ internal class DeskChatOps(
 
     /** 停下这条会话的前台工作,不取消常驻前台的汇报投递循环。 */
     fun stopReplies() { replies.toList().forEach { it.cancel(Stopped()) } }
+
+    /** 先让排队轮次失效，再取消模型；已经派出的任务仍由原来的删除流程处理。 */
+    fun discardTextReplies() {
+        synchronized(pendingText) {
+            pendingText.clear()
+            page.pendingTitleChanged(conversationId, this, null)
+        }
+        textReplies.toList().forEach { it.cancel() }
+    }
+
+    private fun acceptsReply(runId: String): Boolean =
+        synchronized(pendingText) { runId in pendingText } && epoch == vm.store.epoch(conversationId)
 
     private fun <T : Job> tracked(job: T): T = job.also {
         replies += job
@@ -280,11 +302,13 @@ internal class DeskChatOps(
                     try {
                         // 模型仍在原来的可取消上下文里运行。
                         withContext(replyContext) {
-                            answering = true
-                            answer(brain, text, runId, startedAt)
+                            if (acceptsReply(runId)) {
+                                answering = true
+                                answer(brain, text, runId, startedAt)
+                            }
                         }
                     } catch (e: CancellationException) {
-                        if (!answering) {
+                        if (!answering && acceptsReply(runId)) {
                             line.persist(Turn(text, "", DeskTurn.STATUS, runId = runId, atMs = startedAt))
                         }
                         throw e
@@ -293,8 +317,10 @@ internal class DeskChatOps(
             }
         }
         replies += job
+        textReplies += job
         job.invokeOnCompletion { cause ->
             replies -= job
+            textReplies -= job
             // 停在排队里、还没开始回的一句:这一轮也收尾,不一直转圈
             if (cause != null) update(runId) { if (it.status == ExchangeStatus.Working) it.copy(status = ExchangeStatus.Done(it.deskReply.orEmpty(), null)) else it }
             synchronized(pendingText) {
