@@ -22,7 +22,7 @@ import java.util.UUID
  * 任务交给用户的文件,放在对话里:Mika 的私有目录 files/conversation-files/<对话>/<随机>/<名字>,
  * 经 [AttachFilesProvider] 的只读地址在对话的文件卡片、侧栏「文件」和查看页里打开。
  * 不进手机的「下载」文件夹;用户点「存到手机」或明说要存时才另外导出(见 [ShareExporter])。
- * 历史分支共用同一个只读地址；最后一个引用随历史移除后，才清理文件。
+ * 历史分支共用同一个只读地址；清理时还要保留远程任务回执仍可能读取的文件。
  */
 object KeptFiles {
     /** 和 attach_files.xml 里的 name 一致。 */
@@ -91,7 +91,9 @@ object KeptFiles {
                 .flatMap { it.listFiles().orEmpty().filter { f -> Files.isRegularFile(f.toPath(), NOFOLLOW_LINKS) } }
         }
 
-        fun isOwnedBy(file: File, conversationId: String): Boolean = file.parentFile?.parentFile?.name == safe(conversationId)
+        fun ownerId(file: File): String = file.parentFile!!.parentFile!!.name
+
+        fun isOwnedBy(file: File, conversationId: String): Boolean = ownerId(file) == safe(conversationId)
 
         fun delete(file: File) {
             if (Files.deleteIfExists(file.toPath())) {

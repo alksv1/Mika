@@ -32,6 +32,7 @@ import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
 import com.wangzan101.mika.core.safety.gate.IrrevAction
 import com.wangzan101.mika.core.agent.Turn
+import com.wangzan101.mika.core.remote.RemoteTaskService
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.settings.AccessibilityState
 import com.wangzan101.mika.settings.ModelChoice
@@ -3487,6 +3488,33 @@ class ChatViewModelTest {
         assertEquals(listOf("lost.pdf"), vm.branchCopy.value?.missingHistoryFiles)
         assertEquals(listOf(live, missing, public), store.records(source).first().second)
         assertEquals("仍可读的文档", diskFile.readText())
+    }
+
+    @Test fun deletingABranchAfterResendingKeepsTheOriginalRemoteTaskFile() = runTest {
+        val source = RemoteTaskService.newConversation()
+        val kept = KeptFiles.History(tmp.newFolder(), "mika.attachfiles")
+        val store = ConversationStore(tmp.newFolder(), kept)
+        val card = SharedFile("report.txt", uri = "content://mika.attachfiles/kept/$source/3fb01ee9-222e-4e8d-a145-5eb6e6fce2eb/report.txt")
+        val file = requireNotNull(kept.file(card.uri)).apply { parentFile!!.mkdirs(); writeText("original report") }
+        store.append(source, Turn("Make a report", "Done", "succeeded"), listOf(card))
+        val vm = ChatViewModel(backgroundScope, state, stage, actions, store, io = testIo(), shownTask = shown,
+            activeConversations = active, removeConversation = { store.delete(it) }).also { runCurrent() }
+
+        vm.openConversation(source)
+        val branch = requireNotNull(vm.branchFrom(requireNotNull(vm.branchTurn("r0"))))
+        vm.openConversation(source)
+        assertTrue(vm.startEditMessage(0))
+        vm.input("Make a revised report")
+        assertTrue(vm.saveEditAndResend(ok))
+        vm.deleteConversation(branch)
+        runCurrent()
+
+        assertTrue(store.exists(source))
+        assertTrue(store.records(source).isEmpty())
+        assertFalse(store.exists(branch))
+        assertEquals("original report", file.readText())
+        store.delete(source)
+        assertFalse(file.exists())
     }
 
     /** 源对话没有标题时用第一句话当底,再加后缀。 */

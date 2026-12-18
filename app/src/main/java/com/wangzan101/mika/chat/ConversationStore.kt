@@ -6,6 +6,7 @@ import com.wangzan101.mika.core.agent.NoticeTurn
 import com.wangzan101.mika.core.run.record.RunMetricsStore
 import com.wangzan101.mika.core.model.usage.ConversationMeter
 import com.wangzan101.mika.core.model.usage.ConversationUsage
+import com.wangzan101.mika.core.remote.RemoteTaskService
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import com.wangzan101.mika.settings.ModelChoice
@@ -410,6 +411,11 @@ class ConversationStore private constructor(
                 kept.file(it.uri)?.takeIf { file -> deleting || !kept.isOwnedBy(file, conversationId) }
             }
             if (deleting) candidates += kept.owned(conversationId)
+            // 远程回执在原对话删除时才清除；编辑重发截掉的轮次不影响电脑下载。
+            candidates.removeAll { candidate ->
+                val owner = kept.ownerId(candidate)
+                RemoteTaskService.isConversation(owner) && !Files.notExists(file(owner).toPath(), LinkOption.NOFOLLOW_LINKS)
+            }
             if (candidates.isEmpty()) return
             val remaining = allRecords()
             if (remaining.hasReadFailures) return

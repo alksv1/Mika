@@ -5,6 +5,7 @@ import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.chat.KeptFiles
 import com.wangzan101.mika.chat.ProjectEnvStore
 import com.wangzan101.mika.core.agent.Turn
+import com.wangzan101.mika.core.export.ExportPackage
 import com.wangzan101.mika.core.learn.memory.TaskMemory
 import com.wangzan101.mika.core.learn.memory.TaskMemoryStep
 import com.wangzan101.mika.memory.TaskMemoryFile
@@ -31,7 +32,6 @@ import java.io.ByteArrayInputStream
 import java.io.RandomAccessFile
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.nio.file.Files
 import java.util.Base64
 import javax.crypto.KeyGenerator
 
@@ -137,12 +137,14 @@ class BackupEngineTest {
         val restoredFiles = keptFiles(restored)
         val restoredChats = ConversationStore(File(restored, "conversations"), restoredFiles)
         val restoredFile = requireNotNull(restoredFiles.file(card.uri))
-        assertEquals(-1L, Files.mismatch(original.toPath(), restoredFile.toPath()))
+        val digest = ExportPackage.sha256(original)
+        assertEquals(digest, ExportPackage.sha256(restoredFile))
         for (chat in listOf("original", "branch")) assertEquals(listOf(card), restoredChats.records(chat).single().second)
 
         conversations.delete("original")
         restoredChats.delete("branch")
-        assertEquals(-1L, Files.mismatch(original.toPath(), restoredFile.toPath()))
+        assertEquals(digest, ExportPackage.sha256(original))
+        assertEquals(digest, ExportPackage.sha256(restoredFile))
         conversations.delete("branch")
         restoredChats.delete("original")
         assertFalse(original.exists())
