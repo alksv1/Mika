@@ -8,13 +8,9 @@
     <string name="mcp_copy">コピー</string>
     <string name="mcp_copy_config">MCP 設定をコピー</string>
     <string name="mcp_copied">コピーしました</string>
-    <string name="mcp_notif_title">パソコンからのアクセスはオンです</string>
-    <string name="mcp_notif_body">Wi-Fi とプライベートネットワークでポート %1$d を待ち受けています</string>
-    <string name="mcp_turn_off">オフにする</string>
+    <string name="mcp_notif_title">Mika は動作中です</string>
     <string name="mcp_usb_title">USB で接続</string>
     <string name="mcp_network_title">Wi-Fi で接続</string>
-    <string name="mcp_notif_body_usb">USB でポート %1$d に接続中(このスマホのみ)</string>
-    <string name="mcp_notif_body_both">ポート %1$d: USB、および Wi-Fi とプライベートネットワーク</string>
     <string name="mcp_port_title">リッスンポート</string>
     <string name="mcp_port_dialog_sub">既定のポートがこの端末の他のサービスに使われているときに変更します。変更はすぐ反映され、パソコンは新しいポートで再接続します。</string>
     <string name="mcp_port_default">既定（%1$d）</string>

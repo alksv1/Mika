@@ -274,7 +274,7 @@
     <string name="models_group_delete_body">Bu guruppini ishlitiwatqan ishlitilishler «tallanmighan», «ishletmeslik» yaki «asasiy modëlni ishlitish» ke qaytidu.</string>
     <string name="models_group_used_by">%1$s qilip ishlitilgen</string>
     <string name="models_group_member_context">Kontëkist</string>
-    <string name="model_not_chat_capable">Muka bu modël bilen söhbetlishelmeydu; yenila töwende uni peqet ünlük oqushqila ishlitilidu dep belge qoysingiz bolidu.</string>
+    <string name="model_not_chat_capable">Muka bu modël bilen söhbetlishelmeydu.</string>
     <string name="tool_video_frames">Sin körüsh</string>
     <string name="tool_video_info">Sin uchurini körüsh</string>
     <string name="tool_video_save">Sinni saqlash</string>

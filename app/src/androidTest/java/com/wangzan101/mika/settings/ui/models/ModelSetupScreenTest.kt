@@ -505,6 +505,29 @@ class ModelSetupScreenTest {
         assertEquals(listOf("Vision deepseek-coder"), used)
     }
 
+    /** 不提供模型列表的服务商:手填的模型名也能从「用作」选上对话用途(目录里没有它,不算「不能对话」)。 */
+    @Test fun useAsSheetOffersChatRolesForATypedModelOnAProviderWithoutAList() {
+        val noList = deepseek.copy(models = emptyList())
+        val used = mutableListOf<String>()
+        compose.setContent {
+            MikaTheme {
+                ProviderDetailContent(
+                    ModelSetupUi(form, providers = listOf(noList)), noList,
+                    ProviderDetailActions(use = { role, m, done -> used.add("$role $m"); done() }), onBack = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("manual-model").performScrollTo().performTextInput("deepseek-v4.1-flash")
+        compose.onNodeWithTag("manual-model-use").performClick()
+        compose.awaitOne(ModelsCopy.useAsSubtitle("DeepSeek")).assertIsDisplayed()
+        compose.onNodeWithTag("use-as-not-chat-capable").assertDoesNotExist()
+        compose.awaitOne(ModelsCopy.roleName(ModelRole.Main)).assertIsDisplayed()
+        compose.awaitOne(ModelsCopy.roleName(ModelRole.Vision)).assertIsDisplayed()
+        compose.awaitOne(ModelsCopy.roleName(ModelRole.Light)).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("Light deepseek-v4.1-flash"), used)
+    }
+
     @Test fun useAsSheetMarksTheCurrentRole() {
         compose.setContent { MikaTheme { ProviderDetailContent(connected(), deepseek, ProviderDetailActions(), onBack = {}) } }
         compose.onNodeWithTag("model-deepseek-chat").performClick()

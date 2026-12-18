@@ -139,11 +139,13 @@ fun ProviderStore.groupFor(role: ModelRole): ModelGroup? = _roles.value.resolveG
  * 组为空、或成员指向的配置已经不在时按不可用算。
  */
 fun ProviderStore.groupUsable(groupId: String, role: ModelRole): Boolean =
-    group(groupId)?.usableFor(role) { id -> _configs.value.firstOrNull { it.id == id }?.capabilities } == true
+    group(groupId)?.let { groupUsable(it, role) } == true
 
 /** 一个组能不能用于某个用途;UI 用它给组列表打标。 */
 fun ProviderStore.groupUsable(group: ModelGroup, role: ModelRole): Boolean =
-    group.usableFor(role) { id -> _configs.value.firstOrNull { it.id == id }?.capabilities }
+    group.usableFor(role) { id ->
+        configById(id)?.let { cfg -> cfg.withEffectiveVision(provider(cfg.providerId)).capabilities }
+    }
 
 /**
  * 新增或替换同 id 的组。成员指向的配置必须都在;主模型的组必须全员支持工具,看图的组至少要有一个能看图。
@@ -157,7 +159,7 @@ fun ProviderStore.saveGroup(group: ModelGroup): Boolean {
         if (group.members.any { m -> m.configId !in before && configById(m.configId)?.canUseForChat() != true }) return false
         // 只看显式绑定的角色;Vision/Light 的「用主模型」不算自己在用这个组,不能拿它来拦保存
         val usedRoles = ModelRole.entries.filter { role -> (_roles.value[role] as? RoleChoice.Group)?.groupId == group.id }
-        if (usedRoles.any { role -> !group.usableFor(role) { id -> _configs.value.firstOrNull { it.id == id }?.capabilities } }) return false
+        if (usedRoles.any { role -> !groupUsable(group, role) }) return false
         val i = _groups.value.indexOfFirst { it.id == group.id }
         _groups.value = if (i >= 0) _groups.value.toMutableList().also { it[i] = group } else _groups.value + group
         repairGroupRoles()
@@ -263,6 +265,7 @@ fun ProviderStore.setModelVision(providerId: String, model: String, sees: Boolea
     return synchronized(this) {
         val p = provider(providerId) ?: return false
         _providers.value = _providers.value.map { if (it.id == p.id) p.copy(visionOverrides = p.visionOverrides + (model to sees)) else it }
+        repairGroupRoles()
         writeConfig()
         return true
     }

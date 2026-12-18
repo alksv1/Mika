@@ -13,6 +13,7 @@ import com.wangzan101.mika.chat.SharedDraftStore
 import com.wangzan101.mika.core.agent.DeskTurn
 import com.wangzan101.mika.core.agent.FailKind
 import com.wangzan101.mika.core.agent.GateReason
+import com.wangzan101.mika.core.agent.GeneratedAudio
 import com.wangzan101.mika.core.agent.QuoteMessage
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.agent.Turn
@@ -166,6 +167,7 @@ class DeskChatOpsTest {
         sharedDrafts: SharedDraftStore? = null,
         autoRead: StateFlow<Boolean> = MutableStateFlow(false),
         speakText: suspend (String) -> Unit = {},
+        playAudio: suspend (String, String) -> Unit = { _, _ -> },
     ): Harness {
         val port = FakePort()
         val sunk = mutableListOf<Pair<String, DeskReport>>()
@@ -190,7 +192,7 @@ class DeskChatOpsTest {
             io = io, desk = deps, sandboxReady = MutableStateFlow(true), mainModels = mainModels,
             removeConversation = deleter(store)::delete,
             sharedDrafts = sharedDrafts, importAttachments = importAttachments, branchWorkspace = branchWorkspace,
-            autoRead = autoRead, speakText = speakText).also { runCurrent() }
+            autoRead = autoRead, speakText = speakText, playAudio = playAudio).also { runCurrent() }
         return Harness(vm, store, port, sunk) { entry(it).first }
     }
 
@@ -431,6 +433,46 @@ class DeskChatOpsTest {
         runCurrent()
         assertEquals(marks, h.vm.ui.value.exchanges.last().miniapps)
         assertEquals(marks, h.store.turns("c").last().miniapps)
+    }
+
+    @Test fun openReportKeepsAudioAndPlaysItFromTheTaskWorkspace() = runTest {
+        val brain = ScriptBrain(
+            { text, ctx -> ctx.callTool(DeskTools.DISPATCH, dispatch(text, "生成语音")) },
+            { _, ctx -> ctx.say("生成好了，导出失败。") },
+        )
+        val played = mutableListOf<Pair<String, String>>()
+        val h = harness(brain, playAudio = { id, path -> played += id to path })
+        h.vm.pageShown(true)
+        h.vm.openConversation("c")
+        runCurrent()
+        assertTrue(h.vm.send("生成语音", ok))
+        runCurrent()
+        val audio = GeneratedAudio("/workspace/out/audio/line.wav", 1200, "你好", 42)
+        h.store.append("child-1", Turn("生成语音", "做好了", "succeeded", audios = listOf(audio)))
+        h.port.states.getValue("child-1").value = TaskState.Succeeded("做好了")
+        runCurrent()
+
+        val row = h.vm.ui.value.exchanges.last()
+        assertEquals(listOf(audio), row.audios)
+        val saved = h.store.turns("c").last()
+        assertEquals(DeskTurn.REPORT_STATUS, saved.status)
+        assertEquals(row.audios, saved.audios)
+        val restored = ChatReduce.fromTurn(saved)
+        assertEquals(row.audios, restored.audios)
+        assertTrue("au0" in chatItemKeys(listOf(restored), kept = null, phoneSetupRow = null, hasBlocked = false))
+        h.vm.playAudio(restored.audios.single().path, restored.deskRef)
+        runCurrent()
+        assertEquals(listOf("child-1" to audio.path), played)
+
+        // 音频生成后导出失败，前台跟进的那一句也带上工作区里的音频。
+        assertTrue(h.vm.send("再生成并导出一段", ok))
+        runCurrent()
+        val next = listOf(GeneratedAudio("/workspace/out/audio/next.wav"))
+        h.store.append("child-2", Turn("再生成并导出一段", "导出失败", "failed", audios = next))
+        h.port.states.getValue("child-2").value = TaskState.Failed("导出失败", FailKind.GaveUp)
+        runCurrent()
+        assertEquals(next, h.vm.ui.value.exchanges.last().audios)
+        assertEquals(next, h.store.turns("c").last().audios)
     }
 
     // 每条回答自动朗读:前台说完的那一句读一次,流式片段不读;后台结果写成的那一行、没办成时前台说的那一句也读

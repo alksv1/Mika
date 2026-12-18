@@ -98,7 +98,6 @@
     <string name="phone_row_sub">يستخدم تصحيح الأخطاء اللاسلكي للتحكم في التطبيقات على شاشة افتراضية</string>
     <string name="phone_wireless_off">Wireless debugging متوقف</string>
     <string name="phone_connecting">جارٍ الاتصال</string>
-    <string name="phone_error">خطأ</string>
     <string name="phone_line_running">متصل وقادر على استخدام التطبيقات</string>
     <string name="phone_line_running_no_usb">متصل؛ سيتوقف عند انقطاع Wi-Fi ما لم يكن «USB debugging» مفعّلًا</string>
     <string name="phone_line_not_paired">لم يتم الاقتران بعد؛ أعد الإعداد مرة واحدة قبل استخدام التطبيقات</string>

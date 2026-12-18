@@ -98,7 +98,6 @@
     <string name="phone_row_sub">برای کنترل برنامه‌ها در صفحهٔ مجازی از اشکال‌زدایی بی‌سیم استفاده می‌کند</string>
     <string name="phone_wireless_off">اشکال‌زدایی بی‌سیم خاموش است</string>
     <string name="phone_connecting">در حال اتصال</string>
-    <string name="phone_error">خطا</string>
     <string name="phone_line_running">متصل و آمادهٔ استفاده از برنامه‌ها</string>
     <string name="phone_line_running_no_usb">متصل است؛ اگر «اشکال‌زدایی USB» روشن نباشد با قطع Wi-Fi متوقف می‌شود</string>
     <string name="phone_line_not_paired">هنوز جفت نشده است؛ پیش از استفاده از برنامه‌ها یک بار راه‌اندازی کنید</string>

@@ -186,8 +186,9 @@ class ExternalDeskEntry(
         }
 
     override fun file(conversation: String, id: String, offset: Long): ExternalDesk.FileChunk {
-        val item = items(conversation, records(conversation)).firstOrNull { it.item.id == id } ?: throw ExternalDesk.Refused(tr(R.string.external_file_gone))
-        return item.read(offset)
+        val item = Located.items(conversation, records(conversation)).firstOrNull { it.item.id == id }
+            ?: throw ExternalDesk.Refused(tr(R.string.external_file_gone))
+        return item.read(app, offset)
     }
 
     /** 要接的对话、要原样转给用户的一句(之前那段已被删除)和起始快照;三者属于同一代对话。 */
@@ -237,7 +238,7 @@ class ExternalDeskEntry(
 
     private fun snapshot(conversation: String): Snapshot {
         val records = records(conversation)
-        val rows = items(conversation, records).groupBy { it.turn }.let { byTurn ->
+        val rows = Located.items(conversation, records).groupBy { it.turn }.let { byTurn ->
             records.mapIndexed { i, (turn, _) -> DeskTranscript.Row(turn, byTurn[i].orEmpty().map { it.item }) }
         }
         val views = app.desks.existing(conversation)?.active?.value.orEmpty()
@@ -247,23 +248,27 @@ class ExternalDeskEntry(
     private fun records(conversation: String): List<Pair<Turn, List<SharedFile>>> =
         runCatching { conversations.records(conversation) }.getOrDefault(emptyList())
 
-    /** 对话里每一轮带的文件、图、视频、音频,编号由它在哪、叫什么定(同一个东西每次编号一样)。 */
-    private fun items(conversation: String, records: List<Pair<Turn, List<SharedFile>>>): List<Located> = records.flatMapIndexed { i, (turn, files) ->
-        val workspaces = listOf(conversation) + turn.deskTasks
-        files.map { f -> Located(i, DeskTranscript.Item(idOf("f", f.uri), f.name, f.size, kindOf(f.name)), uri = f.uri) } +
-            turn.photos.map { located(i, "image", it.path, workspaces) } +
-            turn.videos.map { located(i, "video", it.path, workspaces) } +
-            turn.audios.map { located(i, "audio", it.path, workspaces) }
-    }
-
-    private fun located(turn: Int, kind: String, path: String, workspaces: List<String>) =
-        Located(turn, DeskTranscript.Item(idOf(kind.take(1), path + workspaces.joinToString()), path.substringAfterLast('/'), null, kind), path = path, workspaces = workspaces)
-
     /** 对话里的一样东西,和怎么读到它:交给用户的文件按地址读,生成的图和音视频按工作区路径读(这段对话的或它派出的任务的)。 */
-    private inner class Located(
+    internal class Located(
         val turn: Int, val item: DeskTranscript.Item, val uri: String? = null, val path: String? = null, val workspaces: List<String> = emptyList(),
     ) {
-        fun read(offset: Long): ExternalDesk.FileChunk {
+        companion object {
+            /** 对话里每一轮带的文件、图、视频、音频,编号由它在哪、叫什么定(同一个东西每次编号一样)。 */
+            fun items(conversation: String, records: List<Pair<Turn, List<SharedFile>>>): List<Located> = records.flatMapIndexed { i, (turn, files) ->
+                val workspaces = listOf(conversation) + turn.deskTasks
+                // 汇报的音频来自子任务，主会话可能有同名的旧录音。
+                val audioWorkspaces = if (turn.status == DeskTurn.REPORT_STATUS && turn.deskTasks.isNotEmpty()) turn.deskTasks else workspaces
+                files.map { f -> Located(i, DeskTranscript.Item(idOf("f", f.uri), f.name, f.size, kindOf(f.name)), uri = f.uri) } +
+                    turn.photos.map { located(i, "image", it.path, workspaces) } +
+                    turn.videos.map { located(i, "video", it.path, workspaces) } +
+                    turn.audios.map { located(i, "audio", it.path, audioWorkspaces) }
+            }
+
+            private fun located(turn: Int, kind: String, path: String, workspaces: List<String>) =
+                Located(turn, DeskTranscript.Item(idOf(kind.take(1), path + workspaces.joinToString()), path.substringAfterLast('/'), null, kind), path = path, workspaces = workspaces)
+        }
+
+        fun read(app: MikaApp, offset: Long): ExternalDesk.FileChunk {
             val mime = mimeOf(item.name)
             val whole = mime.startsWith("image/")
             uri?.let { u ->

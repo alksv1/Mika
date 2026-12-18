@@ -98,7 +98,6 @@
     <string name="phone_row_sub">ワイヤレス デバッグを使って、仮想画面でアプリを操作します</string>
     <string name="phone_wireless_off">ワイヤレス デバッグがオフ</string>
     <string name="phone_connecting">接続中</string>
-    <string name="phone_error">エラー</string>
     <string name="phone_line_running">接続済み。アプリを操作できます</string>
     <string name="phone_line_running_no_usb">接続済み。「USB デバッグ」がオンでないと、Wi-Fi が切れたときに止まります</string>
     <string name="phone_line_not_paired">まだペア設定していません。アプリを使う前に、一度設定してください</string>

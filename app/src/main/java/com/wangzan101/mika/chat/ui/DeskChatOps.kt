@@ -349,15 +349,20 @@ internal class DeskChatOps(
             }
             val reply = StringBuilder()
             val tasks = mutableListOf(taskId)
+            suspend fun finishNotice(text: String, stopped: Boolean) = withContext(NonCancellable) {
+                val output = line.taskOutput(taskId)
+                update(runId) { it.copy(deskReply = text, status = ExchangeStatus.Done(text, null), files = output.files, miniapps = output.miniapps,
+                    photos = output.photos, videos = output.videos, audios = output.audios) }
+                if (!stopped) autoRead(runId)
+                line.persist(Turn("", text, DeskTurn.REPORT_STATUS, runId = runId, atMs = startedAt, deskTasks = tasks, miniapps = output.miniapps,
+                    photos = output.photos, videos = output.videos, audios = output.audios), output.files)
+            }
             try {
                 line.notice(brain, noticeText(report), taskId, reply, tasks, sink(runId))
             } catch (e: CancellationException) {
                 val text = reply.toString()
                 if (e is Stopped && text.isNotBlank()) {
-                    withContext(NonCancellable) {
-                        update(runId) { it.copy(deskReply = text, status = ExchangeStatus.Done(text, null)) }
-                        line.persist(Turn("", text, DeskTurn.REPORT_STATUS, runId = runId, atMs = startedAt, deskTasks = tasks))
-                    }
+                    finishNotice(text, stopped = true)
                     kept()
                 } else remove(runId)
                 throw e
@@ -371,14 +376,7 @@ internal class DeskChatOps(
                 return@withLock false
             }
             kept()
-            withContext(NonCancellable) {
-                val output = line.taskOutput(taskId)
-                update(runId) { it.copy(deskReply = text, status = ExchangeStatus.Done(text, null), files = output.files, miniapps = output.miniapps,
-                    photos = output.photos, videos = output.videos) }
-                autoRead(runId)
-                line.persist(Turn("", text, DeskTurn.REPORT_STATUS, runId = runId, atMs = startedAt, deskTasks = tasks, miniapps = output.miniapps,
-                    photos = output.photos, videos = output.videos), output.files)
-            }
+            finishNotice(text, stopped = false)
             true
         }
     }
@@ -395,13 +393,13 @@ internal class DeskChatOps(
         }
         autoRead(runId)
         withContext(NonCancellable) {
-            // 文件卡片、小应用卡片、照片和视频后补:读子会话要走 IO,不能挡在结果原文前面,也不随停止丢掉
+            // 文件卡片、小应用卡片、照片和音视频后补:读子会话要走 IO,不能挡在结果原文前面,也不随停止丢掉
             val output = line.taskOutput(taskId)
             if (output != TaskOutput()) update(runId) {
-                it.copy(files = output.files, miniapps = output.miniapps, photos = output.photos, videos = output.videos)
+                it.copy(files = output.files, miniapps = output.miniapps, photos = output.photos, videos = output.videos, audios = output.audios)
             }
             line.persist(Turn("", text, DeskTurn.REPORT_STATUS, runId = runId, atMs = at, deskTasks = listOf(taskId), miniapps = output.miniapps,
-                photos = output.photos, videos = output.videos), output.files)
+                photos = output.photos, videos = output.videos, audios = output.audios), output.files)
         }
         return true
     }

@@ -86,6 +86,15 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             return fromTag(Locale.getDefault().toLanguageTag())
         }
 
+        /**
+         * 电话、语音简报等「说话」场景用的语言标签:选定语言时给选定语言的标签;
+         * 跟随系统时直接给系统当前语言(而不是像 [resolved] 那样映射到有界面的那 15 种),
+         * 这样希伯来语等界面没有译文、但模型能说的语言也照说,不再落回英语。
+         */
+        fun spokenTag(language: AppLanguage, system: Locale = Locale.getDefault()): String =
+            if (language != System) language.tag ?: English.tag!!
+            else system.toLanguageTag().takeIf { it.isNotBlank() } ?: English.tag!!
+
         /** 语言标签对应哪一项:见 [fromTag];标签里没写文字体系时,按 ICU 的常见写法补出来。 */
         fun fromTag(tag: String?): AppLanguage = fromTag(tag) { ULocale.addLikelySubtags(ULocale.forLanguageTag(it)).script }
 

@@ -2,6 +2,7 @@ package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.cap.sandbox.SharedFile
+import com.wangzan101.mika.core.agent.GeneratedAudio
 import com.wangzan101.mika.core.agent.GeneratedPhoto
 import com.wangzan101.mika.core.agent.GeneratedVideo
 import com.wangzan101.mika.core.agent.Turn
@@ -165,6 +166,21 @@ class DeskNotifierTest {
         store.append("c1", Turn("帮我做个记账的小应用", "做好了", "succeeded", miniapps = marks))
         DeskNotifier(store) { }.record("p", DeskReport(DeskEvent.Succeeded("c1", "做好了"), "做记账小应用"))
         assertEquals(marks, store.turns("p").last().miniapps)
+    }
+
+    @Test fun reportKeepsWorkspaceAudioForExternalRead() = runBlocking {
+        val store = ConversationStore(tmp.newFolder())
+        val audio = GeneratedAudio("/workspace/out/audio/line.wav", 1200, "你好", 42)
+        store.append("c1", Turn("生成语音", "做好了", "succeeded", audios = listOf(audio)))
+        DeskNotifier(store) { }.record("p", DeskReport(DeskEvent.Succeeded("c1", "做好了"), "生成语音"))
+        val records = store.records("p")
+        assertEquals(listOf(audio), records.single().first.audios)
+        val file = ExternalDeskEntry.Located.items("p", records).single()
+        assertEquals("audio", file.item.kind)
+        assertEquals("line.wav", file.item.name)
+        assertTrue(file.item.id.isNotBlank())
+        assertEquals(audio.path, file.path)
+        assertEquals(listOf("c1"), file.workspaces)
     }
 
     // 汇报行带上这件任务这一轮生成的图和视频(照片格子、视频卡片),记在汇报那一轮里:任务之后被续聊、生成了新图,旧汇报也不变

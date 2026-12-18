@@ -185,6 +185,17 @@ class StringResourcesTest {
     }
 
     @Test
+    fun spokenTagKeepsSystemLanguageWhenFollowingSystem() {
+        val hebrew = Locale.forLanguageTag("he-IL")
+        // 选定语言照旧给它的标签
+        assertEquals("en", AppLanguage.spokenTag(AppLanguage.English, hebrew))
+        assertEquals("zh-Hans", AppLanguage.spokenTag(AppLanguage.SimplifiedChinese, hebrew))
+        // 跟随系统时直接用系统语言:希伯来语界面没有译文,但说话标签仍是希伯来语,不再落回英语
+        assertEquals("he-IL", AppLanguage.spokenTag(AppLanguage.System, hebrew))
+        assertEquals("en-US", AppLanguage.spokenTag(AppLanguage.System, Locale.forLanguageTag("en-US")))
+    }
+
+    @Test
     fun eachLanguageHasItsOwnTag() {
         for (l in AppLanguage.entries) assertEquals(l, AppLanguage.fromTag(l.tag) { "Hans" })
     }

@@ -98,7 +98,6 @@
     <string name="phone_row_sub">Simsiz sazlashtin paydilinip, mewhum ëkranda eplerni meshghulat qilidu</string>
     <string name="phone_wireless_off">Simsiz sazlash taqaq</string>
     <string name="phone_connecting">Uliniwatidu</string>
-    <string name="phone_error">Xataliq körüldi</string>
     <string name="phone_line_running">Ulandi, tëlëfon eplirini meshghulat qilalaydu</string>
     <string name="phone_line_running_no_usb">Ulandi; Wi-Fi üzülse toxtaydu, «USB sazlash» ni achsingiz toxtimaydu</string>
     <string name="phone_line_not_paired">Tëxi jüplenmigen, tëlëfon eplirini meshghulat qilishtin burun bir qëtim tengshesh kërek</string>

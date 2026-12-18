@@ -588,8 +588,8 @@ REST 和长连接都经 `NetProxy`。
   删掉 ChatGPT 服务商时忘掉 client_id(下次重新注册,可以换账号),本机标识留着。
   模型列表是 `GET https://api.openai.com/v1/models`(访问令牌),返回的 `models` 表只留 `visibility` 为 `list` 的、按服务端次序,名字取 `slug`、显示名取 `display_name`,`input_modalities`、`context_window`、`supported_reasoning_levels` 给了就填能力;都经 `ResponsesModel` 调用(`chatGptPlan`)。
   套餐额度的错误:`subscription_sharing_usage_limit_exceeded`(或 HTTP 429)是额度到了上限(`ModelError.ChatGptLimitReached`),`subscription_sharing_user_not_eligible`(或 HTTP 403)是账号不能这样用(`ChatGptNotEligible`),都不重试,任务结局里说清原因和去哪看用量(chatgpt.com/settings/usage);`subscription_sharing_usage_unavailable` 等一时不可用的按 503 稍后重试。
-  界面:添加服务商目录底部「用账号登录」面板里的 ChatGPT 一行,点开的面板里是「用你的 ChatGPT 套餐」和「使用 ChatGPT 继续」按钮(写明 Plus、Pro 可用、Mika 不另收费),第一次登录成功后说明一次用量走 ChatGPT 套餐;服务商详情里是账号(邮箱)、管理用量(打开 chatgpt.com/settings/usage)、退出登录或再登录,没有接口类型、地址和 Key。
-- **用账号登录(xAI、OpenRouter)**(`core/model/oauth/`):和 ChatGPT 并排,在「添加服务商」目录底部「用账号登录」点开的面板里(`settings/ui/models/AccountSignIn.kt`:三行,ChatGPT、xAI / Grok、OpenRouter;已登录的写「已登录」、点进详情,没登录的点开说明面板,点「继续登录」才开始;xAI 有风险提示;xAI、OpenRouter 的「改用 API Key」打开这一家自己的填 Key 页)。
+  界面:添加服务商目录里筛选下面那一行「用账号登录」面板里的 ChatGPT 一行,点开的面板里是「用你的 ChatGPT 套餐」和「使用 ChatGPT 继续」按钮(写明 Plus、Pro 可用、Mika 不另收费),第一次登录成功后说明一次用量走 ChatGPT 套餐;服务商详情里是账号(邮箱)、管理用量(打开 chatgpt.com/settings/usage)、退出登录或再登录,没有接口类型、地址和 Key。
+- **用账号登录(xAI、OpenRouter)**(`core/model/oauth/`):和 ChatGPT 并排,在「添加服务商」目录里筛选下面那一行点「用账号登录」打开的面板里(`settings/ui/models/AccountSignIn.kt`:三行,ChatGPT、xAI / Grok、OpenRouter;已登录的写「已登录」、点进详情,没登录的点开说明面板,点「继续登录」才开始;xAI 有风险提示;xAI、OpenRouter 的「改用 API Key」打开这一家自己的填 Key 页)。
   登录都跑在 `ChatGptSignIns` 里(`SignInTarget` 认是哪一家,前台通知用账号登录的那两句),成功后列模型、存下、还没有主模型时选一个,再打开这一家的详情(`ModelSetupUi.signedInProvider`);详情(`ModelsScreen.kt`)是账号、状态、设为主模型、打开对方的账号页、退出或再登录,退出只清本机。
   失败的类别和错误代码记进诊断信息。
   本机回调 `LoopbackCallback` 和 `Pkce` 在 `core/model/oauth/`,ChatGPT 和 OpenRouter 共用;`SignInBrowser` 打开浏览器、回到 Mika、给回调后的结果页。

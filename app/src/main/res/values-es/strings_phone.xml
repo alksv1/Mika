@@ -98,7 +98,6 @@
     <string name="phone_row_sub">Usa la depuración inalámbrica para manejar apps en una pantalla virtual</string>
     <string name="phone_wireless_off">Depuración inalámbrica desactivada</string>
     <string name="phone_connecting">Conectando</string>
-    <string name="phone_error">Error</string>
     <string name="phone_line_running">Conectado y listo para usar apps</string>
     <string name="phone_line_running_no_usb">Conectado; se detiene si se corta el Wi-Fi, salvo que la “Depuración por USB” esté activada</string>
     <string name="phone_line_not_paired">Aún sin vincular; configúralo una vez antes de usar apps</string>

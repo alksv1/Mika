@@ -66,16 +66,10 @@ internal fun resolveDeskModelList(
     val ownEffort = store.effectiveRoles(effortCap = effortCap).reasoningEffort(ModelRole.Main)
     return when (selections.think) {
         ThinkModel.Own -> {
-            val primaryId = selections.thinkOwnConfigId ?: return emptyList()
-            val primary = store.modelForRoleConfig(ModelRole.Main, primaryId, session, ownEffort) ?: return emptyList()
-            if (!useChain) return listOf(primary)
-            val backups = selections.thinkOwnFallbacks
-                .asSequence()
-                .filter { it != primaryId }
-                .distinct()
-                .mapNotNull { store.modelForRoleConfig(ModelRole.Main, it, session, ownEffort) }
-                .toList()
-            listOf(primary) + backups
+            // 旧目录的主选可能已经被删,和失效备援一样跳过。
+            val backups = if (useChain) selections.thinkOwnFallbacks else emptyList()
+            val ids = listOfNotNull(selections.thinkOwnConfigId) + backups
+            ids.distinct().mapNotNull { store.modelForRoleConfig(ModelRole.Main, it, session, ownEffort) }
         }
         ThinkModel.Main -> {
             val primary = store.primaryModelFor(ModelRole.Main, session, mainOverride, mainEffort, effortCap) ?: return emptyList()

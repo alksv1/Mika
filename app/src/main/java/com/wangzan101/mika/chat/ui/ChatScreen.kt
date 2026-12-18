@@ -71,8 +71,8 @@ import com.wangzan101.mika.ui.components.SheetAction
 import com.wangzan101.mika.ui.components.MikaDialog
 import com.wangzan101.mika.ui.components.PageBackground
 import com.wangzan101.mika.ui.components.ScrollToBottomButton
-import com.wangzan101.mika.ui.components.glassSource
-import com.wangzan101.mika.ui.components.rememberGlassBackdrop
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import com.wangzan101.mika.ui.components.scrollListToBottom
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaMotion
@@ -386,7 +386,7 @@ fun ChatScreen(
     val context = LocalContext.current
 
     val c = MikaTheme.colors
-    val backdrop = rememberGlassBackdrop()
+    val haze = remember { HazeState() }
     /** 长按了的那条消息;菜单开着(收起的动画放完才清掉)。 */
     var menu by remember { mutableStateOf<MessageTarget?>(null) }
     var queueActions by remember(ui.conversationId) { mutableStateOf<com.wangzan101.mika.task.QueuedFollowUp?>(null) }
@@ -433,7 +433,7 @@ fun ChatScreen(
             LocalResendEditedTurn provides { idx -> if (vm.editableTurn("u$idx") != null) confirmResendTurn = idx },
         ) {
             LazyColumn(
-                Modifier.fillMaxSize().testTag("chat-list").behindMenu(menuOpen) { lift.value }.voiceDim(voiceHolding, reduceMotion).glassSource(backdrop),
+                Modifier.fillMaxSize().testTag("chat-list").behindMenu(menuOpen) { lift.value }.voiceDim(voiceHolding, reduceMotion).hazeSource(haze),
                 state = listState,
                 contentPadding = with(density) {
                     PaddingValues(
@@ -489,7 +489,7 @@ fun ChatScreen(
                     Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                 ) {
                     // 左右各一块玻璃,组里几个图标共用这一块底:左边菜单 + 新对话,右边通话 + 更多
-                    GlassSurface(backdrop = backdrop, modifier = Modifier.align(Alignment.CenterStart), shape = TopBarShape) {
+                    GlassSurface(haze = haze, modifier = Modifier.align(Alignment.CenterStart), shape = TopBarShape) {
                         Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                             // 别的对话里还有任务在跑(并行时):菜单右上角一个小圆点,侧栏「进行中」里能切过去
                             if (!adaptive.hasNavigation || screenDocked) {
@@ -498,21 +498,21 @@ fun ChatScreen(
                             TopBarIcon(MikaIcons.New, stringResource(R.string.chat_new), "chat-new") { vm.newConversation() }
                         }
                     }
-                    GlassSurface(backdrop = backdrop, modifier = Modifier.align(Alignment.Center), shape = TopBarShape) {
+                    GlassSurface(haze = haze, modifier = Modifier.align(Alignment.Center), shape = TopBarShape) {
                         Row(Modifier.clip(TopBarShape).clickable(role = Role.Button, onClickLabel = stringResource(R.string.chat_usage_title)) { showUsage = true }
                             .testTag("chat-usage-title").height(MikaSize.IconButton + 4.dp).padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(ChatCopy.APP_TITLE, style = MikaType.Title.copy(fontWeight = WordmarkWeight), color = c.ink, maxLines = 1)
                         }
                     }
-                    GlassSurface(backdrop = backdrop, modifier = Modifier.align(Alignment.CenterEnd), shape = TopBarShape) {
+                    GlassSurface(haze = haze, modifier = Modifier.align(Alignment.CenterEnd), shape = TopBarShape) {
                         Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                             // 语音通话是整段对话的事,入口放顶栏,不挤在输入框里
                             if (onVoiceCall != null) {
                                 TopBarIcon(MikaIcons.Wave, stringResource(R.string.voicecall_menu), "chat-call", onClick = onVoiceCall)
                             }
                             ChatMoreMenu(
-                                backdrop,
+                                haze,
                                 onRecords = { showRecords = true },
                                 onTasks = { showTasks = true },
                                 onCallSettings = openCallSettings,
@@ -527,7 +527,7 @@ fun ChatScreen(
                         Modifier.fillMaxWidth().padding(bottom = 4.dp),
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        GlassSurface(backdrop = backdrop, modifier = Modifier.testTag("chat-project-pill")) {
+                        GlassSurface(haze = haze, modifier = Modifier.testTag("chat-project-pill")) {
                             Row(
                                 Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -544,7 +544,7 @@ fun ChatScreen(
 
         Composer(
             Modifier.align(Alignment.BottomCenter).behindMenu(menuOpen) { lift.value }.onSizeChanged { composerHeight = it.height },
-            backdrop = backdrop,
+            haze = haze,
             text = input,
             draftKey = ui.conversationId,
             onText = vm::input,
@@ -618,7 +618,7 @@ fun ChatScreen(
                 .behindMenu(menuOpen) { lift.value }
                 .voiceDim(voiceHolding, reduceMotion)
                 .padding(bottom = composerBottomDp + 8.dp),
-            backdrop = backdrop,
+            haze = haze,
             reduceMotion = reduceMotion,
         )
 

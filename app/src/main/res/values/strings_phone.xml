@@ -98,7 +98,6 @@
     <string name="phone_row_sub">Uses wireless debugging to control apps on a virtual screen</string>
     <string name="phone_wireless_off">Wireless debugging off</string>
     <string name="phone_connecting">Connecting</string>
-    <string name="phone_error">Error</string>
     <string name="phone_line_running">Connected and able to use apps</string>
     <string name="phone_line_running_no_usb">Connected; stops if Wi-Fi drops unless “USB debugging” is on</string>
     <string name="phone_line_not_paired">Not paired yet; set it up once before using apps</string>

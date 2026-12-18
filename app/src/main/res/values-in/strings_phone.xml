@@ -98,7 +98,6 @@
     <string name="phone_row_sub">Memakai proses debug nirkabel untuk mengendalikan aplikasi di layar virtual</string>
     <string name="phone_wireless_off">Proses debug nirkabel nonaktif</string>
     <string name="phone_connecting">Menyambung</string>
-    <string name="phone_error">Galat</string>
     <string name="phone_line_running">Tersambung dan bisa memakai aplikasi</string>
     <string name="phone_line_running_no_usb">Tersambung; berhenti jika Wi-Fi terputus kecuali “Proses debug USB” aktif</string>
     <string name="phone_line_not_paired">Belum dipasangkan; siapkan sekali sebelum memakai aplikasi</string>

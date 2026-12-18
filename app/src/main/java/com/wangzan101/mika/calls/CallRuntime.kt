@@ -458,9 +458,9 @@ class CallRuntime(internal val app: MikaApp) {
 
     /**
      * 这通电话用的语言:跟 App 界面语言一致(开场白、到时道别取的是界面语言的资源,提示、摘要也要同一种)。
-     * 跟随系统时按系统语言映射到支持的一项,见 [AppLanguage.resolved]。
+     * 跟随系统时用系统当前语言(而不是映射到有界面的那 15 种),见 [AppLanguage.spokenTag]。
      */
-    internal fun callLanguageTag(): String = AppLanguage.resolved(app).tag ?: AppLanguage.English.tag!!
+    internal fun callLanguageTag(): String = AppLanguage.spokenTag(AppLanguage.current(app))
 
     internal class Work(
         val direction: CallDirection,

@@ -8,13 +8,9 @@
     <string name="mcp_copy">Sao chép</string>
     <string name="mcp_copy_config">Sao chép cấu hình MCP</string>
     <string name="mcp_copied">Đã sao chép</string>
-    <string name="mcp_notif_title">Truy cập từ máy tính đang bật</string>
-    <string name="mcp_notif_body">Đang lắng nghe trên cổng %1$d qua Wi-Fi và mạng riêng</string>
-    <string name="mcp_turn_off">Tắt</string>
+    <string name="mcp_notif_title">Mika đang hoạt động</string>
     <string name="mcp_usb_title">Kết nối qua USB</string>
     <string name="mcp_network_title">Kết nối qua Wi-Fi</string>
-    <string name="mcp_notif_body_usb">Đã kết nối qua USB trên cổng %1$d (chỉ điện thoại này)</string>
-    <string name="mcp_notif_body_both">Cổng %1$d: qua USB, và qua Wi-Fi cùng mạng riêng</string>
     <string name="mcp_port_title">Cổng lắng nghe</string>
     <string name="mcp_port_dialog_sub">Thay đổi khi cổng mặc định đã bị dịch vụ khác trên điện thoại này chiếm. Áp dụng ngay; máy tính kết nối lại trên cổng mới.</string>
     <string name="mcp_port_default">Mặc định (%1$d)</string>

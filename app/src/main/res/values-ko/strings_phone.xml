@@ -98,7 +98,6 @@
     <string name="phone_row_sub">무선 디버깅으로 가상 화면의 앱을 제어해요</string>
     <string name="phone_wireless_off">무선 디버깅 꺼짐</string>
     <string name="phone_connecting">연결 중</string>
-    <string name="phone_error">오류</string>
     <string name="phone_line_running">연결됨, 앱을 사용할 수 있어요</string>
     <string name="phone_line_running_no_usb">연결됨. “USB 디버깅”이 꺼져 있으면 Wi-Fi가 끊길 때 멈춰요</string>
     <string name="phone_line_not_paired">아직 페어링되지 않았어요. 앱을 쓰기 전에 한 번 설정하세요</string>

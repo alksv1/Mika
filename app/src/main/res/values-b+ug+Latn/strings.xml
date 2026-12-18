@@ -48,7 +48,7 @@
     <string name="speech_doubao_provider">Volcengine · awaz tonush</string>
     <string name="speech_doubao_model">Doubao ëqimliq awaz tonush modëli 2.0</string>
     <string name="speech_doubao_note">Volcengine · ayrim awaz kimlik uchuri</string>
-    <string name="speech_doubao_missing">Tengshek › modël › awazliq kirgüzüsh tin Doubao awaz kimlik uchurini sepleng.</string>
+    <string name="speech_doubao_missing">Tengshek › Modël › Awazliq kirgüzüsh tin Doubao awaz kimlik uchurini sepleng.</string>
     <string name="speech_doubao_new">Yëngi neshr kontrol supisi</string>
     <string name="speech_doubao_legacy">Kona neshr kontrol supisi</string>
     <string name="speech_doubao_enter_app">Awaz epi App ID</string>
@@ -84,7 +84,7 @@
     <string name="speech_bailian_model_label">Modël</string>
     <string name="speech_bailian_other_model">Bashqa</string>
     <string name="speech_bailian_privacy">Saqlighanda bu achquch bilen tekshürüsh üchün bir qëtim ulinidu, awaz ewetmeydu. Bësip turup sözligende awaz Alibaba Cloud gha ewetilidu, waqit boyiche heq hësablinidu. Achquch bu tëlëfonda shifirlinip saqlinidu.</string>
-    <string name="speech_bailian_missing">Tengshek › modël › awazliq kirgüzüsh tin Bailian ning API Key ni toldurung.</string>
+    <string name="speech_bailian_missing">Tengshek › Modël › Awazliq kirgüzüsh tin Bailian ning API Key ni toldurung.</string>
     <string name="speech_bailian_remove">Saqlan\'ghan API Key ni öchürüsh</string>
     <string name="speech_live_save">Ulap ishlitish</string>
     <string name="speech_live_testing">Uliniwatidu…</string>

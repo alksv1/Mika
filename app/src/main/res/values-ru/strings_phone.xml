@@ -98,7 +98,6 @@
     <string name="phone_row_sub">Управляет приложениями на виртуальном экране через отладку по Wi-Fi</string>
     <string name="phone_wireless_off">Отладка по Wi-Fi выключена</string>
     <string name="phone_connecting">Подключение</string>
-    <string name="phone_error">Ошибка</string>
     <string name="phone_line_running">Подключено, можно работать с приложениями</string>
     <string name="phone_line_running_no_usb">Подключено; если пропадёт Wi-Fi, работа остановится, пока не включена «Отладка по USB»</string>
     <string name="phone_line_not_paired">Ещё не сопряжено; перед работой с приложениями это нужно сделать один раз</string>

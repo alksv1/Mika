@@ -1,9 +1,5 @@
 package com.wangzan101.mika.chat.ui
 
-import com.wangzan101.mika.core.frontdesk.DeskStep
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
-import com.wangzan101.mika.core.run.record.RunEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,8 +33,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wangzan101.mika.R
+import com.wangzan101.mika.core.frontdesk.DeskStep
 import com.wangzan101.mika.core.frontdesk.DeskTaskPhase
 import com.wangzan101.mika.core.frontdesk.DeskTaskView
+import com.wangzan101.mika.core.frontdesk.deskLine
+import com.wangzan101.mika.core.run.record.RunEvent
+import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.ui.components.cardSurface
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaShapes
@@ -70,20 +70,15 @@ internal fun LazyListScope.deskTaskCards(
 private fun DeskTaskCard(view: DeskTaskView, key: String, reduceMotion: Boolean, vm: ChatViewModel, onDetail: (String) -> Unit) {
     val style = deskPhaseStyle(view)
     val needsYou = view.state == DeskTaskPhase.NeedsYou && view.need != null
-    // 任务实际做过的事;任务不在跑(排队、刚收尾)时没有
-    val source = remember(view.taskId) { vm.runActivities(view.taskId) }
-    val activities = source?.collectAsState()?.value.orEmpty()
-    val steps = remember(activities) { deskActionSteps(activities, vm.toolLabels::label, vm.appLabel) }
     // 第二行只写此刻:要你处理写在等你做什么,排队写排第几,在做写最近做的那件事,还没做事写「正在准备」。
     // 不退回原话(上面的气泡就是它)。等手机座位时点这一句跳到占着手机的那个对话
-    val line = when {
-        view.jumpTo != null && view.line != null -> view.line
-        view.state == DeskTaskPhase.NeedsYou -> view.line ?: style.label
-        view.state == DeskTaskPhase.Queued -> style.label
-        else -> null
+    val line = when (view.state) {
+        DeskTaskPhase.NeedsYou -> view.line ?: style.label
+        DeskTaskPhase.Queued -> style.label
+        else -> view.line
     }
     TaskCard(
-        key, view.taskId, view.title, view.state, line, view.jumpTo?.let { to -> { vm.openConversation(to) } }, view.startedAt, steps,
+        key, view.taskId, view.title, view.state, line, view.jumpTo?.let { to -> { vm.openConversation(to) } }, view.startedAt, view.actions,
         reduceMotion, onStop = { vm.cancelDeskTask(view.taskId) }, onDetail = { onDetail(view.taskId) },
         need = if (needsYou) ({ DeskNeedCard(view, needCardKey(view.taskId), { vm.answerDeskTask(view.taskId, it) }, { vm.cancelDeskTask(view.taskId) }, vm) }) else null,
     )
@@ -156,13 +151,7 @@ internal fun TaskCard(
                 }
                 val shown = steps.takeLast(CARD_STEPS_SHOWN)
                 shown.forEachIndexed { i, step ->
-                    val last = i == shown.lastIndex
-                    val kind = when {
-                        !last -> StepKind.Done
-                        waiting -> StepKind.Waiting
-                        else -> StepKind.Current
-                    }
-                    DeskStepRow(step, startedAt, kind, last)
+                    DeskStepRow(step, startedAt, first = i == 0, last = i == shown.lastIndex, waiting = waiting)
                 }
             }
         }
@@ -217,5 +206,11 @@ internal fun deskActionSteps(
     if (activities.isEmpty()) return emptyList()
     val startedAt = activities.groupBy { it.step }.mapValues { (_, list) -> list.first().atMs }
     val ex = Exchange("", emptyList(), ExchangeStatus.Working, live = true, activities = activities)
-    return ChatReduce.rows(ex, toolLabel, appLabel).map { DeskStep(it.title, startedAt[it.step] ?: 0L) }
+    // ToolLabels 不认识的工具会原样返回内部名字。
+    val rows = ChatReduce.rows(ex, { name -> toolLabel(name).takeUnless { it == name } ?: tr(R.string.confirm_other) }, appLabel)
+    return rows.mapNotNull { row ->
+        val failed = row.subtitle.isNotBlank()
+        val text = if (failed) "${row.title} · ${row.subtitle}" else row.title
+        deskLine(text)?.let { DeskStep(it, startedAt[row.step] ?: 0L, failed, row.step) }
+    }
 }

@@ -8,13 +8,9 @@
     <string name="mcp_copy">Копировать</string>
     <string name="mcp_copy_config">Копировать конфигурацию MCP</string>
     <string name="mcp_copied">Скопировано</string>
-    <string name="mcp_notif_title">Доступ с компьютера включён</string>
-    <string name="mcp_notif_body">Ожидание подключений на порту %1$d в Wi-Fi и частных сетях</string>
-    <string name="mcp_turn_off">Выключить</string>
+    <string name="mcp_notif_title">Mika работает</string>
     <string name="mcp_usb_title">Подключение по USB</string>
     <string name="mcp_network_title">Подключение по Wi-Fi</string>
-    <string name="mcp_notif_body_usb">Подключено по USB через порт %1$d (только этот телефон)</string>
-    <string name="mcp_notif_body_both">Порт %1$d: по USB, а также в Wi-Fi и частных сетях</string>
     <string name="mcp_port_title">Порт прослушивания</string>
     <string name="mcp_port_dialog_sub">Смените, если порт по умолчанию занят другим сервисом на этом телефоне. Применяется сразу; компьютер переподключается по новому порту.</string>
     <string name="mcp_port_default">По умолчанию (%1$d)</string>

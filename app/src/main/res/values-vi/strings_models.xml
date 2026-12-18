@@ -276,7 +276,7 @@
     <string name="models_group_delete_body">Các vai trò đang dùng nó sẽ quay lại trạng thái chưa đặt, không có, hoặc mô hình chính.</string>
     <string name="models_group_used_by">Được dùng làm %1$s</string>
     <string name="models_group_member_context">Ngữ cảnh</string>
-    <string name="model_not_chat_capable">Mika không thể dùng mô hình này cho trò chuyện. Bạn vẫn có thể đánh dấu nó là chỉ dùng cho giọng nói bên dưới.</string>
+    <string name="model_not_chat_capable">Mika không thể dùng mô hình này cho trò chuyện.</string>
     <string name="tool_video_frames">Xem video</string>
     <string name="tool_video_info">Thông tin video</string>
     <string name="tool_video_save">Lưu video</string>

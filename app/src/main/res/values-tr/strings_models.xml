@@ -279,7 +279,7 @@
     <string name="models_group_used_by">%1$s olarak kullanılıyor</string>
     <string name="models_group_vision_needs_eyes">Bir görüntü grubu, görüntüleri görebilen en az bir model içermelidir.</string>
     <string name="models_groups">Model grupları</string>
-    <string name="model_not_chat_capable">Mika bu modeli sohbet için kullanamaz. Aşağıda yine de yalnızca ses olarak işaretleyebilirsiniz.</string>
+    <string name="model_not_chat_capable">Mika bu modeli sohbet için kullanamaz.</string>
     <string name="role_video">Video modeli</string>
     <string name="tool_share_video">Videoyu uygulamayla paylaş</string>
     <string name="tool_video_frames">Videoya bak</string>

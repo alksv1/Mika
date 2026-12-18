@@ -68,4 +68,4 @@ Yes. The app UI comes in English, Simplified Chinese, Traditional Chinese and a 
 ## Privacy
 
 **Where does my data go?**
-There is no Mika server: what you say and what's on your screen go only to the model provider you set up. API keys and memories are stored encrypted on the phone; conversations and run records stay on the device. See the [disclaimer and data privacy](disclaimer.en.md).
+There is no Mika server: what you say and what's on your screen go only to the model provider you set up. API keys are stored encrypted on the phone; memories, conversations and run records stay on the device. See the [disclaimer and data privacy](disclaimer.en.md).

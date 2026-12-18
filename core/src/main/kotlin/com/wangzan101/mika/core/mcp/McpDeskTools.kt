@@ -32,7 +32,7 @@ import java.util.Base64
  * 返回的文字就是那段对话看起来的样子(写法见 DeskTranscript),对方原样给用户看。
  *
  * [oauth] 是凭网页版 AI 授权来的那个客户端(没有时凭令牌);[legacyName] 是老一代协议握手时报的客户端名。
- * 认是哪个 AI(接它最近的对话)先看授权的客户端,再看它报的名字。
+ * 接最近的对话时先认授权的客户端或独立令牌的 [grantKey],都没有才认它报的名字。
  *
  * 一次调用攥多久不回由手机定([ExternalDesk.holdMs]),不让对方填:它的模型不知道自己的客户端多久会放弃。
  * [watch] 看得到这次请求的连接时,对方中途放弃(关掉连接)就不再等,记下它在多久时放弃的([ExternalDesk.gaveUp]),之后攥得更短。
@@ -41,6 +41,7 @@ class McpDeskTools(
     private val desk: ExternalDesk,
     private val oauth: RemoteOAuth.ClientRef? = null,
     private val watch: ConnectionWatch? = null,
+    private val grantKey: String? = null,
     private val legacyName: () -> String? = { null },
 ) : McpTools {
     /** 只说 Mika 是什么、怎么用;不给后台的工具清单(给了对方就按工具写步骤,替 Mika 定怎么做)。 */
@@ -116,11 +117,12 @@ class McpDeskTools(
         throw RemoteToolError(e.message.orEmpty())
     }
 
-    /** 先认授权过的客户端,再认它报的名字;都没有时算同一个「AI」。 */
+    /** 用独立令牌时,客户端名只供显示,同名或改名都不影响对话归属。 */
     private fun caller(client: String?): ExternalDesk.Caller {
         val named = (client ?: legacyName())?.trim()?.takeIf { it.isNotEmpty() }
         return when {
             oauth != null -> ExternalDesk.Caller("oauth:${oauth.id}", oauth.name)
+            grantKey != null -> ExternalDesk.Caller(grantKey, named ?: "AI")
             named != null -> ExternalDesk.Caller("mcp:$named", named)
             else -> ExternalDesk.Caller("mcp", "AI")
         }

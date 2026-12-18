@@ -98,7 +98,6 @@
     <string name="phone_row_sub">借用無線偵錯，在虛擬螢幕上操作 App</string>
     <string name="phone_wireless_off">無線偵錯已關</string>
     <string name="phone_connecting">正在連線</string>
-    <string name="phone_error">出錯了</string>
     <string name="phone_line_running">已連線，能操作手機 App</string>
     <string name="phone_line_running_no_usb">已連線；Wi-Fi 中斷後會停止，開啟「USB 偵錯」就不會</string>
     <string name="phone_line_not_paired">還沒配對，操作手機 App 前要設定一次</string>

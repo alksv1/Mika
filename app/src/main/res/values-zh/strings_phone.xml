@@ -98,7 +98,6 @@
     <string name="phone_row_sub">借用无线调试，在虚拟屏上操作 App</string>
     <string name="phone_wireless_off">无线调试已关</string>
     <string name="phone_connecting">正在连接</string>
-    <string name="phone_error">出错了</string>
     <string name="phone_line_running">已连接，能操作手机 App</string>
     <string name="phone_line_running_no_usb">已连接；Wi-Fi 断开后会停止，打开「USB 调试」就不会</string>
     <string name="phone_line_not_paired">还没配对，操作手机 App 前要设置一次</string>

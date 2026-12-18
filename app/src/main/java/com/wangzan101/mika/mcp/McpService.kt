@@ -2,7 +2,6 @@ package com.wangzan101.mika.mcp
 
 import com.wangzan101.mika.diag.MikaLog
 import android.app.Notification
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
@@ -14,7 +13,7 @@ import com.wangzan101.mika.task.TaskService
 
 /**
  * 电脑连接打开期间的前台服务:只为让进程在后台活着、端口一直开着;收到的任务照旧交给 [TaskService] 去跑。
- * 任务服务没任务时会自己退出,所以监听不放在它里面。常驻通知上能直接关掉电脑连接(两种都关)。
+ * 任务服务没任务时会自己退出,所以监听不放在它里面。常驻通知只显示「Mika 正常运行」,不塞技术细节。
  * 被系统回收后会重建(START_STICKY);开关都关了就当场退出。
  *
  * 电脑经 USB 调试打开、关掉 USB 方式也是起这个服务:清单里它对外开放,但要求调用方持有
@@ -54,24 +53,13 @@ class McpService : Service() {
     }
 
     private fun notification(): Notification {
-        val port = runtime.settings.port
-        val body = when {
-            runtime.remoteOn -> R.string.relay_notif_body
-            runtime.settings.enabled.value && runtime.usb.enabled.value -> R.string.mcp_notif_body_both
-            runtime.usb.enabled.value -> R.string.mcp_notif_body_usb
-            else -> R.string.mcp_notif_body
-        }
         val open = TaskService.openApp(this)
-        val off = PendingIntent.getService(this, 1, Intent(this, McpService::class.java).setAction(McpModes.ACTION_TURN_OFF),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return Notification.Builder(this, TaskService.CHANNEL_COMPUTER)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(tr(R.string.mcp_notif_title))
-            .setContentText(tr(body, port))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
-            .addAction(Notification.Action.Builder(null, tr(R.string.mcp_turn_off), off).build())
             .build()
     }
 

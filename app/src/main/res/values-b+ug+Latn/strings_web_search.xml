@@ -17,7 +17,7 @@
     <string name="web_search_invalid_endpoint">Sürüshtürüsh paramëtiri yoq HTTP yaki HTTPS tor adrësini kirgüzüng.</string>
     <string name="web_search_action">Tor bet izdesh</string>
     <string name="web_search_google_unavailable_provider">Google izdeshke asaslinishni %1$s da ishletkili bolmaydu, uninggha Gemini asasiy modëli kërek.</string>
-    <string name="web_search_google_unavailable_none">Google izdeshke asaslinish üchün «tengshek › modël» de Gemini asasiy modëlini seplesh kërek.</string>
+    <string name="web_search_google_unavailable_none">Google izdeshke asaslinish üchün «Tengshek › Modël» de Gemini asasiy modëlini seplesh kërek.</string>
     <string name="web_search_google_unavailable_value">Ishletkili bolmaydu</string>
     <string name="web_search_google_needs_gemini">Asasiy modëlni Gemini gha almashturghandin këyin ishletkili bolidu</string>
 </resources>

@@ -1,13 +1,22 @@
 package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.chat.ConversationStore
+import com.wangzan101.mika.chat.ui.deskActionSteps
 import com.wangzan101.mika.core.agent.AttachmentLines
 import com.wangzan101.mika.core.agent.Conversation
 import com.wangzan101.mika.core.agent.FailKind
+import com.wangzan101.mika.core.agent.RunProgress
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.agent.Turn
+import com.wangzan101.mika.core.frontdesk.DeskStep
 import com.wangzan101.mika.core.frontdesk.DeskTaskPort
 import com.wangzan101.mika.core.frontdesk.DispatchOutcome
+import com.wangzan101.mika.core.frontdesk.deskLine
+import com.wangzan101.mika.core.run.record.RunEvent
+import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
+import com.wangzan101.mika.settings.ui.StatusCopy
+import com.wangzan101.mika.task.ConfirmationCopy
+import com.wangzan101.mika.ui.ToolLabels
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +24,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
@@ -40,6 +51,7 @@ interface DeskRun {
     /** 这次运行在任务服务里的编号;同一个子会话里先后开的几次运行各不相同。 */
     val key: String
     val state: StateFlow<TaskState>
+    val activities: Flow<List<RunEvent.Activity>> get() = emptyFlow()
     /** 这次运行记进会话那一轮的编号([Turn.runId]);还没有时为 null。 */
     val runId: String? get() = null
 
@@ -80,6 +92,7 @@ class AppDeskTaskPort(
     /** 收尾后还在补写交代的会话(见 [com.wangzan101.mika.task.TaskCenterState.closing])。 */
     private val closing: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
     private val closingTimeoutMs: Long = DESK_CLOSING_TIMEOUT_MS,
+    private val appLabel: (String) -> String = { it },
 ) : DeskTaskPort {
     /** [adopted]:不是这里派的,是重开会话时接回的;它在不在服务里只看服务那份,不当成刚派出的占位。 */
     private class Followed(val state: MutableStateFlow<TaskState>, val queuedAt: Int?, val adopted: Boolean = false) {
@@ -92,6 +105,7 @@ class AppDeskTaskPort(
     }
 
     private val followed = HashMap<String, Followed>()
+    private val labels = ToolLabels()
 
     /** 派单时的名字记成子会话的标题(模型标记,用户改名照样优先);重开对话时 [DeskRegistry] 按它接回。 */
     override fun named(taskId: String, title: String) {
@@ -187,6 +201,26 @@ class AppDeskTaskPort(
 
     @Synchronized
     override fun followedTaskOf(runKey: String): String? = followed.entries.firstOrNull { it.value.runKey == runKey }?.key
+
+    override fun actions(taskId: String): Flow<List<DeskStep>> = flow {
+        // 派单时卡片就出现了。等 mirror 认准这次运行,再订阅它到目前为止的全部动作。
+        state(taskId)?.first { it != TaskState.Idle }
+        val run = live(taskId) ?: return@flow
+        val apps = mutableMapOf<String, String>()
+        run.activities.collect { activities ->
+            emit(deskActionSteps(activities, labels::label) { pkg -> apps.getOrPut(pkg) { appLabel(pkg) } })
+        }
+    }
+
+    override fun runningLine(state: TaskState.Running): String? {
+        deskLine(state.mcpConnector)?.let { return StatusCopy.callingMcp(it) }
+        val progress = state.progress
+        if (progress != null && progress !is RunProgress.Task) return StatusCopy.progress(progress)
+        return super.runningLine(state)
+            ?: state.tool?.let { tool -> labels.label(tool).takeUnless { it == tool } }
+    }
+
+    override fun confirmationPrompt(request: ConfirmationRequest) = ConfirmationCopy.deskPrompt(request, appLabel)
 
     override fun queuePosition(taskId: String): Int? {
         val live = current()

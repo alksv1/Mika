@@ -98,7 +98,6 @@
     <string name="phone_row_sub">Uygulamaları sanal ekranda kontrol etmek için kablosuz hata ayıklamayı kullanır</string>
     <string name="phone_wireless_off">Kablosuz hata ayıklama kapalı</string>
     <string name="phone_connecting">Bağlanıyor</string>
-    <string name="phone_error">Hata</string>
     <string name="phone_line_running">Bağlı ve uygulamaları kullanabilir</string>
     <string name="phone_line_running_no_usb">Bağlı; \“USB hata ayıklama\” açık değilse Wi-Fi düşünce durur</string>
     <string name="phone_line_not_paired">Henüz eşleştirilmedi; uygulamaları kullanmadan önce bir kez kurun</string>

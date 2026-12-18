@@ -2,7 +2,7 @@
 
 从 [architecture.md](architecture.md) 第 16 节拆出,按代码现状写,带类名和文件路径。
 
-原生豆包流式语音识别 2.0 可在语音输入页单独配置，实时上传 PCM 并返回中间全文；凭据独立加密，不经方舟聊天模型路径。协议、生命周期与测试限制见 [doubao-asr.md](doubao-asr.md)。
+原生豆包流式语音识别 2.0 在语音目录里是火山引擎服务的识别模型，在「语音服务」页填这家服务的凭据接入（还没迁移到语音目录的老装法仍在语音输入页「边说边转的语音服务」一组里配置），实时上传 PCM 并返回中间全文；凭据独立加密，不经方舟聊天模型路径。协议、生命周期与测试限制见 [doubao-asr.md](doubao-asr.md)。
 
 「千问实时语音识别」也在同一组里配置（设置页三个分页：自建服务、百炼·北京、百炼·新加坡），共用 `LiveSpeech`（`voice/LiveAsr.kt`）：文字控制消息加二进制 PCM，按住时边传边出字，松开后等服务端的结束事件（`stopped` / `task-finished`）才交出最终文字，断开或超时算失败，不把中间结果当最终文字发给模型。自建服务只填地址，百炼的 API Key 按地域独立加密，可选填业务空间 ID；保存前试连一次，不送音频。见 [live-asr.md](live-asr.md)。
 
@@ -128,7 +128,7 @@
 - **「自动」的顺序**(`SpeechResolver` 的 `SpeechChoice.Auto` 分支、`VoiceInput` 开会话,挑包在 `OnDeviceAuto`):① 手机自带识别能用 → 用它(能边说边出字,不变);② 否则,装好的、推荐给这次识别语言的语音包;③ 否则,装好的任意一个(按清单顺序,模型不支持这种语言时自动检测);④ 否则维持原来的 `Why.SystemNoResponse` / `Why.NoSystemNoModel`,提示里多一个「下载离线语音包」入口。
   只有自带识别不能用时才会走离线模型。
   「自动」没有备援链:`backupsFor` 只在选了具体模型时才返回链。
-- **通话不用语音包**:`CascadeEngine.listenRef` 把 `OnDevice` 模型排除掉,应用内通话和 AI 接打电话的听写模型列表里也不显示语音包;只装了语音包的用户,通话得到 `StandardBlocker.NoListenModel`,和只用手机自带识别的用户一样。整段识别放在通话里延迟太高,以后实测够快再单独放开。
+- **通话里哪些识别能用**:手机自带识别听不到通话的声音;本机语音包只用一次出整句的(`OnDeviceCatalog.callCapable`:SenseVoice、Dolphin),Whisper 这类逐字生成的太慢,`CascadeEngine.listenRef` 和通话的听写模型列表(`callListenOptions`)都把它们滤掉,只有它们时通话得到 `StandardBlocker.NoListenModel`。本机包排在链头时,语音输入选的云端模型接在后面(`CascadeEngine.listenBackups`),本机加载失败、一句超时(`SttSelectionController.CALL_ON_DEVICE_BUDGET_MS`)或包被删了,这一句改走云端,电话不断。
 - **界面**(`voice/ui/VoicePacksSection.kt`、`VoicePacksViewModel.kt`):「设置 › 模型 › 语音 › 语音输入 › 语音包」单独一页,每个包一行(名称、语言、大小或「已下载」),右边一个按钮(下载 / 取消带百分比 / 删除;有新版是更新加删除,损坏是重新下载),下载失败的原因写在那一行下面;最下面一行「通过镜像下载」。推荐给当前界面语言的排最前并标「推荐」。语音输入页(`voice/ui/SpeechInputPage.kt`)的「这台手机」一组只列装好的包,选着的包文件不在时也列出并标「需要下载」;最后一行「语音包」进这一页。不在首次启动时推销下载。
 
 `content-transcribe` 技能是 Agent 转写**音频文件**,和这里的语音输入是两件事,互不依赖。

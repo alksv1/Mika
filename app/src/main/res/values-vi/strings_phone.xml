@@ -98,7 +98,6 @@
     <string name="phone_row_sub">Dùng gỡ lỗi qua Wi-Fi để điều khiển ứng dụng trên màn hình ảo</string>
     <string name="phone_wireless_off">Gỡ lỗi qua Wi-Fi đang tắt</string>
     <string name="phone_connecting">Đang kết nối</string>
-    <string name="phone_error">Lỗi</string>
     <string name="phone_line_running">Đã kết nối và có thể dùng ứng dụng</string>
     <string name="phone_line_running_no_usb">Đã kết nối; sẽ dừng nếu Wi-Fi mất trừ khi “Gỡ lỗi USB” đang bật</string>
     <string name="phone_line_not_paired">Chưa ghép nối; hãy thiết lập một lần trước khi dùng ứng dụng</string>

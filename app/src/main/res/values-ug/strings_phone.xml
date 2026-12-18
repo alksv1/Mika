@@ -98,7 +98,6 @@
     <string name="phone_row_sub">سىمسىز سازلاشتىن پايدىلىنىپ، مەۋھۇم ئېكراندا ئەپلەرنى مەشغۇلات قىلىدۇ</string>
     <string name="phone_wireless_off">سىمسىز سازلاش تاقاق</string>
     <string name="phone_connecting">ئۇلىنىۋاتىدۇ</string>
-    <string name="phone_error">خاتالىق كۆرۈلدى</string>
     <string name="phone_line_running">ئۇلاندى، تېلېفون ئەپلىرىنى مەشغۇلات قىلالايدۇ</string>
     <string name="phone_line_running_no_usb">ئۇلاندى؛ Wi-Fi ئۈزۈلسە توختايدۇ، «USB سازلاش» نى ئاچسىڭىز توختىمايدۇ</string>
     <string name="phone_line_not_paired">تېخى جۈپلەنمىگەن، تېلېفون ئەپلىرىنى مەشغۇلات قىلىشتىن بۇرۇن بىر قېتىم تەڭشەش كېرەك</string>

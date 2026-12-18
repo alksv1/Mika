@@ -62,8 +62,8 @@
     <string name="net_proxy_container_only">https:// wakaletchi peqet «höjjet we hësablash muhiti» diki buyruqlarghila ishlitilidu, Mukaning öz ulinishi burunqidekla biwasite ulinidu. Hemmisini wakaletchi arqiliq ötküzmekchi bolsingiz, http:// yaki socks5:// ni ishliting.</string>
     <string name="net_proxy_browser_unsupported">Bu tëlëfondiki WebView ayrim wakaletchi tengsheshni qollimaydu, ichki torkörgü biwasite ulinidu.</string>
     <string name="net_proxy_browser_socks_auth">Ichki torkörgü hësabat we parol telep qilidighan SOCKS wakaletchini ishlitelmeydu, u biwasite ulinidu.</string>
-    <string name="net_proxy_unreachable">Tor wakaletchisige ulan\'ghili bolmidi yaki wakaletchi bu telepni yollap bermidi. Wakaletchining ochuq yaki emeslikini, tengshek › aliy › tor wakaletchisi diki adrësning toghra yaki emeslikini tekshürüng.</string>
-    <string name="net_proxy_auth_failed">Tor wakaletchisi hësabat yaki parolni ret qildi, tengshek › aliy › tor wakaletchisi din tekshürüng.</string>
+    <string name="net_proxy_unreachable">Tor wakaletchisige ulan\'ghili bolmidi yaki wakaletchi bu telepni yollap bermidi. Wakaletchining ochuq yaki emeslikini, Tengshek › Aliy › Tor wakaletchisi diki adrësning toghra yaki emeslikini tekshürüng.</string>
+    <string name="net_proxy_auth_failed">Tor wakaletchisi hësabat yaki parolni ret qildi, Tengshek › Aliy › Tor wakaletchisi din tekshürüng.</string>
     <string name="sandbox_usage">Ishlitilgen boshluq</string>
     <string name="sandbox_usage_total_value">Jem\'iy %1$s</string>
     <string name="sandbox_usage_runtime">Ijra muhiti</string>

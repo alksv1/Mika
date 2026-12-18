@@ -98,7 +98,6 @@
     <string name="phone_row_sub">Usa a depuração wireless para controlar apps em uma tela virtual</string>
     <string name="phone_wireless_off">Depuração wireless desativada</string>
     <string name="phone_connecting">Conectando</string>
-    <string name="phone_error">Erro</string>
     <string name="phone_line_running">Conectado e pronto para usar apps</string>
     <string name="phone_line_running_no_usb">Conectado; para se o Wi-Fi cair, a menos que a “Depuração USB” esteja ativada</string>
     <string name="phone_line_not_paired">Ainda não pareado; configure uma vez antes de usar apps</string>

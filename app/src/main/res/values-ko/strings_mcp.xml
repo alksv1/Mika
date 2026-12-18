@@ -8,13 +8,9 @@
     <string name="mcp_copy">복사</string>
     <string name="mcp_copy_config">MCP 설정 복사</string>
     <string name="mcp_copied">복사했어요</string>
-    <string name="mcp_notif_title">컴퓨터 접속이 켜져 있어요</string>
-    <string name="mcp_notif_body">Wi-Fi와 사설 네트워크의 %1$d번 포트에서 대기 중</string>
-    <string name="mcp_turn_off">끄기</string>
+    <string name="mcp_notif_title">Mika 작동 중</string>
     <string name="mcp_usb_title">USB로 연결</string>
     <string name="mcp_network_title">Wi-Fi로 연결</string>
-    <string name="mcp_notif_body_usb">USB로 %1$d번 포트에 연결됨 (이 휴대전화 전용)</string>
-    <string name="mcp_notif_body_both">%1$d번 포트: USB, 그리고 Wi-Fi와 사설 네트워크</string>
     <string name="mcp_port_title">수신 포트</string>
     <string name="mcp_port_dialog_sub">기본 포트가 이 휴대폰의 다른 서비스에 사용 중일 때 변경하세요. 즉시 적용되며 컴퓨터는 새 포트로 다시 연결합니다.</string>
     <string name="mcp_port_default">기본(%1$d)</string>

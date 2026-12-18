@@ -103,8 +103,6 @@ class ChatViewModel(
     internal val runState: (String) -> StateFlow<TaskState>? = { null },
     /** 该对话正在跑的任务自己的接管进度;主聊天的问题卡替正在办的一件事画接管按钮时用。 */
     internal val runStage: (String) -> StateFlow<Takeover.Stage>? = { null },
-    /** 该对话正在跑的任务实际做过的事(运行过程页同一份);前台派出的任务卡片按它列步骤。 */
-    internal val runActivities: (String) -> StateFlow<List<RunEvent.Activity>>? = { null },
     /** 运行记录里记下的发起方(`RunOrigin` 小写名,手机上发起的为 null);对话页按它在气泡上方写来源。在 IO 线程上读。 */
     internal val runOrigin: suspend (runId: String) -> String? = { null },
     /** 任务结束后补上的记忆与技能提示,按运行编号。 */
@@ -226,10 +224,12 @@ class ChatViewModel(
     /** 有没有可用的声音模型;没有时不显示朗读入口。 */
     val canSpeak: StateFlow<Boolean> get() = voiceReady
 
-    fun speak(text: String) {
+    fun speak(text: String) = launchPlayback { speakText(text) }
+
+    private fun launchPlayback(play: suspend () -> Unit) {
         scope.launch {
             try {
-                speakText(text)
+                play()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -240,10 +240,10 @@ class ChatViewModel(
 
     fun stopSpeaking() = stopVoice()
 
-    /** 播放这一轮生成的一段音频;没有对话编号时不做。 */
-    fun playAudio(path: String) {
-        val id = _ui.value.conversationId ?: return
-        scope.launch { playAudio(id, path) }
+    /** 播放这一轮生成的音频;前台汇报时从任务子会话 [owner] 的工作区读。 */
+    fun playAudio(path: String, owner: String? = null) {
+        val id = owner ?: _ui.value.conversationId ?: return
+        launchPlayback { playAudio.invoke(id, path) }
     }
 
     /** 用系统播放器打开这一轮生成的一段视频;文件在 [owner] 那条对话(前台汇报时是任务子会话)的工作区,null 为当前对话。 */
