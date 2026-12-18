@@ -1521,8 +1521,8 @@ class DeskChatOpsTest {
         gate.complete(Unit)
         runCurrent()
 
-        assertEquals("Deleting A must not invoke the model for its queued message", listOf("first"), brain.replies)
-        assertTrue("Deleting A must not dispatch its queued task", h.port.dispatched.isEmpty())
+        assertEquals("Model requests and task dispatches after deleting A",
+            listOf("first") to emptyList<String>(), brain.replies to h.port.dispatched)
         assertTrue(h.store.turns(id).isEmpty())
         assertTrue(h.vm.pendingReplyTitles.value.isEmpty())
         assertTrue(h.drawer().running.isEmpty())
