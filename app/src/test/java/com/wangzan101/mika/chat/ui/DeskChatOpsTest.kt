@@ -46,6 +46,7 @@ import com.wangzan101.mika.core.model.usage.UsagePurpose
 import com.wangzan101.mika.core.model.usage.UsageSink
 import com.wangzan101.mika.core.model.usage.UsageSource
 import com.wangzan101.mika.core.model.usage.metered
+import com.wangzan101.mika.frontdesk.DeskNotifier
 import com.wangzan101.mika.i18n.ChineseTexts
 import com.wangzan101.mika.settings.AccessibilityState
 import com.wangzan101.mika.settings.ModelChoice
@@ -153,7 +154,22 @@ class DeskChatOpsTest {
     private class Harness(
         val vm: ChatViewModel, val store: ConversationStore, val port: FakePort, val sunk: MutableList<Pair<String, DeskReport>>,
         val desk: (String) -> FrontDesk,
-    )
+    ) {
+        fun drawer(): DrawerSections {
+            val id = vm.ui.value.conversationId
+            val current = CurrentConversation(id, vm.busy(), ChatCopy.title(vm.ui.value.exchanges), "")
+            return drawerSections(vm.withDrafts(store.list(includeArchived = true)).filter { it.id !in vm.deleted.value },
+                current, vm.otherRunning.value, vm::runningGoal, 0L)
+        }
+
+        fun openDrawerConversation(id: String) {
+            val sections = drawer()
+            val row = (sections.running + sections.recent).singleOrNull { it.id == id }
+                ?: error("Conversation $id is missing from the drawer")
+            assertTrue(row.enabled)
+            if (row.running) vm.switchTo(requireNotNull(row.id)) else vm.openConversation(requireNotNull(row.id))
+        }
+    }
 
     private fun TestScope.harness(
         brain: DeskBrain?,
@@ -168,11 +184,16 @@ class DeskChatOpsTest {
         autoRead: StateFlow<Boolean> = MutableStateFlow(false),
         speakText: suspend (String) -> Unit = {},
         playAudio: suspend (String, String) -> Unit = { _, _ -> },
+        clock: () -> Long = System::currentTimeMillis,
+        recordReport: suspend (String, DeskReport) -> Unit = { _, _ -> },
     ): Harness {
         val port = FakePort()
         val sunk = mutableListOf<Pair<String, DeskReport>>()
         val sink = object : DeskSink {
-            override suspend fun record(conversationId: String, report: DeskReport) { sunk += conversationId to report }
+            override suspend fun record(conversationId: String, report: DeskReport) {
+                sunk += conversationId to report
+                recordReport(conversationId, report)
+            }
         }
         val desks = HashMap<String, Pair<FrontDesk, DeskLedger>>()
         fun entry(id: String) = desks.getOrPut(id) {
@@ -192,7 +213,7 @@ class DeskChatOpsTest {
             io = io, desk = deps, sandboxReady = MutableStateFlow(true), mainModels = mainModels,
             removeConversation = deleter(store)::delete,
             sharedDrafts = sharedDrafts, importAttachments = importAttachments, branchWorkspace = branchWorkspace,
-            autoRead = autoRead, speakText = speakText, playAudio = playAudio).also { runCurrent() }
+            autoRead = autoRead, speakText = speakText, playAudio = playAudio, clock = clock).also { runCurrent() }
         return Harness(vm, store, port, sunk) { entry(it).first }
     }
 
@@ -251,24 +272,37 @@ class DeskChatOpsTest {
         val nextChunk = CompletableDeferred<Unit>()
         val finish = CompletableDeferred<Unit>()
         val finishQueued = CompletableDeferred<Unit>()
+        val reportWritten = CompletableDeferred<Unit>()
+        var now = 1_000L
+        val store = ConversationStore(tmp.newFolder(), clock = { now })
+        val notifier = DeskNotifier(store) { reportWritten.complete(Unit) }
         val h = harness(ScriptBrain({ text, ctx ->
-            if (text == "first") {
-                ctx.say("partial")
-                nextChunk.await()
-                ctx.say(" more")
-                finish.await()
-                ctx.say(" done")
-            } else {
-                ctx.say("queued")
-                finishQueued.await()
-                ctx.say(" reply")
+            when (text) {
+                "history A" -> {
+                    ctx.callTool(DeskTools.DISPATCH, dispatch(text, "old task"))
+                    ctx.say("reply A")
+                }
+                "first" -> {
+                    ctx.say("partial")
+                    nextChunk.await()
+                    ctx.say(" more")
+                    finish.await()
+                    ctx.say(" done")
+                }
+                else -> {
+                    ctx.say("queued")
+                    finishQueued.await()
+                    ctx.say(" reply")
+                }
             }
-        }))
-        h.store.append("a", Turn("history A", "reply A", DeskTurn.STATUS))
+        }), store = store, clock = { now }, recordReport = notifier::record)
         h.store.append("b", Turn("history B", "reply B", DeskTurn.STATUS))
         val vm = h.vm
         vm.pageShown(true)
         vm.openConversation("a")
+        assertTrue(vm.send("history A", ok))
+        runCurrent()
+        now = 2_000L
         vm.input("first")
         vm.submitComposer(ok) { error("Unexpected edit confirmation") }
         runCurrent()
@@ -276,19 +310,22 @@ class DeskChatOpsTest {
         vm.submitComposer(ok) { error("Unexpected edit confirmation") }
         runCurrent()
 
-        val goals = listOf("history A", "first", "queued")
+        val goals = listOf("history A", "first", "queued", "")
         val before = vm.ui.value.exchanges
-        assertEquals(goals, before.map { it.goal })
+        assertEquals(goals.dropLast(1), before.map { it.goal })
         assertEquals(listOf("reply A", "partial", ""), before.map { it.deskReply })
         assertTrue(before.drop(1).all { it.status == ExchangeStatus.Working })
         assertEquals(listOf("history A"), h.store.turns("a").map { it.userText })
 
-        vm.openConversation("b")
+        h.openDrawerConversation("b")
         runCurrent()
+        now = 3_000L
+        h.port.states.getValue("child-1").value = TaskState.Succeeded("old task report")
+        reportWritten.await()
         assertEquals(listOf("history B"), vm.ui.value.exchanges.map { it.goal })
-        vm.openConversation("a")
+        h.openDrawerConversation("a")
         runCurrent()
-        assertEquals("Returning from the drawer should restore both replies and their working state", before, vm.ui.value.exchanges)
+        assertEquals(listOf("reply A", "partial", "", "old task report"), vm.ui.value.exchanges.map { it.deskReply })
 
         nextChunk.complete(Unit)
         runCurrent()
@@ -301,9 +338,9 @@ class DeskChatOpsTest {
         assertEquals(listOf("reply B"), vm.ui.value.exchanges.map { it.deskReply })
         vm.openConversation("a")
         runCurrent()
-        assertEquals(listOf("reply A", "partial more done", "queued"), vm.ui.value.exchanges.map { it.deskReply })
-        assertEquals(before.map { it.runId }, vm.ui.value.exchanges.map { it.runId })
-        assertEquals(ExchangeStatus.Working, vm.ui.value.exchanges.last().status)
+        assertEquals(listOf("reply A", "partial more done", "queued", "old task report"), vm.ui.value.exchanges.map { it.deskReply })
+        assertEquals(before.map { it.runId }, vm.ui.value.exchanges.dropLast(1).map { it.runId })
+        assertEquals(ExchangeStatus.Working, vm.ui.value.exchanges[2].status)
 
         vm.openConversation("b")
         finishQueued.complete(Unit)
@@ -314,7 +351,7 @@ class DeskChatOpsTest {
 
         val turns = h.store.turns("a")
         assertEquals(goals, turns.map { it.userText })
-        assertEquals(listOf("reply A", "partial more done", "queued reply"), turns.map { it.outcome })
+        assertEquals(listOf("reply A", "partial more done", "queued reply", "old task report"), turns.map { it.outcome })
         assertEquals(turns.map { it.runId }, vm.ui.value.exchanges.map { it.runId })
         assertEquals(turns.map { it.outcome }, vm.ui.value.exchanges.map { it.deskReply })
         assertTrue(vm.ui.value.exchanges.all { it.status is ExchangeStatus.Done })
@@ -329,16 +366,18 @@ class DeskChatOpsTest {
             finish.await()
         })
         val h = harness(brain)
-        h.store.append("a", Turn("history A", "reply A", DeskTurn.STATUS))
         h.store.append("b", Turn("history B", "reply B", DeskTurn.STATUS))
         val vm = h.vm
         vm.pageShown(true)
-        vm.openConversation("a")
-        assertTrue(vm.send("repeat", ok))
+        vm.newConversation()
+        val a = requireNotNull(vm.ui.value.conversationId)
+        vm.input("repeat")
+        vm.submitComposer(ok) { error("Unexpected edit confirmation") }
         runCurrent()
-        vm.openConversation("b")
+        assertTrue(h.store.turns(a).isEmpty())
+        h.openDrawerConversation("b")
         runCurrent()
-        vm.openConversation("a")
+        h.openDrawerConversation(a)
         runCurrent()
         val thinking = vm.ui.value.exchanges.last()
         assertEquals("repeat", thinking.goal)
@@ -351,23 +390,23 @@ class DeskChatOpsTest {
         startReply.complete(Unit)
         runCurrent()
         assertEquals(listOf("reply B"), vm.ui.value.exchanges.map { it.deskReply })
-        vm.openConversation("a")
+        h.openDrawerConversation(a)
         runCurrent()
-        assertEquals(listOf("reply A", "partial", "", ""), vm.ui.value.exchanges.map { it.deskReply })
+        assertEquals(listOf("partial", "", ""), vm.ui.value.exchanges.map { it.deskReply })
         val sentIds = vm.ui.value.exchanges.map { it.runId }
 
         vm.stopAll()
         runCurrent()
         assertEquals(listOf("repeat"), brain.replies)
-        val turns = h.store.turns("a")
-        assertEquals(listOf("history A", "repeat", "repeat", "repeat"), turns.map { it.userText })
-        assertEquals(listOf("reply A", "partial", "", ""), turns.map { it.outcome })
+        val turns = h.store.turns(a)
+        assertEquals(listOf("repeat", "repeat", "repeat"), turns.map { it.userText })
+        assertEquals(listOf("partial", "", ""), turns.map { it.outcome })
         assertEquals(sentIds, turns.map { it.runId })
         assertEquals(sentIds, vm.ui.value.exchanges.map { it.runId })
         assertTrue(vm.ui.value.exchanges.all { it.status is ExchangeStatus.Done })
 
         vm.openConversation("b")
-        vm.openConversation("a")
+        h.openDrawerConversation(a)
         runCurrent()
         assertEquals(sentIds, vm.ui.value.exchanges.map { it.runId })
         assertEquals(turns.map { it.outcome }, vm.ui.value.exchanges.map { it.deskReply })
