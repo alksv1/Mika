@@ -14,6 +14,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -100,6 +101,61 @@ class BackupEngineTest {
         val out = ByteArrayOutputStream()
         engine(filesDir, prefsDir, exportCipher).export { out }
         return out.toByteArray()
+    }
+
+    @Test fun keptConversationFilesRoundTripWithTheirOriginalNames() {
+        val report = "Report\n明细\n".toByteArray()
+        val chat = """{"messages":[]}"""
+        val prefs = """<map><string name="theme_mode">DARK</string></map>"""
+        val keptDir = "conversation-files/abc/d0a8f860-f779-4af5-93a0-98c5e3437108"
+        for (name in listOf("report.v2.txt", "report..txt")) {
+            val srcFiles = tmp.newFolder()
+            val srcPrefs = tmp.newFolder()
+            srcFiles.write("$keptDir/$name", report)
+            srcFiles.write("conversations/abc.json", chat)
+            srcPrefs.write("plain.xml", prefs)
+            val zip = exportBytes(srcFiles, srcPrefs)
+            val archive = readZip(zip)
+            assertArrayEquals(report, archive.getValue("files/$keptDir/$name"))
+
+            val dstFiles = tmp.newFolder()
+            val dstPrefs = tmp.newFolder()
+            engine(dstFiles, dstPrefs, importCipher).import(ByteArrayInputStream(zip), replace = false)
+
+            assertEquals(listOf(name), File(dstFiles, keptDir).list()?.toList())
+            assertArrayEquals(report, File(dstFiles, "$keptDir/$name").readBytes())
+            assertEquals(chat, File(dstFiles, "conversations/abc.json").readText())
+            assertArrayEquals(archive.getValue("shared_prefs/plain.xml"), File(dstPrefs, "plain.xml").readBytes())
+        }
+    }
+
+    @Test fun unsafeEntryNamesAreRejectedBeforeReplacingFiles() {
+        val srcFiles = tmp.newFolder()
+        srcFiles.write("notes/report.txt", "incoming")
+        val archive = readZip(exportBytes(srcFiles, tmp.newFolder()))
+        val manifest = Json.decodeFromString(BackupManifest.serializer(), archive.getValue("manifest.json").decodeToString())
+        val entry = manifest.entries.single()
+
+        val dstFiles = tmp.newFolder()
+        val dst = engine(dstFiles, tmp.newFolder(), importCipher)
+        val local = dstFiles.write("local.txt", "keep")
+        val unsafePaths = listOf(
+            "files/../local.txt", "files/notes/../local.txt", "files/notes/..",
+            "shared_prefs/../local.xml", "files/notes\\report.txt", "/files/report.txt", "files/notes/", " ",
+        )
+        for (path in unsafePaths) {
+            val changed = manifest.copy(entries = listOf(entry.copy(path = path)))
+            val zip = writeZip(mapOf(
+                "manifest.json" to Json.encodeToString(BackupManifest.serializer(), changed).toByteArray(),
+                path to archive.getValue(entry.path),
+            ))
+
+            val error = assertThrows(BackupException::class.java) {
+                dst.import(ByteArrayInputStream(zip), replace = true)
+            }
+            assertEquals("Backup has an unsafe entry name: $path", error.message)
+            assertEquals("keep", local.readText())
+        }
     }
 
     @Test fun roundTripRestoresProvidersChatsSkillsAndMemory() {
