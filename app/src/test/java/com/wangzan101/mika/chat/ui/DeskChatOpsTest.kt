@@ -335,6 +335,10 @@ class DeskChatOpsTest {
         h.openDrawerConversation("a")
         runCurrent()
         assertEquals(listOf("reply A", "partial", "", "old task report"), vm.ui.value.exchanges.map { it.deskReply })
+        h.openDrawerConversation("b")
+        val hit = store.search.search("old task report", store.list()).hits.single()
+        vm.openConversationAt(hit.id, requireNotNull(hit.target))
+        assertEquals("r3", chatTargetKey(vm.ui.value.exchanges, requireNotNull(vm.jump.value).target))
         val restored = vm.ui.value.exchanges
         vm.refresh()
         assertEquals(restored, vm.ui.value.exchanges)
@@ -1489,7 +1493,12 @@ class DeskChatOpsTest {
 
     @Test fun deletingConversationDiscardsStreamingAndQueuedReplies() = runTest {
         val gate = CompletableDeferred<Unit>()
-        val brain = ScriptBrain({ _, ctx -> ctx.say("partial"); gate.await(); ctx.say(" done") })
+        val brain = ScriptBrain({ text, ctx ->
+            if (text == "first") {
+                ctx.say("partial")
+                gate.await()
+            } else ctx.callTool(DeskTools.DISPATCH, dispatch(text, "queued task"))
+        })
         val h = harness(brain)
         h.store.append("other", Turn("prior", "ok", DeskTurn.STATUS))
         h.vm.newConversation()
@@ -1512,6 +1521,8 @@ class DeskChatOpsTest {
         gate.complete(Unit)
         runCurrent()
 
+        assertEquals("Deleting A must not invoke the model for its queued message", listOf("first"), brain.replies)
+        assertTrue("Deleting A must not dispatch its queued task", h.port.dispatched.isEmpty())
         assertTrue(h.store.turns(id).isEmpty())
         assertTrue(h.vm.pendingReplyTitles.value.isEmpty())
         assertTrue(h.drawer().running.isEmpty())
