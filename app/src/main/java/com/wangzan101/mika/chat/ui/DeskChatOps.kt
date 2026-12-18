@@ -30,6 +30,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -72,6 +73,8 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
     private val _ui = session._ui
     private val turns = deps.turns ?: DeskTurns(vm.store, deps.executor, deps.title, vm.scope, vm.io)
     private val lines = HashMap<String, DeskChatOps>()
+    private val _pendingTitles = MutableStateFlow<Map<String, String>>(emptyMap())
+    val pendingTitles = _pendingTitles.asStateFlow()
     private val shown = MutableStateFlow(false)
     private val children = ConcurrentHashMap<String, Boolean>()
 
@@ -96,18 +99,36 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
         val epoch = vm.store.epoch(conversationId)
         return synchronized(lines) {
             lines[conversationId]?.takeIf { it.epoch == epoch }
-                ?: DeskChatOps(conversationId, vm, session, deps, this, turns.line(conversationId)).also { lines[conversationId] = it }
+                ?: DeskChatOps(conversationId, vm, session, deps, this, turns.line(conversationId)).also {
+                    lines[conversationId] = it
+                    _pendingTitles.update { titles -> titles - conversationId }
+                }
         }
     }
 
-    /** 切回对话时，接上还没写进历史的文字回复（含排队消息）。 */
-    fun withPendingReplies(conversationId: String, saved: List<Exchange>): List<Exchange> {
-        val line = synchronized(lines) { lines[conversationId] } ?: return saved
+    /** 侧栏用第一条待回复的原话认出还没落盘的聊天。旧代次的收尾不能改它。 */
+    fun pendingTitleChanged(conversationId: String, line: DeskChatOps, title: String?) = synchronized(lines) {
+        if (lines[conversationId] === line) {
+            _pendingTitles.update { if (title == null) it - conversationId else it + (conversationId to title) }
+        }
+    }
+
+    /** 接上还没写进历史的文字回复（含排队消息）；[tracked] 是屏上其余尚未匹配到历史的行。 */
+    fun withPendingReplies(conversationId: String, saved: List<Exchange>, tracked: List<Exchange> = emptyList()): List<Exchange> {
+        val line = synchronized(lines) { lines[conversationId] } ?: return saved + tracked
         val pending = line.pendingReplies()
-        if (pending.isEmpty() || line.epoch != vm.store.epoch(conversationId)) return saved
+        if (pending.isEmpty() || line.epoch != vm.store.epoch(conversationId)) return saved + tracked
         // 写完后回话协程才退出，重读历史时可能同时拿到两份。
         val savedIds = saved.mapTo(HashSet()) { it.runId }
-        return saved + pending.filterNot { it.runId in savedIds }
+        val pendingIds = pending.mapTo(HashSet()) { it.runId }
+        val merged = saved.toMutableList()
+        for (reply in pending) {
+            if (reply.runId in savedIds) continue
+            // 和落盘一样按发言时刻插回去，同一时刻保留已在列表里的顺序。
+            val after = merged.indexOfLast { (it.timeMs ?: Long.MIN_VALUE) <= reply.startedAt }
+            merged.add(after + 1, reply)
+        }
+        return merged + tracked.filterNot { it.runId in pendingIds }
     }
 
     /** 问题卡上点了一个选项:原话直接回给屏上这条会话派出的任务 [taskId],不经前台模型。 */
@@ -140,7 +161,12 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
             vm.store.deletions.collect { id ->
                 children.remove(id)
                 val line = synchronized(lines) { lines[id] }
-                if (line != null && line.epoch != vm.store.epoch(id)) synchronized(lines) { if (lines[id] === line) lines.remove(id) }
+                if (line != null && line.epoch != vm.store.epoch(id)) synchronized(lines) {
+                    if (lines[id] === line) {
+                        lines.remove(id)
+                        _pendingTitles.update { it - id }
+                    }
+                }
             }
         }
     }
@@ -237,7 +263,10 @@ internal class DeskChatOps(
             deskReply = "",
             editHistory = editHistory,
         )
-        synchronized(pendingText) { pendingText[runId] = row }
+        synchronized(pendingText) {
+            pendingText[runId] = row
+            if (pendingText.size == 1) page.pendingTitleChanged(conversationId, this, text)
+        }
         _ui.update {
             if (it.conversationId != null && it.conversationId != conversationId) it
             else it.copy(conversationId = conversationId, exchanges = it.exchanges + row, blocked = null)
@@ -268,7 +297,10 @@ internal class DeskChatOps(
             replies -= job
             // 停在排队里、还没开始回的一句:这一轮也收尾,不一直转圈
             if (cause != null) update(runId) { if (it.status == ExchangeStatus.Working) it.copy(status = ExchangeStatus.Done(it.deskReply.orEmpty(), null)) else it }
-            synchronized(pendingText) { pendingText.remove(runId) }
+            synchronized(pendingText) {
+                pendingText.remove(runId)
+                page.pendingTitleChanged(conversationId, this, pendingText.values.firstOrNull()?.goal)
+            }
         }
         return true
     }
