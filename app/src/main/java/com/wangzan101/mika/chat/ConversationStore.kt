@@ -1,7 +1,6 @@
 package com.wangzan101.mika.chat
 
 import android.content.Context
-import com.wangzan101.mika.cap.sandbox.FileTooLarge
 import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.core.agent.NoticeTurn
 import com.wangzan101.mika.core.run.record.RunMetricsStore
@@ -51,14 +50,14 @@ class ConversationStore private constructor(
     private val dir: File,
     private val clock: () -> Long,
     private val readConversation: (File) -> String,
-    private val keptFiles: KeptFiles.BranchFiles?,
+    private val keptFiles: KeptFiles.History?,
 ) {
     constructor(dir: File, clock: () -> Long = System::currentTimeMillis, readConversation: (File) -> String = { it.readText() }) :
         this(dir, clock, readConversation, null)
 
-    internal constructor(dir: File, keptFiles: KeptFiles.BranchFiles) : this(dir, System::currentTimeMillis, { it.readText() }, keptFiles)
+    internal constructor(dir: File, keptFiles: KeptFiles.History) : this(dir, System::currentTimeMillis, { it.readText() }, keptFiles)
 
-    constructor(context: Context) : this(File(context.filesDir, "conversations"), KeptFiles.branchFiles(context))
+    constructor(context: Context) : this(File(context.filesDir, "conversations"), KeptFiles.history(context))
 
     fun newConversation(): String = UUID.randomUUID().toString()
 
@@ -361,7 +360,7 @@ class ConversationStore private constructor(
      * 删掉一个对话存下的一切:对话文件、标题、置顶、网页来源、分支来源,以及写到一半的临时文件和挪到一边的损坏文件。
      * 删之前先把代次持久加一(和写入同一把锁):旧任务随后收尾或恢复补写的那一轮,因代次过期被丢弃,不会把对话写回来。
      * 代次写不进去就不删,不会出现「历史删了、代次还是旧的」;代次文件本身不在删除范围里,删完仍然留着。
-     * 删了什么都发一次 [changes] 和 [deletions]。
+     * 删完后清理已没有历史引用的私有文件，并发出 [changes] 和 [deletions]。
      * 对话的工作区、定时任务、在跑的任务不归这里管,见 [ConversationDeleter]。
      */
     @Synchronized
@@ -372,6 +371,9 @@ class ConversationStore private constructor(
             throw IOException("Cannot persist conversation epoch")
         }
         bumpArchiveVersion(conversationId)
+        val removedFiles = if (keptFiles == null) emptyList() else {
+            runCatching { records(conversationId).flatMap { it.second } }.getOrDefault(emptyList())
+        }
         val main = file(conversationId).name
         val metadata = setOf(titleFile(conversationId).name, pinFile(conversationId).name,
             pageFile(conversationId).name, branchFile(conversationId).name, branchFile(conversationId).name + ".tmp", archiveFile(conversationId).name,
@@ -386,6 +388,7 @@ class ConversationStore private constructor(
             if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) throw IOException("Unexpected conversation directory: ${file.name}")
             Files.deleteIfExists(path)
         }
+        cleanKeptFiles(conversationId, removedFiles, deleting = true)
         usageRevision.value++
         deleted += safe(conversationId)
         liveDeskParents.remove(safe(conversationId))
@@ -397,6 +400,27 @@ class ConversationStore private constructor(
         if (_current.value == CurrentChat.Open(safe(conversationId))) setCurrent(null)
         _changes.tryEmit(conversationId)
         _deletions.tryEmit(conversationId)
+    }
+
+    /** 先写历史，再在同一把锁内检查剩下的引用；有对话读不到时保留候选文件。 */
+    private fun cleanKeptFiles(conversationId: String, removed: List<SharedFile>, deleting: Boolean = false) {
+        val kept = keptFiles ?: return
+        runCatching {
+            val candidates = removed.mapNotNullTo(mutableSetOf()) {
+                kept.file(it.uri)?.takeIf { file -> deleting || !kept.isOwnedBy(file, conversationId) }
+            }
+            if (deleting) candidates += kept.owned(conversationId)
+            if (candidates.isEmpty()) return
+            val remaining = allRecords()
+            if (remaining.hasReadFailures) return
+            for ((_, records) in remaining.conversations) {
+                for ((_, files) in records) {
+                    files.forEach { kept.file(it.uri)?.let(candidates::remove) }
+                }
+                if (candidates.isEmpty()) return
+            }
+            candidates.forEach { kept.delete(it) }
+        }
     }
 
     /**
@@ -770,10 +794,12 @@ class ConversationStore private constructor(
 
     /**
      * 把 [sourceId] 的轮次复制成新对话 [targetId],复制到 [throughTurn](0 起,含在内)为止。
-     * 源不存在、源文件损坏、[throughTurn] 越界、目标已存在或私有文件无法复制时返回 false。
+     * 源不存在、源文件损坏、[throughTurn] 越界、目标已存在或历史写入失败时返回 false。
+     * 已经丢失的私有文件不带进新对话，文件名经 [onMissingFiles] 返回。
      * [title] 非空白时写成新对话标题;[origin] 非空时写 `<targetId>.branch`。
      * 标题、网页来源、分支来源都是旁文件,写不进去不影响对话本身已复制好。
      */
+    @Synchronized
     fun branch(
         sourceId: String,
         targetId: String,
@@ -781,13 +807,15 @@ class ConversationStore private constructor(
         title: String? = null,
         origin: BranchOrigin? = null,
         checkActive: () -> Unit = {},
-    ): Boolean = copyBranch(sourceId, targetId, throughTurn, includeTurn = true, title, origin, checkActive)
+        onMissingFiles: (List<String>) -> Unit = {},
+    ): Boolean = copyBranch(sourceId, targetId, throughTurn, includeTurn = true, title, origin, checkActive, onMissingFiles)
 
     /**
      * 把 [sourceId] 在 [beforeTurn] 之前的轮次(不含这一轮)复制成新对话 [targetId],给「从用户消息重新问」用。
      * [beforeTurn] 为 0 时新对话还没有轮次(和刚新开的对话一样,不进侧栏列表),第一句话存进来后才算这个对话的第一轮。
      * 其余条件同 [branch]。
      */
+    @Synchronized
     fun branchBefore(
         sourceId: String,
         targetId: String,
@@ -795,52 +823,46 @@ class ConversationStore private constructor(
         title: String? = null,
         origin: BranchOrigin? = null,
         checkActive: () -> Unit = {},
-    ): Boolean = copyBranch(sourceId, targetId, beforeTurn, includeTurn = false, title, origin, checkActive)
+        onMissingFiles: (List<String>) -> Unit = {},
+    ): Boolean = copyBranch(sourceId, targetId, beforeTurn, includeTurn = false, title, origin, checkActive, onMissingFiles)
 
     /** [branch] 和 [branchBefore] 共用:复制 [sourceId] 的前 [turn] 轮([includeTurn] 时连这一轮),再写标题、网页来源、分支来源。 */
     private fun copyBranch(
         sourceId: String, targetId: String, turn: Int, includeTurn: Boolean, title: String?, origin: BranchOrigin?,
-        checkActive: () -> Unit,
+        checkActive: () -> Unit, onMissingFiles: (List<String>) -> Unit,
     ): Boolean {
         val source = file(sourceId)
-        val target = file(targetId)
-        return try {
-            val (history, sourceEpoch, targetEpoch) = synchronized(this) {
-                if (!source.isFile || target.exists()) return false
-                val records = read(source) ?: return false
-                if (turn !in records.indices) return false
-                Triple(records.take(if (includeTurn) turn + 1 else turn), readEpoch(sourceId), readEpoch(targetId))
-            }
-            // 文件可以很大，复制时让其他对话继续读写；发布前再确认两端没有在此期间被删除。
-            val save: (List<Pair<Turn, List<SharedFile>>>) -> Boolean = { copied ->
-                synchronized(this) {
-                    checkActive()
-                    if (!source.isFile || target.exists() || readEpoch(sourceId) != sourceEpoch || readEpoch(targetId) != targetEpoch) {
-                        false
-                    } else {
-                        write(targetId, copied, atomic = true)
-                        deleted -= safe(targetId)
-                        title?.let { writeTitle(targetId, it) }
-                        pageOrigin(sourceId)?.let { setPageOrigin(targetId, it) }
-                        // 人格与项目归属跟着对话走;切换记录不复制。
-                        persona(sourceId)?.let { setPersona(targetId, it.personaId) }
-                        projectId(sourceId)?.let { setProject(targetId, it) }
-                        settings(sourceId).takeIf { it != ConversationSettings() }?.let { setSettings(targetId, it) }
-                        origin?.let { writeBranchOrigin(targetId, it) }
-                        true
-                    }
+        if (!source.isFile || file(targetId).exists()) return false
+        val records = try { read(source) } catch (_: IOException) { null } ?: return false
+        if (turn !in records.indices) return false
+        val missing = mutableSetOf<String>()
+        val present = mutableMapOf<String, Boolean>()
+        val history = records.take(if (includeTurn) turn + 1 else turn).map { (savedTurn, files) ->
+            checkActive()
+            savedTurn to files.filter { shared ->
+                val exists = present.getOrPut(shared.uri) {
+                    // 权限或其他 I/O 问题不能证明文件丢失；只有确认不存在才跳过。
+                    runCatching {
+                        val kept = keptFiles?.file(shared.uri)
+                        kept == null || !Files.notExists(kept.toPath(), LinkOption.NOFOLLOW_LINKS)
+                    }.getOrDefault(true)
                 }
+                if (!exists) missing += shared.name
+                exists
             }
-            if (keptFiles == null) save(history) else keptFiles.copy(targetId, history, checkActive, save)
-        } catch (_: IOException) {
-            false
-        } catch (_: FileTooLarge) {
-            false
-        } catch (_: SecurityException) {
-            false
-        } catch (_: IllegalArgumentException) {
-            false
         }
+        checkActive()
+        try { write(targetId, history, atomic = true) } catch (_: IOException) { return false }
+        deleted -= safe(targetId)
+        title?.let { writeTitle(targetId, it) }
+        pageOrigin(sourceId)?.let { setPageOrigin(targetId, it) }
+        // 人格与项目归属跟着对话走;切换记录不复制,新对话从当前这一份开始
+        persona(sourceId)?.let { setPersona(targetId, it.personaId) }
+        projectId(sourceId)?.let { setProject(targetId, it) }
+        settings(sourceId).takeIf { it != ConversationSettings() }?.let { setSettings(targetId, it) }
+        origin?.let { writeBranchOrigin(targetId, it) }
+        onMissingFiles(missing.toList())
+        return true
     }
 
     /** 分支来源:从哪个对话的第几轮分出来的;没有、读不到为 null。放在 `<id>.branch` 里。 */
@@ -1044,6 +1066,7 @@ class ConversationStore private constructor(
         val records = read(f) ?: return false
         if (fromTurn !in records.indices) return false
         write(conversationId, records.take(fromTurn))
+        cleanKeptFiles(conversationId, records.drop(fromTurn).flatMap { it.second })
         return true
     }
 
@@ -1073,7 +1096,7 @@ class ConversationStore private constructor(
         val target = file(conversationId)
         val text = ConversationCodec.encode(all)
         if (atomic) {
-            // 分支的卡片只在文件复制好后一次发布；失败时可以安全地清理尚未引用的副本。
+            // 分支失败时不留下半份历史。
             val temp = AtomicFiles.tempFor(target)
             try {
                 AtomicFiles.write(target, text, durable = false)

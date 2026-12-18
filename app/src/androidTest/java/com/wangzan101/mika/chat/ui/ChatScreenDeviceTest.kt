@@ -379,12 +379,7 @@ class ChatScreenDeviceTest {
             compose.onNode(hasTestTag("conversation-row") and hasText("原报告对话")).performTouchInput { longClick() }
             compose.onNodeWithTag("drawer-menu-delete").performClick()
             compose.onNodeWithTag("confirm-delete-conversation").performClick()
-            compose.waitUntil(10_000) {
-                val originalReadable = runCatching {
-                    context.contentResolver.openInputStream(Uri.parse(card.uri))?.use { true } ?: false
-                }.getOrDefault(false)
-                !store.exists(source) && !originalReadable
-            }
+            compose.waitUntil(10_000) { !store.exists(source) }
             compose.onNode(hasTestTag("conversation-row") and hasText("原报告对话 · 分支")).performClick()
             compose.onNodeWithText(card.name).performClick()
             compose.waitUntil(5_000) { compose.onAllNodesWithTag("viewer.text").fetchSemanticsNodes().isNotEmpty() }
