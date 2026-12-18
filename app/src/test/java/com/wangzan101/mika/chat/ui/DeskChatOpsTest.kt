@@ -247,6 +247,132 @@ class DeskChatOpsTest {
         assertTrue(calls.isEmpty())
     }
 
+    @Test fun returningFromTheDrawerRestoresTheStreamingAndQueuedReplies() = runTest {
+        val nextChunk = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        val finishQueued = CompletableDeferred<Unit>()
+        val h = harness(ScriptBrain({ text, ctx ->
+            if (text == "first") {
+                ctx.say("partial")
+                nextChunk.await()
+                ctx.say(" more")
+                finish.await()
+                ctx.say(" done")
+            } else {
+                ctx.say("queued")
+                finishQueued.await()
+                ctx.say(" reply")
+            }
+        }))
+        h.store.append("a", Turn("history A", "reply A", DeskTurn.STATUS))
+        h.store.append("b", Turn("history B", "reply B", DeskTurn.STATUS))
+        val vm = h.vm
+        vm.pageShown(true)
+        vm.openConversation("a")
+        vm.input("first")
+        vm.submitComposer(ok) { error("Unexpected edit confirmation") }
+        runCurrent()
+        vm.input("queued")
+        vm.submitComposer(ok) { error("Unexpected edit confirmation") }
+        runCurrent()
+
+        val goals = listOf("history A", "first", "queued")
+        val before = vm.ui.value.exchanges
+        assertEquals(goals, before.map { it.goal })
+        assertEquals(listOf("reply A", "partial", ""), before.map { it.deskReply })
+        assertTrue(before.drop(1).all { it.status == ExchangeStatus.Working })
+        assertEquals(listOf("history A"), h.store.turns("a").map { it.userText })
+
+        vm.openConversation("b")
+        runCurrent()
+        assertEquals(listOf("history B"), vm.ui.value.exchanges.map { it.goal })
+        vm.openConversation("a")
+        runCurrent()
+        assertEquals("Returning from the drawer should restore both replies and their working state", before, vm.ui.value.exchanges)
+
+        nextChunk.complete(Unit)
+        runCurrent()
+        assertEquals("partial more", vm.ui.value.exchanges[1].deskReply)
+        assertEquals(ExchangeStatus.Working, vm.ui.value.exchanges[1].status)
+
+        vm.openConversation("b")
+        finish.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("reply B"), vm.ui.value.exchanges.map { it.deskReply })
+        vm.openConversation("a")
+        runCurrent()
+        assertEquals(listOf("reply A", "partial more done", "queued"), vm.ui.value.exchanges.map { it.deskReply })
+        assertEquals(before.map { it.runId }, vm.ui.value.exchanges.map { it.runId })
+        assertEquals(ExchangeStatus.Working, vm.ui.value.exchanges.last().status)
+
+        vm.openConversation("b")
+        finishQueued.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("reply B"), vm.ui.value.exchanges.map { it.deskReply })
+        vm.openConversation("a")
+        runCurrent()
+
+        val turns = h.store.turns("a")
+        assertEquals(goals, turns.map { it.userText })
+        assertEquals(listOf("reply A", "partial more done", "queued reply"), turns.map { it.outcome })
+        assertEquals(turns.map { it.runId }, vm.ui.value.exchanges.map { it.runId })
+        assertEquals(turns.map { it.outcome }, vm.ui.value.exchanges.map { it.deskReply })
+        assertTrue(vm.ui.value.exchanges.all { it.status is ExchangeStatus.Done })
+    }
+
+    @Test fun stoppingAfterReturningKeepsThePartialReplyAndEachQueuedMessage() = runTest {
+        val startReply = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        val brain = ScriptBrain({ _, ctx ->
+            startReply.await()
+            ctx.say("partial")
+            finish.await()
+        })
+        val h = harness(brain)
+        h.store.append("a", Turn("history A", "reply A", DeskTurn.STATUS))
+        h.store.append("b", Turn("history B", "reply B", DeskTurn.STATUS))
+        val vm = h.vm
+        vm.pageShown(true)
+        vm.openConversation("a")
+        assertTrue(vm.send("repeat", ok))
+        runCurrent()
+        vm.openConversation("b")
+        runCurrent()
+        vm.openConversation("a")
+        runCurrent()
+        val thinking = vm.ui.value.exchanges.last()
+        assertEquals("repeat", thinking.goal)
+        assertEquals("", thinking.deskReply)
+        assertEquals(ExchangeStatus.Working, thinking.status)
+        assertTrue(deskReplyShown(thinking))
+
+        repeat(2) { assertTrue(vm.send("repeat", ok)) }
+        vm.openConversation("b")
+        startReply.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("reply B"), vm.ui.value.exchanges.map { it.deskReply })
+        vm.openConversation("a")
+        runCurrent()
+        assertEquals(listOf("reply A", "partial", "", ""), vm.ui.value.exchanges.map { it.deskReply })
+        val sentIds = vm.ui.value.exchanges.map { it.runId }
+
+        vm.stopAll()
+        runCurrent()
+        assertEquals(listOf("repeat"), brain.replies)
+        val turns = h.store.turns("a")
+        assertEquals(listOf("history A", "repeat", "repeat", "repeat"), turns.map { it.userText })
+        assertEquals(listOf("reply A", "partial", "", ""), turns.map { it.outcome })
+        assertEquals(sentIds, turns.map { it.runId })
+        assertEquals(sentIds, vm.ui.value.exchanges.map { it.runId })
+        assertTrue(vm.ui.value.exchanges.all { it.status is ExchangeStatus.Done })
+
+        vm.openConversation("b")
+        vm.openConversation("a")
+        runCurrent()
+        assertEquals(sentIds, vm.ui.value.exchanges.map { it.runId })
+        assertEquals(turns.map { it.outcome }, vm.ui.value.exchanges.map { it.deskReply })
+    }
+
     @Test fun dispatchAddsCardToSameExchange() = runTest {
         val results = mutableListOf<JsonObject?>()
         val brain = ScriptBrain({ text, ctx ->
@@ -1307,7 +1433,11 @@ class DeskChatOpsTest {
         assertTrue(h.vm.send("queued", ok))
         assertEquals(listOf("first"), brain.replies)
 
+        h.vm.openConversation("other")
         h.vm.deleteConversation("c")
+        h.vm.openConversation("c")
+        assertEquals("other", h.vm.ui.value.conversationId)
+        assertTrue(h.vm.ui.value.exchanges.isEmpty())
         runCurrent()
         assertTrue(h.store.turns("c").isEmpty())
         gate.complete(Unit)
@@ -1332,12 +1462,15 @@ class DeskChatOpsTest {
         h.store.append("c", Turn("scheduled", "ok", "succeeded"), runEpoch = h.store.epoch("c"))
         runCurrent()
         h.vm.openConversation("c")
+        assertEquals(listOf("scheduled"), h.vm.ui.value.exchanges.map { it.goal })
         assertTrue(h.vm.send("new", ok))
         h.vm.openConversation("other")
         gate.complete(Unit)
         runCurrent()
 
         assertEquals(listOf("scheduled", "new"), h.store.turns("c").map { it.userText })
+        h.vm.openConversation("c")
+        assertEquals(listOf("scheduled", "new"), h.vm.ui.value.exchanges.map { it.goal })
     }
 
     @Test fun stoppingQueuedRepliesKeepsSentMessagesInOrder() = runTest {

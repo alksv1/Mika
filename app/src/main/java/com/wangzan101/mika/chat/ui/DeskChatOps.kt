@@ -100,6 +100,16 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
         }
     }
 
+    /** 切回对话时，接上还没写进历史的文字回复（含排队消息）。 */
+    fun withPendingReplies(conversationId: String, saved: List<Exchange>): List<Exchange> {
+        val line = synchronized(lines) { lines[conversationId] } ?: return saved
+        val pending = line.pendingReplies()
+        if (pending.isEmpty() || line.epoch != vm.store.epoch(conversationId)) return saved
+        // 写完后回话协程才退出，重读历史时可能同时拿到两份。
+        val savedIds = saved.mapTo(HashSet()) { it.runId }
+        return saved + pending.filterNot { it.runId in savedIds }
+    }
+
     /** 问题卡上点了一个选项:原话直接回给屏上这条会话派出的任务 [taskId],不经前台模型。 */
     fun answer(taskId: String, words: String) {
         val id = _ui.value.conversationId ?: return
@@ -178,6 +188,11 @@ internal class DeskChatOps(
     /** 还没回完的话(含汇报、排队回复)和附件派发;输入框的停止键一起停掉。 */
     private val replies = java.util.concurrent.ConcurrentHashMap.newKeySet<Job>()
 
+    /** 文字发送按发送顺序留在这一代对话的入口，切走时继续收回复片段，等回话协程收尾后释放。 */
+    private val pendingText = linkedMapOf<String, Exchange>()
+
+    fun pendingReplies(): List<Exchange> = synchronized(pendingText) { pendingText.values.toList() }
+
     private class Stopped : CancellationException("Chat stopped")
 
     /** 停下这条会话的前台工作,不取消常驻前台的汇报投递循环。 */
@@ -222,6 +237,7 @@ internal class DeskChatOps(
             deskReply = "",
             editHistory = editHistory,
         )
+        synchronized(pendingText) { pendingText[runId] = row }
         _ui.update {
             if (it.conversationId != null && it.conversationId != conversationId) it
             else it.copy(conversationId = conversationId, exchanges = it.exchanges + row, blocked = null)
@@ -252,6 +268,7 @@ internal class DeskChatOps(
             replies -= job
             // 停在排队里、还没开始回的一句:这一轮也收尾,不一直转圈
             if (cause != null) update(runId) { if (it.status == ExchangeStatus.Working) it.copy(status = ExchangeStatus.Done(it.deskReply.orEmpty(), null)) else it }
+            synchronized(pendingText) { pendingText.remove(runId) }
         }
         return true
     }
@@ -447,9 +464,12 @@ internal class DeskChatOps(
         }
     }
 
-    private fun update(runId: String, change: (Exchange) -> Exchange) = _ui.update { ui ->
-        if (ui.conversationId != conversationId) ui
-        else ui.copy(exchanges = ui.exchanges.map { if (it.runId == runId) change(it) else it })
+    private fun update(runId: String, change: (Exchange) -> Exchange) {
+        synchronized(pendingText) { pendingText[runId]?.let { pendingText[runId] = change(it) } }
+        _ui.update { ui ->
+            if (ui.conversationId != conversationId) ui
+            else ui.copy(exchanges = ui.exchanges.map { if (it.runId == runId) change(it) else it })
+        }
     }
 
     /**
