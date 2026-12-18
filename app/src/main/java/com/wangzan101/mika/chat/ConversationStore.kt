@@ -1,7 +1,8 @@
 package com.wangzan101.mika.chat
 
-import com.wangzan101.mika.cap.sandbox.SharedFile
 import android.content.Context
+import com.wangzan101.mika.cap.sandbox.FileTooLarge
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.core.agent.NoticeTurn
 import com.wangzan101.mika.core.run.record.RunMetricsStore
 import com.wangzan101.mika.core.model.usage.ConversationMeter
@@ -46,12 +47,18 @@ import java.nio.file.LinkOption
 import java.util.UUID
 
 /** 每个对话一个小 JSON 文件,放在 App 私有目录;重启后仍在。 */
-class ConversationStore(
+class ConversationStore private constructor(
     private val dir: File,
-    private val clock: () -> Long = System::currentTimeMillis,
-    private val readConversation: (File) -> String = { it.readText() },
+    private val clock: () -> Long,
+    private val readConversation: (File) -> String,
+    private val keptFiles: KeptFiles.BranchFiles?,
 ) {
-    constructor(context: Context) : this(File(context.filesDir, "conversations"))
+    constructor(dir: File, clock: () -> Long = System::currentTimeMillis, readConversation: (File) -> String = { it.readText() }) :
+        this(dir, clock, readConversation, null)
+
+    internal constructor(dir: File, keptFiles: KeptFiles.BranchFiles) : this(dir, System::currentTimeMillis, { it.readText() }, keptFiles)
+
+    constructor(context: Context) : this(File(context.filesDir, "conversations"), KeptFiles.branchFiles(context))
 
     fun newConversation(): String = UUID.randomUUID().toString()
 
@@ -763,51 +770,77 @@ class ConversationStore(
 
     /**
      * 把 [sourceId] 的轮次复制成新对话 [targetId],复制到 [throughTurn](0 起,含在内)为止。
-     * 源不存在、源文件损坏、[throughTurn] 越界、目标已有对话文件时返回 false,什么都不写。
+     * 源不存在、源文件损坏、[throughTurn] 越界、目标已存在或私有文件无法复制时返回 false。
      * [title] 非空白时写成新对话标题;[origin] 非空时写 `<targetId>.branch`。
      * 标题、网页来源、分支来源都是旁文件,写不进去不影响对话本身已复制好。
      */
-    @Synchronized
     fun branch(
         sourceId: String,
         targetId: String,
         throughTurn: Int,
         title: String? = null,
         origin: BranchOrigin? = null,
-    ): Boolean = copyBranch(sourceId, targetId, throughTurn, includeTurn = true, title, origin)
+        checkActive: () -> Unit = {},
+    ): Boolean = copyBranch(sourceId, targetId, throughTurn, includeTurn = true, title, origin, checkActive)
 
     /**
      * 把 [sourceId] 在 [beforeTurn] 之前的轮次(不含这一轮)复制成新对话 [targetId],给「从用户消息重新问」用。
      * [beforeTurn] 为 0 时新对话还没有轮次(和刚新开的对话一样,不进侧栏列表),第一句话存进来后才算这个对话的第一轮。
      * 其余条件同 [branch]。
      */
-    @Synchronized
     fun branchBefore(
         sourceId: String,
         targetId: String,
         beforeTurn: Int,
         title: String? = null,
         origin: BranchOrigin? = null,
-    ): Boolean = copyBranch(sourceId, targetId, beforeTurn, includeTurn = false, title, origin)
+        checkActive: () -> Unit = {},
+    ): Boolean = copyBranch(sourceId, targetId, beforeTurn, includeTurn = false, title, origin, checkActive)
 
     /** [branch] 和 [branchBefore] 共用:复制 [sourceId] 的前 [turn] 轮([includeTurn] 时连这一轮),再写标题、网页来源、分支来源。 */
-    private fun copyBranch(sourceId: String, targetId: String, turn: Int, includeTurn: Boolean, title: String?, origin: BranchOrigin?): Boolean {
+    private fun copyBranch(
+        sourceId: String, targetId: String, turn: Int, includeTurn: Boolean, title: String?, origin: BranchOrigin?,
+        checkActive: () -> Unit,
+    ): Boolean {
         val source = file(sourceId)
-        if (!source.isFile) return false
-        val records = read(source) ?: return false
-        if (turn !in records.indices) return false
-        if (file(targetId).exists()) return false
-        deleted -= safe(targetId)
-        write(targetId, records.take(if (includeTurn) turn + 1 else turn))
-        title?.let { writeTitle(targetId, it) }
-        pageOrigin(sourceId)?.let { setPageOrigin(targetId, it) }
-        // 人格与项目归属跟着对话走;切换记录不复制,新对话从当前这一份开始
-        persona(sourceId)?.let { setPersona(targetId, it.personaId) }
-        projectId(sourceId)?.let { setProject(targetId, it) }
-        // 分支只复制创建时的选择；之后源对话和分支各自独立修改。
-        settings(sourceId).takeIf { it != ConversationSettings() }?.let { setSettings(targetId, it) }
-        origin?.let { writeBranchOrigin(targetId, it) }
-        return true
+        val target = file(targetId)
+        return try {
+            val (history, sourceEpoch, targetEpoch) = synchronized(this) {
+                if (!source.isFile || target.exists()) return false
+                val records = read(source) ?: return false
+                if (turn !in records.indices) return false
+                Triple(records.take(if (includeTurn) turn + 1 else turn), readEpoch(sourceId), readEpoch(targetId))
+            }
+            // 文件可以很大，复制时让其他对话继续读写；发布前再确认两端没有在此期间被删除。
+            val save: (List<Pair<Turn, List<SharedFile>>>) -> Boolean = { copied ->
+                synchronized(this) {
+                    checkActive()
+                    if (!source.isFile || target.exists() || readEpoch(sourceId) != sourceEpoch || readEpoch(targetId) != targetEpoch) {
+                        false
+                    } else {
+                        write(targetId, copied, atomic = true)
+                        deleted -= safe(targetId)
+                        title?.let { writeTitle(targetId, it) }
+                        pageOrigin(sourceId)?.let { setPageOrigin(targetId, it) }
+                        // 人格与项目归属跟着对话走;切换记录不复制。
+                        persona(sourceId)?.let { setPersona(targetId, it.personaId) }
+                        projectId(sourceId)?.let { setProject(targetId, it) }
+                        settings(sourceId).takeIf { it != ConversationSettings() }?.let { setSettings(targetId, it) }
+                        origin?.let { writeBranchOrigin(targetId, it) }
+                        true
+                    }
+                }
+            }
+            if (keptFiles == null) save(history) else keptFiles.copy(targetId, history, checkActive, save)
+        } catch (_: IOException) {
+            false
+        } catch (_: FileTooLarge) {
+            false
+        } catch (_: SecurityException) {
+            false
+        } catch (_: IllegalArgumentException) {
+            false
+        }
     }
 
     /** 分支来源:从哪个对话的第几轮分出来的;没有、读不到为 null。放在 `<id>.branch` 里。 */
@@ -1032,13 +1065,24 @@ class ConversationStore(
         }
     }
 
-    private fun write(conversationId: String, all: List<Pair<Turn, List<SharedFile>>>) {
+    private fun write(conversationId: String, all: List<Pair<Turn, List<SharedFile>>>, atomic: Boolean = false) {
         bumpArchiveVersion(conversationId)
         messageTimes.remove(file(conversationId).name)
         dir.mkdirs()
         // 先写临时文件再改名,写到一半被杀不会留下半个文件
-        AtomicFiles.write(file(conversationId), ConversationCodec.encode(all), durable = false,
-            move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
+        val target = file(conversationId)
+        val text = ConversationCodec.encode(all)
+        if (atomic) {
+            // 分支的卡片只在文件复制好后一次发布；失败时可以安全地清理尚未引用的副本。
+            val temp = AtomicFiles.tempFor(target)
+            try {
+                AtomicFiles.write(target, text, durable = false)
+            } finally {
+                temp.delete()
+            }
+        } else {
+            AtomicFiles.write(target, text, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
+        }
         touch(conversationId) { it.withRecords(all, file(conversationId).lastModified()) }
         _changes.tryEmit(conversationId)
     }

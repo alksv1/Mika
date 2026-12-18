@@ -9,6 +9,7 @@ import com.wangzan101.mika.cap.sandbox.AttachmentFailureReason
 import com.wangzan101.mika.core.agent.AttachmentLines
 import com.wangzan101.mika.core.agent.QuoteMessage
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -105,8 +106,8 @@ internal class ChatBranchOps(private val vm: ChatViewModel, private val session:
             ?: ChatCopy.title(ui.exchanges).ifBlank { tr(R.string.chat_new) }
         val origin = BranchOrigin(sourceId, turn, afterTurn, at = clock())
         val created = withContext(io) {
-            if (afterTurn) store.branch(sourceId, targetId, turn, branchTitle(base), origin)
-            else store.branchBefore(sourceId, targetId, turn, branchTitle(base), origin)
+            if (afterTurn) store.branch(sourceId, targetId, turn, branchTitle(base), origin) { ensureActive() }
+            else store.branchBefore(sourceId, targetId, turn, branchTitle(base), origin) { ensureActive() }
         }
         if (!created) return null
         if (!retryPaths.isNullOrEmpty()) {

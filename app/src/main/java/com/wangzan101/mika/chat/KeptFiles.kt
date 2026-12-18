@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import com.wangzan101.mika.cap.sandbox.FileTooLarge
 import com.wangzan101.mika.cap.sandbox.SharedFile
+import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.cap.sandbox.ShareRules
 import com.wangzan101.mika.core.workspace.GatedFile
 import kotlinx.coroutines.Dispatchers
@@ -12,6 +13,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -28,7 +32,9 @@ object KeptFiles {
 
     private fun root(context: Context) = File(context.filesDir, DIR)
 
-    private fun dirOf(context: Context, conversationId: String) = File(root(context), safe(conversationId))
+    private fun dirOf(context: Context, conversationId: String) = dirOf(root(context), conversationId)
+
+    private fun dirOf(root: File, conversationId: String) = File(root, safe(conversationId))
 
     /** 对话编号只当目录名用:去掉分隔符和点开头,不会跑到别的目录。 */
     private fun safe(id: String) = id.replace(Regex("[^A-Za-z0-9_-]"), "_").ifEmpty { "_" }
@@ -40,28 +46,99 @@ object KeptFiles {
         val dir = File(dirOf(context, conversationId), UUID.randomUUID().toString()).apply { mkdirs() }
         val target = File(dir, name)
         val digest = MessageDigest.getInstance("SHA-256")
-        var size = 0L
+        val coroutine = currentCoroutineContext()
         try {
-            file.input().use { input ->
-                target.outputStream().use { out ->
-                    val buf = ByteArray(64 * 1024)
-                    while (true) {
-                        currentCoroutineContext().ensureActive()
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        size += n
-                        if (size > ShareRules.MAX_BYTES) throw FileTooLarge(size)
-                        out.write(buf, 0, n)
-                        digest.update(buf, 0, n)
-                    }
-                }
-            }
+            val size = file.input().use { writeBytes(it, target, digest, coroutine::ensureActive) }
+            val uri = uriFor(context, target)
+            SharedFile(name, size, "", uri, digest.digest().joinToString("") { "%02x".format(it) })
         } catch (e: Throwable) {
             dir.deleteRecursively()
             throw e
         }
-        val uri = FileProvider.getUriForFile(context, AttachFilesProvider.authority(context.packageName), target)
-        SharedFile(name, size, "", uri.toString(), digest.digest().joinToString("") { "%02x".format(it) })
+    }
+
+    private fun uriFor(context: Context, file: File): String =
+        FileProvider.getUriForFile(context, AttachFilesProvider.authority(context.packageName), file).toString()
+
+    private fun writeBytes(input: InputStream, target: File, digest: MessageDigest? = null, checkActive: () -> Unit = {}): Long {
+        var size = 0L
+        target.outputStream().use { out ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                checkActive()
+                val count = input.read(buffer)
+                if (count < 0) break
+                size += count
+                if (size > ShareRules.MAX_BYTES) throw FileTooLarge(size)
+                out.write(buffer, 0, count)
+                digest?.update(buffer, 0, count)
+            }
+        }
+        return size
+    }
+
+    internal fun branchFiles(context: Context) = BranchFiles(
+        root(context),
+        openKept = { value ->
+            val uri = Uri.parse(value)
+            if (!isKept(context, uri)) null
+            else context.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open kept file")
+        },
+        uriFor = { uriFor(context, it) },
+    )
+
+    /** 先复制选中的私有文件；历史存盘失败时只清理为这次分支新建的目录。 */
+    internal class BranchFiles(
+        private val root: File,
+        private val openKept: (String) -> InputStream?,
+        private val uriFor: (File) -> String,
+    ) {
+        fun copy(
+            targetId: String,
+            history: List<Pair<Turn, List<SharedFile>>>,
+            checkActive: () -> Unit,
+            save: (List<Pair<Turn, List<SharedFile>>>) -> Boolean,
+        ): Boolean {
+            val targetDir = dirOf(root, targetId)
+            val folders = mutableListOf<File>()
+            var ownsDir = false
+            var saved = false
+            val copies = mutableMapOf<String, String>()
+            fun copiedUri(file: SharedFile): String = copies.getOrPut(file.uri) {
+                checkActive()
+                val input = openKept(file.uri) ?: return@getOrPut file.uri
+                input.use {
+                    require(ShareRules.plainName(file.name))
+                    if (file.size > ShareRules.MAX_BYTES) throw FileTooLarge(file.size)
+                    if (!ownsDir) {
+                        Files.createDirectories(root.toPath())
+                        Files.createDirectory(targetDir.toPath())
+                        ownsDir = true
+                    }
+                    val folder = Files.createDirectory(File(targetDir, UUID.randomUUID().toString()).toPath()).toFile()
+                    folders.add(folder)
+                    val target = File(folder, ShareRules.fitName(file.name))
+                    writeBytes(it, target, checkActive = checkActive)
+                    uriFor(target)
+                }
+            }
+            try {
+                val copied = history.map { (turn, files) ->
+                    turn to files.map { file ->
+                        val uri = copiedUri(file)
+                        if (uri == file.uri) file else file.copy(uri = uri)
+                    }
+                }
+                checkActive()
+                saved = save(copied)
+                return saved
+            } finally {
+                if (!saved && ownsDir) {
+                    folders.forEach { it.deleteRecursively() }
+                    targetDir.delete()
+                }
+            }
+        }
     }
 
     /** [uri] 是不是放在对话里的文件(还没存到手机)。 */

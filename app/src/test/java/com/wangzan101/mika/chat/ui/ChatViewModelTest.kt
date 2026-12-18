@@ -9,14 +9,17 @@ import com.wangzan101.mika.cap.sandbox.AttachmentLimits
 import com.wangzan101.mika.cap.sandbox.Attachments
 import com.wangzan101.mika.cap.sandbox.ImportResult
 import com.wangzan101.mika.cap.sandbox.JVM_GATE
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.chat.BranchCopyResult
 import com.wangzan101.mika.chat.BranchOrigin
 import com.wangzan101.mika.chat.BranchWorkspace
 import com.wangzan101.mika.chat.RetryAttachmentResult
 import com.wangzan101.mika.chat.RetryAttachmentStatus
 import com.wangzan101.mika.chat.ConversationStore
+import com.wangzan101.mika.chat.ConversationDeleter
 import com.wangzan101.mika.chat.CurrentChat
 import com.wangzan101.mika.chat.DeleteBatch
+import com.wangzan101.mika.chat.KeptFiles
 import com.wangzan101.mika.chat.SharedDraft
 import com.wangzan101.mika.chat.SharedDraftAttachment
 import com.wangzan101.mika.chat.SharedDraftStore
@@ -3446,6 +3449,89 @@ class ChatViewModelTest {
         assertEquals("原对话 · 分支", store.title(target!!))
         assertEquals(BranchOrigin(source, 1, afterTurn = true, at = 123L), store.branchOrigin(target))
         assertEquals(listOf(source to target), workspace.calls)
+    }
+
+    private class HistoryFiles(val root: File) {
+        private val prefix = "content://mika.attachfiles/kept/"
+
+        private fun uri(file: File) = prefix + file.relativeTo(root).invariantSeparatorsPath
+        fun read(file: SharedFile) = File(root, file.uri.removePrefix(prefix)).readText()
+        fun create(id: String, name: String, text: String): SharedFile {
+            val file = File(root, "$id/$name/$name").apply { parentFile!!.mkdirs(); writeText(text) }
+            return SharedFile(name, file.length(), uri = uri(file))
+        }
+
+        val copies = KeptFiles.BranchFiles(root,
+            openKept = { uri -> if (uri.startsWith(prefix)) File(root, uri.removePrefix(prefix)).inputStream() else null },
+            uriFor = ::uri,
+        )
+    }
+
+    @Test fun branchAndRetryKeepOnlyTheirHistoryFilesAfterDeletingTheSource() = runTest {
+        val files = HistoryFiles(tmp.newFolder())
+        val store = ConversationStore(tmp.newFolder(), files.copies)
+        val source = store.newConversation()
+        val first = files.create(source, "report.md", "第一份文档")
+        val second = files.create(source, "result.txt", "第二份文档")
+        val public = SharedFile("public.txt", 5, "Download/Mika/public.txt", "content://media/external/downloads/42")
+        store.append(source, Turn("一", "甲", "succeeded"), listOf(first, public))
+        store.append(source, Turn("二", "乙", "succeeded"), listOf(second, first))
+        store.append(source, Turn("三", "丙", "succeeded"), listOf(files.create(source, "later.txt", "第三份文档")))
+        val deleter = ConversationDeleter(store, active, {}, { emptyList() }, {}, io = testIo(),
+            onDeleted = { File(files.root, it).deleteRecursively() })
+        val vm = ChatViewModel(backgroundScope, state, stage, actions, store, io = testIo(), shownTask = shown,
+            activeConversations = active, removeConversation = deleter::delete).also { runCurrent() }
+
+        vm.openConversation(source)
+        val discarded = requireNotNull(vm.branchFrom(requireNotNull(vm.branchTurn("r1"))))
+        vm.deleteConversation(discarded)
+        runCurrent()
+        assertFalse(File(files.root, discarded).exists())
+        assertEquals("第一份文档", files.read(first))
+
+        vm.openConversation(source)
+        val branch = requireNotNull(vm.branchFrom(requireNotNull(vm.branchTurn("r1"))))
+        vm.openConversation(source)
+        val retry = requireNotNull(vm.branchBefore(requireNotNull(vm.retryTurn("u1"))))
+        assertEquals("二", retry.prefill)
+        vm.deleteConversation(source)
+        runCurrent()
+        assertFalse(File(files.root, source).exists())
+
+        vm.openConversation(branch)
+        val branchFiles = vm.ui.value.exchanges.map { it.files }
+        assertEquals(listOf(listOf(first.name, public.name), listOf(second.name, first.name)), branchFiles.map { row -> row.map { it.name } })
+        assertEquals(public, branchFiles[0][1])
+        assertEquals(first.copy(uri = branchFiles[0][0].uri), branchFiles[0][0])
+        assertEquals(branchFiles[0][0], branchFiles[1][1])
+        assertEquals("第一份文档", files.read(branchFiles[0][0]))
+        assertEquals("第二份文档", files.read(branchFiles[1][0]))
+        assertEquals(2, File(files.root, branch).walkTopDown().count { it.isFile })
+        vm.openConversation(retry.conversationId)
+        val retryFiles = vm.ui.value.exchanges.single().files
+        assertEquals(listOf(first.name, public.name), retryFiles.map { it.name })
+        assertEquals("第一份文档", files.read(retryFiles[0]))
+        assertEquals(public, retryFiles[1])
+        assertEquals(1, File(files.root, retry.conversationId).walkTopDown().count { it.isFile })
+    }
+
+    @Test fun aMissingHistoryFileFailsTheBranchAndCleansUpEarlierCopies() = runTest {
+        val files = HistoryFiles(tmp.newFolder())
+        val dir = tmp.newFolder()
+        val store = ConversationStore(dir, files.copies)
+        val source = store.newConversation()
+        val first = files.create(source, "report.txt", "第一份文档")
+        val missing = first.copy(name = "missing.txt", uri = first.uri + ".missing")
+        store.append(source, Turn("一", "甲", "succeeded"), listOf(first, missing))
+        val vm = vm(store)
+        vm.openConversation(source)
+
+        assertNull(vm.branchFrom(requireNotNull(vm.branchTurn("r0"))))
+        assertEquals(source, vm.ui.value.conversationId)
+        assertEquals(listOf(source), files.root.list()!!.toList())
+        assertEquals(listOf("$source.json"), dir.list()!!.filter { it.endsWith(".json") })
+        assertEquals(listOf(first, missing), store.records(source).single().second)
+        assertEquals("第一份文档", files.read(first))
     }
 
     /** 源对话没有标题时用第一句话当底,再加后缀。 */
