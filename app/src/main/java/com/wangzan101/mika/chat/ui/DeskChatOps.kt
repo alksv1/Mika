@@ -240,7 +240,8 @@ internal class DeskChatOps(
             pendingText.clear()
             page.pendingTitleChanged(conversationId, this, null)
         }
-        textReplies.toList().forEach { it.cancel() }
+        // 回复可能同时收尾；toList 会在读到大小为 1 后直接取首项。
+        textReplies.toTypedArray().forEach { it.cancel() }
     }
 
     private fun acceptsReply(runId: String): Boolean =
