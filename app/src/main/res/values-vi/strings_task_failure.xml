@@ -17,7 +17,7 @@
     <string name="task_fail_auth">Dịch vụ mô hình đã từ chối yêu cầu: khóa API không hợp lệ hoặc không có quyền. Hãy kiểm tra trong Cài đặt rằng khóa đúng và được phép dùng mô hình này.</string>
     <string name="task_fail_illegal_header">Khóa API chứa ký tự không dùng được. Trong Cài đặt › Mô hình, chỉ dán chính khóa, không kèm ghi chú, xuống dòng hay emoji.</string>
     <string name="task_fail_quota">Hạn mức tài khoản mô hình đã hết. Hãy kiểm tra số dư hoặc gói của tài khoản nhà cung cấp.</string>
-    <string name="task_fail_proactive_budget">Các tính năng chủ động đã đạt ngân sách hôm nay. Sẽ tự khôi phục khi ngày địa phương thay đổi.</string>
+    <string name="task_fail_proactive_budget">Đọc thông báo đã đạt ngân sách hôm nay. Sẽ tự khôi phục khi ngày địa phương thay đổi.</string>
     <string name="task_fail_check_generic">Hãy kiểm tra tên mô hình và Base URL trong Cài đặt › Mô hình.</string>
     <string name="task_fail_check_named">Trong Cài đặt › Mô hình, hãy kiểm tra tên mô hình (dùng ID đầy đủ; với Gemini có dạng gemini-flash-latest) hoặc chuyển sang cấu hình sẵn tương ứng.</string>
     <string name="task_fail_not_found_said_named">Khi gọi mô hình “%1$s”, máy chủ trả lời: %2$s. Có thể tên mô hình sai hoặc dịch vụ tạm thời không khả dụng. %3$s</string>

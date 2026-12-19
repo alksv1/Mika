@@ -17,7 +17,7 @@
     <string name="task_fail_auth">Layanan model menolak permintaan: kunci API tidak valid atau tidak berizin. Periksa di Setelan bahwa kunci sudah benar dan boleh memakai model ini.</string>
     <string name="task_fail_illegal_header">Kunci API berisi karakter yang tidak dapat dipakai. Di Pengaturan › Model, tempel kuncinya saja tanpa catatan, baris baru, atau emoji.</string>
     <string name="task_fail_quota">Kuota akun model sudah habis. Periksa saldo atau paket akun penyedia Anda.</string>
-    <string name="task_fail_proactive_budget">Fitur proaktif mencapai anggaran hari ini. Akan pulih otomatis saat tanggal lokal berganti.</string>
+    <string name="task_fail_proactive_budget">Membaca notifikasi mencapai anggaran hari ini. Akan pulih otomatis saat tanggal lokal berganti.</string>
     <string name="task_fail_check_generic">Periksa nama model dan Base URL di Pengaturan › Model.</string>
     <string name="task_fail_check_named">Di Pengaturan › Model, periksa nama model (gunakan ID model lengkap; untuk Gemini seperti gemini-flash-latest) atau beralih ke preset yang sesuai.</string>
     <string name="task_fail_not_found_said_named">Saat memanggil model “%1$s”, server menjawab: %2$s. Nama model mungkin salah, atau layanan sedang tidak tersedia. %3$s</string>

@@ -535,7 +535,10 @@ class BackupEngine(
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     val name = entry.name
-                    if (name.isBlank() || name.contains("..") || name.contains('\\') || name.startsWith("/") || name.endsWith("/")) {
+                    // A parent directory is a whole path segment. Filenames such as report..txt are valid.
+                    if (name.isBlank() || name.contains('\\') || name.startsWith("/") || name.endsWith("/") ||
+                        name.split('/').any { it == ".." }
+                    ) {
                         throw BackupException("Backup has an unsafe entry name: $name")
                     }
                     val bytes = ByteArrayOutputStream().also { out -> zip.copyTo(out) }.toByteArray()

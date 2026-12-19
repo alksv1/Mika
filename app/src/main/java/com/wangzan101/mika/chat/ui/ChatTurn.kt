@@ -183,7 +183,7 @@ internal fun UserBubble(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val paged = remember(text) { AttachedPage.parse(text) }
-    val quoted = remember(text) { QuoteMessage.parse(paged.words) }
+    val quoted = remember(text) { QuoteMessage.parseQuotes(paged.words) }
     val attached = remember(text) { AttachmentMessage.parse(quoted.words) }
     var showEdits by remember(key, editHistory.size) { mutableStateOf(false) }
     val maxHistoryHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.28f
@@ -239,7 +239,7 @@ internal fun UserBubble(
                 }
             }
             paged.page?.let { SentPage(it, max) }
-            quoted.quote?.let { SentQuote(it, max) }
+            quoted.quotes?.let { SentQuote(it, max) }
             if (attached.hasAttachments) {
                 SentAttachments(attached, conversationId, max) { item ->
                     val id = conversationId ?: return@SentAttachments

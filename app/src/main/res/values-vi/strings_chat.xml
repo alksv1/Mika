@@ -32,7 +32,7 @@
     <string name="recommendations_title_required">Nhập tiêu đề</string>
     <string name="recommendations_prompt_required">Nhập prompt</string>
     <string name="recommendations_too_long">Tiêu đề hoặc prompt quá dài</string>
-    <string name="recommendations_too_many">Bạn có thể lưu tối đa %1$d tác vụ đã lưu</string>
+    <string name="recommendations_too_many">Bạn có thể lưu tối đa %1$d tác vụ</string>
     <string name="recommendations_unreadable">Không đọc được các tác vụ đã lưu, nên chưa thể thay đổi chúng.</string>
     <string name="recommendations_reset">Xóa sạch và bắt đầu lại</string>
     <string name="recommendations_reset_body">Tệp không đọc được sẽ được thay bằng danh sách trống.</string>
@@ -224,6 +224,8 @@
     <string name="chat_retry_failed">%1$s: không sao chép được</string>
     <string name="chat_select_hint">Nhấn giữ văn bản để chọn</string>
     <string name="chat_quote_remove">Xóa trích dẫn</string>
+    <string name="chat_quote_note_hint">Thêm ghi chú</string>
+    <string name="chat_quote_select">Trích dẫn và ghi chú</string>
     <string name="chat_quoting_mika">Đang trích dẫn Mika: %1$s</string>
     <string name="chat_quoting_you">Đang trích dẫn bạn: %1$s</string>
     <string name="chat_edit_message">Sửa tin nhắn</string>

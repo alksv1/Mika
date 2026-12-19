@@ -108,9 +108,10 @@ internal fun Composer(
     onRemove: (String) -> Unit = {},
     onDismissRejected: () -> Unit = {},
     /** 输入框上方的本对话主模型入口。 */
-    /** 要随下一句话发出去的引用;有时输入框上方一张小条,× 去掉。 */
-    quote: QuoteMessage.Quote? = null,
-    onRemoveQuote: () -> Unit = {},
+    /** 输入框上方的待发引用列表;每条一张小条,× 去掉,下面一行写批注。 */
+    quote: QuoteMessage.Quotes? = null,
+    onRemoveQuote: (Int) -> Unit = {},
+    onNoteQuote: (Int, String) -> Unit = { _, _ -> },
     /** Active in-place message edit session, if any. */
     editing: EditingMessage? = null,
     onCancelEdit: () -> Unit = {},
@@ -203,7 +204,7 @@ internal fun Composer(
                 onEdit = onEditQueued, onCancel = onCancelQueued, onStartNow = onStartQueued, onActions = onQueueActions,
             )
             editing?.let { EditMessageBanner(it, onCancelEdit, Modifier.padding(bottom = 6.dp)) }
-            quote?.let { QuoteChip(it, onRemoveQuote, Modifier.padding(bottom = 6.dp)) }
+            quote?.let { q -> QuoteList(q, onRemoveQuote, onNoteQuote, Modifier.padding(bottom = 6.dp)) }
             if (attachments.isNotEmpty()) PendingTray(attachments, onRemove, Modifier.padding(bottom = 2.dp))
             if (importing || rejected.isNotEmpty() || overLimit > 0) {
                 Column(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

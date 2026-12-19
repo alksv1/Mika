@@ -235,6 +235,8 @@
     <string name="chat_retry_failed">%1$s: köchürüsh meghlup boldi</string>
     <string name="chat_select_hint">Tëkistni uzun bassingizla tallighili bolidu</string>
     <string name="chat_quote_remove">Neqilni chiqiriwëtish</string>
+    <string name="chat_quote_note_hint">Izahat qoshush</string>
+    <string name="chat_quote_select">Neqil we izahat</string>
     <string name="chat_quoting_mika">Mukadin neqil: %1$s</string>
     <string name="chat_quoting_you">Sizning sözingizdin neqil: %1$s</string>
     <string name="chat_edit_message">Uchurni tehrirlesh</string>

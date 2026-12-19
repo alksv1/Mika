@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="proactive_learn_state">Yighinchaqlashni kütüwatqini %1$d · ichki saqlighuchta %2$d</string>
-    <string name="proactive_learn_state_budget">Bügünki teshebbuskar iqtidar xam choti tügidi, yighinchaqlash ete dawamlishidu.</string>
+    <string name="proactive_learn_state_budget">Bügünki uqturushlarni oqush xam choti tügidi, yighinchaqlash ete dawamlishidu.</string>
     <string name="proactive_learn_state_store">Tëma ambirini hazir achqili bolmidi, sel turup qayta sinang.</string>
     <string name="proactive_learn_state_sending">Bir türküm ewetiliwatidu</string>
     <string name="proactive_learn_last">Aldinqi yighinchaqlash %1$s</string>

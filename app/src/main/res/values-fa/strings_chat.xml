@@ -12,7 +12,7 @@
     <string name="chat_example_group_summary">واتساپ را باز کن و پیام‌های خوانده‌نشدهٔ امروز را خلاصه کن؛ مواردی را که به پاسخ من نیاز دارند مشخص کن.</string>
     <string name="chat_example_alarms">برای فردا صبح در ساعت‌های ۹:۴۰، ۹:۵۰ و ۱۰:۰۰ زنگ هشدار تنظیم کن.</string>
     <string name="chat_example_replace_title">پیش‌نویس فعلی جایگزین شود؟</string>
-    <string name="chat_example_replace_body">این پیشنهاد جایگزین متنی می‌شود که تاکنون نوشته‌اید.</string>
+    <string name="chat_example_replace_body">این کار جایگزین متنی می‌شود که تاکنون نوشته‌اید.</string>
     <string name="chat_example_replace_action">جایگزینی پیش‌نویس</string>
     <string name="chat_working_on">در حال کار در %1$s</string>
     <string name="chat_working">در حال انجام</string>
@@ -197,6 +197,8 @@
     <string name="chat_branch_attachments_readd">پیوست‌های موردنظر را دوباره اضافه کنید</string>
     <string name="chat_select_hint">برای انتخاب، متن را لمس کنید و نگه دارید</string>
     <string name="chat_quote_remove">حذف نقل‌قول</string>
+    <string name="chat_quote_note_hint">یادداشت بنویسید</string>
+    <string name="chat_quote_select">نقل‌قول و یادداشت</string>
     <string name="chat_quoting_mika">نقل‌قول از میکا: %1$s</string>
     <string name="chat_quoting_you">نقل‌قول از شما: %1$s</string>
     <string name="chat_edit_message">ویرایش پیام</string>
@@ -234,9 +236,9 @@
     <string name="recommendations_add">افزودن کار</string>
     <string name="recommendations_delete">حذف</string>
     <string name="recommendations_delete_body">دیگر در صفحهٔ اصلی نمایش داده نمی‌شود.</string>
-    <string name="recommendations_delete_title">این کار پیشنهادی حذف شود؟</string>
+    <string name="recommendations_delete_title">این کار ذخیره‌شده حذف شود؟</string>
     <string name="recommendations_edit">ویرایش کار</string>
-    <string name="recommendations_empty">کار پیشنهادی وجود ندارد</string>
+    <string name="recommendations_empty">کار ذخیره‌شده وجود ندارد</string>
     <string name="recommendations_footer">روی یک کار بزنید تا گفتگوی تازه‌ای با آن در کادر ورودی باز شود و هر وقت آماده بودید بفرستید. برای تغییر، حذف یا جابه‌جایی، «ویرایش» را بزنید.</string>
     <string name="recommendations_prompt_label">متن</string>
     <string name="recommendations_prompt_required">متنی وارد کنید</string>
@@ -251,8 +253,8 @@
     <string name="recommendations_title_label">عنوان</string>
     <string name="recommendations_title_required">عنوانی وارد کنید</string>
     <string name="recommendations_too_long">عنوان یا متن بیش از حد طولانی است</string>
-    <string name="recommendations_too_many">می‌توانید حداکثر %1$d کار پیشنهادی ذخیره کنید</string>
-    <string name="recommendations_unreadable">کارهای پیشنهادی ذخیره‌شده خوانده نشدند، بنابراین فعلاً قابل تغییر نیستند.</string>
+    <string name="recommendations_too_many">می‌توانید حداکثر %1$d کار ذخیره کنید</string>
+    <string name="recommendations_unreadable">کارهای ذخیره‌شده خوانده نشدند، بنابراین فعلاً قابل تغییر نیستند.</string>
     <string name="share_draft_replace_body">این محتوای به‌اشتراک‌گذاشته‌شده جایگزین پیش‌نویس فعلی شما می‌شود.</string>
     <string name="chat_attach_too_large">%1$s: از محدودیت %2$s بیشتر است</string>
     <string name="chat_attach_low_device_space">%1$s: فضای ذخیره‌سازی گوشی کافی نیست؛ فضا را آزاد کنید و دوباره تلاش کنید</string>

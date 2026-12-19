@@ -245,7 +245,7 @@ class ChatViewModelTest {
         vm.input("draft B")
         vm.openConversation("a")
         assertEquals("draft A", vm.ui.value.input)
-        assertEquals("answer A", vm.ui.value.quote?.text)
+        assertEquals("answer A", vm.ui.value.quote?.items?.single()?.text)
         assertEquals(listOf("content://files/a.pdf"), vm.ui.value.attachments.map { it.uri })
         vm.openConversation("a")
         assertEquals("draft A", vm.ui.value.input)
@@ -2756,7 +2756,7 @@ class ChatViewModelTest {
         assertNull(vm.editSteer("s1"))
         vm.clearQuote()
         assertEquals("改这句话", vm.editSteer("s1"))
-        assertEquals(quote, vm.ui.value.quote)
+        assertEquals(QuoteMessage.Quotes(QuoteMessage.From.Mika, listOf(QuoteMessage.AnnotatedQuote("明天有雨"))), vm.ui.value.quote)
         assertEquals(SteerState.Withdrawn, vm.ui.value.exchanges.single().steers.single().state)
     }
 
@@ -2949,7 +2949,7 @@ class ChatViewModelTest {
     @Test fun quoteGoesWithTheNextMessage() = runTest {
         val vm = vm()
         vm.quote(QuoteMessage.From.Mika, "  明天有小雨 ")
-        assertEquals(QuoteMessage.Quote(QuoteMessage.From.Mika, "明天有小雨"), vm.ui.value.quote)
+        assertEquals(QuoteMessage.Quotes(QuoteMessage.From.Mika, listOf(QuoteMessage.AnnotatedQuote("明天有小雨"))), vm.ui.value.quote)
         assertFalse(vm.send("  ", ok))
         assertTrue(calls.isEmpty())
 
@@ -2965,6 +2965,14 @@ class ChatViewModelTest {
         vm.clearQuote()
         vm.send("再快一点", ok)
         assertEquals("start:再快一点", calls.last())
+    }
+
+    // 批注框每敲一个字都回写一次:输入时原样存,不然受控的输入框会把刚敲的空格当场删掉(拼进消息时才去首尾空白)
+    @Test fun quoteNoteKeepsWhatWasTypedWhileTyping() = runTest {
+        val vm = vm()
+        vm.quote(QuoteMessage.From.Mika, "明天有小雨")
+        vm.updateNote(0, "what ")
+        assertEquals("what ", vm.ui.value.quote?.items?.single()?.note)
     }
 
     // 引用只属于屏上这个对话:换对话、开新对话时清掉
@@ -2997,6 +3005,60 @@ class ChatViewModelTest {
         assertEquals("那后天呢", QuoteMessage.parse(new.goal).words)
         assertEquals("顺便看风", QuoteMessage.parse(new.steers.single().text).words)
         assertEquals("查天气", ChatCopy.title(vm.ui.value.exchanges))
+    }
+
+    // 多段引用:同一条回复里的多段攒在输入框上方,一次发出;每条可删、可改批注
+    @Test fun multipleQuotesAccumulateAndSendTogether() = runTest {
+        val vm = vm()
+        vm.addAnnotated(QuoteMessage.From.Mika, "明天上午有小雨", "这里的明天指哪天？")
+        vm.quote(QuoteMessage.From.Mika, "建议带伞，午后转晴")
+        val q = vm.ui.value.quote!!
+        assertEquals(QuoteMessage.From.Mika, q.from)
+        assertEquals(listOf("明天上午有小雨", "建议带伞，午后转晴"), q.items.map { it.text })
+        assertEquals(listOf("这里的明天指哪天？", ""), q.items.map { it.note })
+
+        vm.updateNote(1, "下午真的转晴吗")
+        assertEquals("下午真的转晴吗", vm.ui.value.quote!!.items[1].note)
+
+        vm.removeQuote(0)
+        assertEquals(listOf("建议带伞，午后转晴"), vm.ui.value.quote!!.items.map { it.text })
+
+        assertTrue(vm.send("那要带伞吗", ok))
+        val goal = QuoteMessage.compose(
+            QuoteMessage.Quotes(
+                QuoteMessage.From.Mika,
+                listOf(QuoteMessage.AnnotatedQuote("建议带伞，午后转晴", "下午真的转晴吗")),
+            ),
+            "那要带伞吗",
+        )
+        assertEquals(listOf("start:$goal"), calls)
+        assertNull(vm.ui.value.quote)
+    }
+
+    @Test fun emptyQuoteTextIsNotAppendedAndEmptyListAloneDoesNotSend() = runTest {
+        val vm = vm()
+        vm.quote(QuoteMessage.From.Mika, "   ")
+        assertNull(vm.ui.value.quote)
+        vm.addAnnotated(QuoteMessage.From.Mika, "", "note")
+        assertNull(vm.ui.value.quote)
+        // 只有引用、没写话:不发
+        vm.quote(QuoteMessage.From.Mika, "明天有小雨")
+        assertFalse(vm.send("", ok))
+        assertTrue(calls.isEmpty())
+        // 删掉最后一条,列表空了、也没字:不发
+        vm.removeQuote(0)
+        assertNull(vm.ui.value.quote)
+        assertFalse(vm.send("", ok))
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test fun quotingFromADifferentSourceReplacesThePendingList() = runTest {
+        val vm = vm()
+        vm.quote(QuoteMessage.From.Mika, "Mika 的话")
+        vm.quote(QuoteMessage.From.You, "我自己说过的话")
+        val q = vm.ui.value.quote!!
+        assertEquals(QuoteMessage.From.You, q.from)
+        assertEquals(listOf("我自己说过的话"), q.items.map { it.text })
     }
 
     // 交给任务的插话随那一轮存下:重开对话、重启后照样显示在那一轮下面

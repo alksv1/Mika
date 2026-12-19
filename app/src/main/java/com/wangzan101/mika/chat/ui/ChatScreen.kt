@@ -423,7 +423,12 @@ fun ChatScreen(
             menu = null
         }
     }
-    val menuHost = remember(selecting) { MessageMenuHost(selecting) { menu = it } }
+    val menuHost = remember(vm, ui.conversationId, selecting) {
+        MessageMenuHost(selecting, vm::quote, open = { menu = it }, quoteSelection = { from, text ->
+            selecting = null
+            vm.addAnnotated(from, text)
+        })
+    }
     val menuOpen = menu != null
     /** 空对话:只有问候和推荐卡片,左右不套消息列表那圈留白,由卡片自己和输入栏对齐。 */
     val emptyConversation = ui.exchanges.isEmpty() && ui.blocked == null && calls.isEmpty()
@@ -577,7 +582,8 @@ fun ChatScreen(
             onDismissRejected = vm::dismissRejected,
             onFieldFocusChanged = { composerFocused = it },
             quote = ui.quote,
-            onRemoveQuote = vm::clearQuote,
+            onRemoveQuote = vm::removeQuote,
+            onNoteQuote = vm::updateNote,
             editing = ui.editing,
             onCancelEdit = { confirmEditSave = false; vm.cancelEditMessage() },
             mainModel = ui.mainModel,
@@ -768,7 +774,7 @@ fun ChatScreen(
                     closeMenu { saveTaskPrompt = m.text }
                 }) else null,
                 onCopy = { closeMenu { copyMessage(context, m.text) } },
-                onQuote = { closeMenu { vm.quote(m.from, m.text) } },
+                onQuote = { closeMenu { menuHost.quote(m.from, m.text) } },
                 onSelect = {
                     closeMenu {
                         selecting = m.key

@@ -516,6 +516,9 @@ class ChatViewModel(
 
     // ChatSendOps
     fun quote(from: QuoteMessage.From, text: String) = sending.quote(from, text)
+    fun addAnnotated(from: QuoteMessage.From, text: String, note: String = "") = sending.addAnnotated(from, text, note)
+    fun removeQuote(index: Int) = sending.removeQuote(index)
+    fun updateNote(index: Int, note: String) = sending.updateNote(index, note)
     fun clearQuote() = sending.clearQuote()
     fun send(text: String, check: Prerequisites.Check): Boolean = sending.send(text, check)
     fun startQueued() = sending.startQueued()

@@ -17,7 +17,7 @@
     <string name="task_fail_auth">El servicio del modelo rechazó la solicitud: la clave de API no es válida o no tiene permiso. Comprueba en Ajustes que la clave sea correcta y pueda usar este modelo.</string>
     <string name="task_fail_illegal_header">La clave de API contiene caracteres no válidos. En Ajustes › Modelo, pega solo la clave, sin notas, saltos de línea ni emojis.</string>
     <string name="task_fail_quota">Se agotó la cuota de la cuenta del modelo. Revisa el saldo o el plan de tu cuenta del proveedor.</string>
-    <string name="task_fail_proactive_budget">Las funciones proactivas alcanzaron el presupuesto de hoy. Se restablece automáticamente al cambiar la fecha local.</string>
+    <string name="task_fail_proactive_budget">Leer notificaciones alcanzó el presupuesto de hoy. Se restablece automáticamente al cambiar la fecha local.</string>
     <string name="task_fail_check_generic">Revisa el nombre del modelo y la Base URL en Ajustes › Modelo.</string>
     <string name="task_fail_check_named">En Ajustes › Modelo, revisa el nombre del modelo (usa el ID completo; en Gemini es como gemini-flash-latest) o cambia al preajuste correspondiente.</string>
     <string name="task_fail_not_found_said_named">Al llamar al modelo «%1$s», el servidor respondió: %2$s. Puede que el nombre del modelo sea incorrecto o que el servicio no esté disponible temporalmente. %3$s</string>

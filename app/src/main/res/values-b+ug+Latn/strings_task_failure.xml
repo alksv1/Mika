@@ -17,7 +17,7 @@
     <string name="task_fail_auth">Modël mulazimiti telepni ret qildi: API Key inawetsiz yaki ijaziti yoq. Tengshektin API Key ning toghra toldurulghan-toldurulmighanliqini, bu modëlni ishlitish ijaziti bar-yoqluqini tekshürüng.</string>
     <string name="task_fail_illegal_header">API Key da ishletkili bolmaydighan herp-belge bar. Tengshek › Modël de peqet achquchning özinila chaplang, chüshendürüsh tëkisti, qur almashturush yaki chiray ipade belgisi qoshmang.</string>
     <string name="task_fail_quota">Modël hësabatining ishlitish chëki tügidi, mulazimet teminligüchi hësabatining qalduqi yaki yürüshlük mulazimitini tekshürüng.</string>
-    <string name="task_fail_proactive_budget">Teshebbuskarliq iqtidari bügünki xam chot chëkige yetti. Yerlik chësla özgergendin këyin aptomatik eslige këlidu.</string>
+    <string name="task_fail_proactive_budget">Uqturushlarni oqush bügünki xam chot chëkige yetti. Yerlik chësla özgergendin këyin aptomatik eslige këlidu.</string>
     <string name="task_fail_check_generic">Tengshek › Modël ge bërip modël nami we Base URL ning toghra-xataliqini tekshürüng.</string>
     <string name="task_fail_check_named">Tengshek › Modël ge bërip, modël namini tekshürüng (toluq modël ID sini toldurush kërek, mesilen Gemini ning modël nami gemini-flash-latest ge oxshaydu) yaki munasip aldin tengshelgen seplimini ishliting.</string>
     <string name="task_fail_not_found_said_named">«%1$s» modëlini chaqirghanda mulazimëtir terep mundaq jawab berdi: %2$s. Modël nami xata bolushi yaki mulazimet waqtinche ishlimeywatqan bolushi mumkin. %3$s</string>

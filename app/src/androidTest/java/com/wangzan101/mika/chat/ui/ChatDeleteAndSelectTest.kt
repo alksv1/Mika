@@ -374,19 +374,19 @@ class ChatDeleteAndSelectTest {
         compose.onNodeWithTag("message-menu-quote").assert(hasText("引用")).performClick()
         compose.waitForIdle()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("message-menu").fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithTag("quote-chip").assertExists()
+        compose.onNodeWithTag("quote-item-0").assertExists()
 
         compose.onNodeWithTag("composer-field").performTextReplacement("那明天呢")
         compose.onNodeWithContentDescription("发送").performClick()
         compose.waitForIdle()
         assertEquals(listOf("> [Quoting your earlier reply]\n> 上海今天晴\n\n那明天呢"), started)
-        compose.onNodeWithTag("quote-chip").assertDoesNotExist()
+        compose.onNodeWithTag("quote-item-0").assertDoesNotExist()
         compose.onNodeWithTag("sent-quote").assertExists()
 
         // × 去掉引用
         compose.runOnUiThread { vm.quote(QuoteMessage.From.You, "今天天气怎么样") }
         compose.onNodeWithContentDescription("去掉引用").performClick()
-        compose.onNodeWithTag("quote-chip").assertDoesNotExist()
+        compose.onNodeWithTag("quote-item-0").assertDoesNotExist()
     }
 
     // 长按一条答完的回答「从这里分支」:复制到这一轮(含),切到新对话,标题带后缀,原对话不变
