@@ -55,11 +55,11 @@
     <string name="loading">Memuat</string>
     <string name="clear">Hapus</string>
     <string name="net_proxy">Proksi jaringan</string>
-    <string name="net_proxy_hint">Dipakai untuk panggilan model Mika (obrolan, daftar model, masuk dengan akun), unduhan pembaruan di dalam aplikasi, browser bawaan, dan perintah di Berkas &amp; lingkungan komputasi selama akses jaringan di sana aktif. Alamat di ponsel ini atau jaringan lokal (localhost, 192.168.x.x, 10.x.x.x, nama yang berakhiran .local) selalu tersambung langsung, jadi model lokal tetap bisa dipakai. Bisa menyertakan user:password@, yang disimpan terenkripsi di ponsel ini. Kosongkan untuk koneksi langsung.</string>
+    <string name="net_proxy_hint">Dipakai untuk panggilan model Mika (obrolan, daftar model, masuk dengan akun), unduhan pembaruan di dalam aplikasi, browser bawaan, dan perintah di Runtime selama akses jaringan di sana aktif. Alamat di ponsel ini atau jaringan lokal (localhost, 192.168.x.x, 10.x.x.x, nama yang berakhiran .local) selalu tersambung langsung, jadi model lokal tetap bisa dipakai. Bisa menyertakan user:password@, yang disimpan terenkripsi di ponsel ini. Kosongkan untuk koneksi langsung.</string>
     <string name="net_proxy_summary">Permintaan model, pembaruan, peramban bawaan, dan perintah lingkungan file memakai proxy ini.</string>
     <string name="details">Detail</string>
     <string name="net_proxy_invalid">Tulis sebagai http://host:port (socks5, socks5h, dan https juga bisa), opsional dengan user:password@ sebelum host.</string>
-    <string name="net_proxy_container_only">Proksi https:// hanya dipakai oleh perintah di Berkas &amp; lingkungan komputasi; koneksi Mika sendiri tetap langsung. Pakai http:// atau socks5:// agar semuanya lewat proksi.</string>
+    <string name="net_proxy_container_only">Proksi https:// hanya dipakai oleh perintah di Runtime; koneksi Mika sendiri tetap langsung. Pakai http:// atau socks5:// agar semuanya lewat proksi.</string>
     <string name="net_proxy_browser_unsupported">WebView di ponsel ini tidak mendukung proksi khusus aplikasi, jadi browser bawaan tersambung langsung.</string>
     <string name="net_proxy_browser_socks_auth">Browser bawaan tidak bisa memakai proksi SOCKS yang memerlukan nama pengguna dan sandi, jadi tersambung langsung.</string>
     <string name="net_proxy_unreachable">Tidak bisa terhubung ke proksi jaringan, atau proksi tidak meneruskan permintaan. Pastikan proksi berjalan dan alamat di Pengaturan › Lanjutan › Proksi jaringan sudah benar.</string>

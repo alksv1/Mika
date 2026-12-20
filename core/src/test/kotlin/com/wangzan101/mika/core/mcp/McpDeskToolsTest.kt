@@ -65,10 +65,15 @@ class McpDeskToolsTest {
     }
 
     @Test fun anAuthorizedClientIsKnownByItsGrantNotItsName() {
-        call("mika_send", """{"text":"hi","new":true}""", oauth = RemoteOAuth.ClientRef("abc", "Claude"))
+        val oauth = RemoteOAuth.ClientRef("abc", "Claude")
+        call("mika_send", """{"text":"hi","new":true}""", oauth = oauth)
         val sent = desk.sent.single()
         assertEquals(ExternalDesk.Caller("oauth:abc", "Claude"), sent[0])
         assertEquals(true, sent[3])
+        call("mika_send", """{"text":"hi","new":true}""", client = "Claude")
+        val next = call("mika_send", """{"text":"continue"}""", client = null, oauth = oauth)
+        assertEquals("c1", next["structuredContent"]!!.jsonObject["conversation"]!!.jsonPrimitive.content)
+        assertEquals(ExternalDesk.Caller("oauth:abc", "Claude"), desk.sent.last()[0])
     }
 
     @Test fun readFollowsOneConversationOrListsThemAll() {

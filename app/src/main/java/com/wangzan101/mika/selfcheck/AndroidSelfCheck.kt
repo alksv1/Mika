@@ -68,6 +68,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** 没有安全锁的设备即使显示了滑动锁屏,isDeviceLocked 也一直为 false。 */
+internal fun screenOffReady(screenOn: Boolean, secure: Boolean, deviceLocked: Boolean): Boolean =
+    !screenOn && (!secure || deviceLocked)
+
 /**
  * 兼容性自检的安卓实现。手机这几项走任务用的同一套:进程里共用的那条助手连接([PhoneServices.sharedShell])、
  * [AgentDisplay] 建屏、[AndroidScreen] 打开页面、读屏、点按、打字、滚动、返回;网页走内置浏览器的 [WebScreen];
@@ -135,7 +139,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
     // ---------- 熄屏自检(手动诊断) ----------
 
     /**
-     * 手动诊断:主屏熄屏且锁定之后,任务用的那一套(内置助手、虚拟屏、打开系统设置、读树、截图、点按)还能不能工作。
+     * 手动诊断:主屏熄屏(设了安全锁时还要锁定)之后,任务用的那一套(内置助手、虚拟屏、打开系统设置、读树、截图、点按)还能不能工作。
      * 用真机端口,但持的是 PARTIAL 唤醒锁:不点亮主屏、不走任务解锁。监视挂上之后,主屏亮起、用户回到手机、
      * 或有任务开跑,这次自检就作废,如实报「被打断」。每段结果经 [report] 交给界面。
      */
@@ -144,25 +148,26 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         val power = app.getSystemService(PowerManager::class.java)
         val keyguard = app.getSystemService(KeyguardManager::class.java)
         val mainScreen = MainScreen(app)
-        fun screenOff() = !mainScreen.on
-        fun lockedAndOff() = screenOff() && keyguard.isDeviceLocked
+        val secure = keyguard.isDeviceSecure
+        fun readyForCheck() = screenOffReady(mainScreen.on, secure, keyguard.isDeviceLocked)
         val armed = AtomicBoolean()
         val invalidated = AtomicBoolean()
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                if (armed.get()) invalidated.set(true)
+                // 新建虚拟屏也会发全局 SCREEN_ON。按主屏的实际状态判断,用户已返回则始终中断。
+                if (armed.get() && (intent.action == Intent.ACTION_USER_PRESENT || !readyForCheck())) invalidated.set(true)
             }
         }
         val listener = object : DisplayManager.DisplayListener {
             override fun onDisplayAdded(displayId: Int) = Unit
             override fun onDisplayRemoved(displayId: Int) = Unit
             override fun onDisplayChanged(displayId: Int) {
-                if (displayId == Display.DEFAULT_DISPLAY && armed.get() && !lockedAndOff()) invalidated.set(true)
+                if (displayId == Display.DEFAULT_DISPLAY && armed.get() && !readyForCheck()) invalidated.set(true)
             }
         }
         val lock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Mika:ScreenOffSelfCheck")
-        fun valid() = !invalidated.get() && !taskBusy() && lockedAndOff()
-        val waitStage = R.string.selfcheck_screen_off_lock
+        fun valid() = !invalidated.get() && !taskBusy() && readyForCheck()
+        val waitStage = if (secure) R.string.selfcheck_screen_off_lock else R.string.selfcheck_screen_off_no_lock
         val finalStage = R.string.selfcheck_screen_off_start
         var stage = waitStage
         var registeredReceiver = false
@@ -182,9 +187,9 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
             displays.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
             registeredListener = true
             lock.acquire(SCREEN_OFF_WAKE_LOCK_MS)
-            // 等用户按电源键熄屏并锁定;期间有任务开跑就不开始
+            // 等用户按电源键熄屏,设了安全锁还要等锁定;期间有任务开跑就不开始
             val ready = withTimeoutOrNull(SCREEN_OFF_READY_MS) {
-                while (!lockedAndOff() && !taskBusy()) delay(POLL_MS)
+                while (!readyForCheck() && !taskBusy()) delay(POLL_MS)
                 !taskBusy()
             }
             if (ready != true) {

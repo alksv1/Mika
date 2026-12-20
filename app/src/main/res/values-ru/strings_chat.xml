@@ -13,7 +13,7 @@
     <string name="chat_example_group_summary">Открой WhatsApp и кратко перескажи сегодняшние непрочитанные сообщения, отметив те, на которые нужно ответить.</string>
     <string name="chat_example_alarms">Поставь будильники на завтра на 9:40, 9:50 и 10:00 утра.</string>
     <string name="chat_example_replace_title">Заменить текущий черновик?</string>
-    <string name="chat_example_replace_body">Рекомендуемая задача заменит уже введённый текст.</string>
+    <string name="chat_example_replace_body">Эта задача заменит уже введённый текст.</string>
     <string name="chat_example_replace_action">Заменить черновик</string>
     <string name="recommendations_title">Сохранённые задачи</string>
     <string name="recommendations_drag">Перетащите для изменения порядка</string>
@@ -22,7 +22,7 @@
     <string name="recommendations_move_down">Переместить вниз</string>
     <string name="recommendations_add">Добавить задачу</string>
     <string name="recommendations_edit">Изменить задачу</string>
-    <string name="recommendations_empty">Нет рекомендуемых задач</string>
+    <string name="recommendations_empty">Нет сохранённых задач</string>
     <string name="recommendations_title_label">Название</string>
     <string name="recommendations_prompt_label">Подсказка</string>
     <string name="recommendations_delete">Удалить</string>
@@ -257,6 +257,8 @@
     <string name="chat_retry_failed">%1$s: не удалось скопировать</string>
     <string name="chat_select_hint">Нажмите на текст и удерживайте, чтобы выделить его</string>
     <string name="chat_quote_remove">Убрать цитату</string>
+    <string name="chat_quote_note_hint">Добавьте примечание</string>
+    <string name="chat_quote_select">Цитировать и отметить</string>
     <string name="chat_quoting_mika">Цитата Mika: %1$s</string>
     <string name="chat_quoting_you">Ваша цитата: %1$s</string>
     <string name="chat_edit_message">Изменить сообщение</string>
@@ -267,7 +269,7 @@
     <string name="pip_back">Назад на виртуальном экране</string>
     <string name="pip_reopen">Показать экран</string>
     <string name="pip_closed_needs_you">Нужны вы</string>
-    <string name="pip_closed_hint">Закрыто для этой задачи. Нажмите «Показать экран» справа внизу или откройте «Фоновые экраны» в боковом меню.</string>
+    <string name="pip_closed_hint">Закрыто для этой задачи. Нажмите «Показать экран» справа внизу, чтобы открыть снова.</string>
     <string name="chat_conversation_tokens">Этот чат: %1$s</string>
     <string name="chat_conversation_tokens_partial">Этот чат: не меньше %1$s</string>
     <string name="chat_current_model">Текущая модель</string>

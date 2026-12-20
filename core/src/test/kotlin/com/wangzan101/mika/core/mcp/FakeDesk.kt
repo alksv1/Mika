@@ -6,6 +6,8 @@ import com.wangzan101.mika.core.remote.Upload
 
 /** 测试用的前台:记下交来的话、读的游标、开始的上传;[refuse] 不为空时每句都被拒。 */
 class FakeDesk : ExternalDesk {
+    private val latest = mutableMapOf<String, String>()
+    private var nextId = 1
     val sent = mutableListOf<List<Any?>>()
     val reads = mutableListOf<List<Any?>>()
     var refuse: String? = null
@@ -14,7 +16,9 @@ class FakeDesk : ExternalDesk {
     override suspend fun send(caller: ExternalDesk.Caller, text: String, conversation: String?, new: Boolean, attachments: List<String>, waitMs: Long): ExternalDesk.Reply {
         refuse?.let { throw ExternalDesk.Refused(it) }
         sent += listOf(caller, text, conversation, new, attachments, waitMs)
-        return ExternalDesk.Reply("c1", "User (via ${caller.label}): $text\nMika: 好的,我去查。", "cur1")
+        val id = conversation ?: (if (new) null else latest[caller.key]) ?: "c${nextId++}"
+        latest[caller.key] = id
+        return ExternalDesk.Reply(id, "User (via ${caller.label}): $text\nMika: 好的,我去查。", "cur1")
     }
 
     override suspend fun read(caller: ExternalDesk.Caller, conversation: String, cursor: String?, waitMs: Long): ExternalDesk.Reply {

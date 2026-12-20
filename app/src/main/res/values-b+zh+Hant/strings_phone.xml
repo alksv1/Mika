@@ -56,7 +56,7 @@
     <string name="phone_suspect_go_back">回到「%1$s」</string>
     <string name="phone_port_found">已找到配對視窗，請在通知裡填寫配對碼。</string>
     <string name="phone_need_notif">配對碼要在通知裡填，先允許 Mika 發通知。</string>
-    <string name="phone_heads_up_lowered">「需要你處理」和「任務結果」的通知現在不會彈出，要你接手時容易錯過。可以先繼續，也可以現在就去開啟。</string>
+    <string name="phone_heads_up_lowered">「請你處理」和「任務結果」的通知現在不會彈出，要你接手時容易錯過。可以先繼續，也可以現在就去開啟。</string>
     <string name="phone_manual_toggle">手動輸入配對碼</string>
     <string name="phone_manual_hint">離開配對視窗它就會關掉。可以用分割畫面，一邊看配對碼一邊在這裡填。</string>
     <string name="phone_code_label">6 位配對碼</string>

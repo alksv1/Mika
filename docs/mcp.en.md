@@ -55,7 +55,7 @@ adb shell cat /sdcard/Android/data/com.wangzan101.mika/files/mcp-usb.json
 
 Once it's on:
 
-- A "Computer access is on" notification stays in the shade, and it stays on while Mika is in the background. While remote connection is off, the card at the top of Settings › Use from other AIs on the phone says "Only reachable nearby".
+- A "Mika is running" notification stays in the shade, and it stays on while Mika is in the background. While remote connection is off, the card at the top of Settings › Use from other AIs on the phone says "Only reachable nearby".
 - **After you unplug and replug the cable** (or adb on the computer restarts), run `adb forward tcp:8765 tcp:8765` again. The token stays the same.
 - Running the command in step 1 again while it's on keeps the token, so clients you already set up keep working.
 - **It turns off when the phone restarts.** Run the command in step 1 again; the token is new then, so update it in your client config.
@@ -81,7 +81,7 @@ adb shell am start-foreground-service -n com.wangzan101.mika/.mcp.McpService -a 
 ### Turning it on
 
 1. In Mika, open Settings › Use from other AIs › Other ways to connect and turn on "Connect through Wi-Fi" under "Computer nearby". Network access is off by default.
-2. While it is on, a "Computer access is on" notification stays in the shade to show Mika is listening in the background; its "Turn off" button switches it off right there.
+2. While it is on, a "Mika is running" notification stays in the shade to show Mika is listening in the background; to switch it off, turn off the switch from the previous step.
 3. Once it is on, the phone's addresses (such as `http://192.168.1.5:8765`) are listed under "Connect through Wi-Fi"; tap the one the computer can reach to copy it, then go back to the Use from other AIs page and copy "Header value" under "Enter the address and token" in "Connect a new AI" (or copy the whole "MCP config"). In your MCP client, add the address with `/mcp` appended and the header `Authorization: Bearer <token>`, for example
 
    ```json

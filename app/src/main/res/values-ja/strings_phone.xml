@@ -56,7 +56,7 @@
     <string name="phone_suspect_go_back">「%1$s」に戻る</string>
     <string name="phone_port_found">ペア設定のウィンドウが見つかりました。通知の中でコードを入力してください。</string>
     <string name="phone_need_notif">ペア設定コードは通知の中で入力するので、先に Mika の通知を許可してください。</string>
-    <string name="phone_heads_up_lowered">「対応が必要」と「タスクの結果」の通知がポップアップ表示されなくなっているため、呼ばれたことに気づけないことがあります。このまま続けても、今すぐオンにしてもかまいません。</string>
+    <string name="phone_heads_up_lowered">「あなたの対応が必要」と「タスクの結果」の通知がポップアップ表示されなくなっているため、呼ばれたことに気づけないことがあります。このまま続けても、今すぐオンにしてもかまいません。</string>
     <string name="phone_manual_toggle">コードを手動で入力</string>
     <string name="phone_manual_hint">ペア設定のウィンドウは、離れると閉じます。分割画面を使うと、コードを見ながらここに入力できます。</string>
     <string name="phone_code_label">6 桁のペア設定コード</string>

@@ -121,6 +121,7 @@ class AppAccessScreenPort(
     override suspend fun setWheel(ref: String, snapshotId: String, value: String) = checked { inner.setWheel(ref, snapshotId, value) }
 
     // ---------- 等待与事件 ----------
+    override suspend fun uiRevision(): Long? = checked { inner.uiRevision() }
     override suspend fun waitStable(timeoutMs: Long) = checked { inner.waitStable(timeoutMs) }
     override suspend fun awaitChange(timeoutMs: Long) = checked { inner.awaitChange(timeoutMs) }
     override suspend fun waitFor(condition: String, value: String?, timeoutMs: Long) = checked { inner.waitFor(condition, value, timeoutMs) }

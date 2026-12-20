@@ -14,6 +14,7 @@ import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.learn.skills.SkillNote
 import com.wangzan101.mika.settings.Problem
 import com.wangzan101.mika.takeover.Takeover
+import com.wangzan101.mika.task.REMINDER_RUN_PREFIX
 import com.wangzan101.mika.task.SteerNote
 import com.wangzan101.mika.task.SteerState
 import com.wangzan101.mika.task.QueuedFollowUp
@@ -159,11 +160,13 @@ data class Exchange(
 )
 
 /**
- * 有运行记录可看的那次运行。通知提醒那一轮([NoticeTurn])是 Mika 直接写进对话的,没跑过任务,它的编号只是用来认它的:
+ * 有运行记录可看的那次运行。通知提醒([NoticeTurn])和固定提醒都是 Mika 直接写进对话的,没跑过任务,它的编号只是用来认它的:
  * 界面上「查看过程」、来源、重新开始都按这个给,那一轮就都没有(不然点进去只会说「记录已过期」)。
  * 认轮次、和存下的那份对上([ChatViewModel] 里按 [Exchange.runId])照旧用原来的编号。
  */
-val Exchange.recordedRun: String? get() = runId?.takeUnless { it.startsWith(NoticeTurn.RUN_PREFIX) || it.startsWith(DeskChatOps.RUN_PREFIX) }
+val Exchange.recordedRun: String? get() = runId?.takeUnless {
+    it.startsWith(NoticeTurn.RUN_PREFIX) || it.startsWith(DeskChatOps.RUN_PREFIX) || it.startsWith(REMINDER_RUN_PREFIX)
+}
 
 /**
  * 这一轮新派出去的任务。前台汇报那一行(没有用户的话)的第一件是被汇报的那件([deskRef]),不算新派;
@@ -262,8 +265,8 @@ data class ChatUi(
     val sharedDraft: SharedDraft? = null,
     /** 当前会话已有草稿时,后台收到的系统分享先挂在这里,等用户确认替换或取消。 */
     val pendingSharedDraft: SharedDraft? = null,
-    /** 输入框上方要随下一句话发出去的引用(长按消息选「引用」);没有为 null。随会话草稿保留。 */
-    val quote: QuoteMessage.Quote? = null,
+    /** 输入框上方要随下一句话发出去的引用(滑动消息、长按选「引用」或选文字「引用并批注」);没有为 null。随会话草稿保留。 */
+    val quote: QuoteMessage.Quotes? = null,
     /** Active in-place edit session for a previously sent user message (`u<turn>`). */
     val editing: EditingMessage? = null,
 )
@@ -271,7 +274,7 @@ data class ChatUi(
 data class ComposerDraft(
     val input: String = "",
     val attachments: List<PendingAttachment> = emptyList(),
-    val quote: QuoteMessage.Quote? = null,
+    val quote: QuoteMessage.Quotes? = null,
     val sharedDraft: SharedDraft? = null,
     val importing: Boolean = false,
     val rejected: List<AttachmentFailure> = emptyList(),

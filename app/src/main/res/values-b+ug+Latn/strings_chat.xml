@@ -235,6 +235,8 @@
     <string name="chat_retry_failed">%1$s: köchürüsh meghlup boldi</string>
     <string name="chat_select_hint">Tëkistni uzun bassingizla tallighili bolidu</string>
     <string name="chat_quote_remove">Neqilni chiqiriwëtish</string>
+    <string name="chat_quote_note_hint">Izahat qoshush</string>
+    <string name="chat_quote_select">Neqil we izahat</string>
     <string name="chat_quoting_mika">Mukadin neqil: %1$s</string>
     <string name="chat_quoting_you">Sizning sözingizdin neqil: %1$s</string>
     <string name="chat_edit_message">Uchurni tehrirlesh</string>
@@ -245,7 +247,7 @@
     <string name="pip_back">Mewhum ëkranda qaytish</string>
     <string name="pip_reopen">Körünüshni körsitish</string>
     <string name="pip_closed_needs_you">Bir terep qilishingizni kütüwatidu</string>
-    <string name="pip_closed_hint">Bu wezipining kichik körünüshi emdi leylep chiqmaydu. Ong terep astidiki «körünüshni körsitish» ni chëking yaki yan baldaqtiki «arqa supa ëkrani» din körüng.</string>
+    <string name="pip_closed_hint">Bu wezipining kichik körünüshi emdi leylep chiqmaydu. Ong terep astidiki «körünüshni körsitish» ni chëkip yene köreleysiz.</string>
     <string name="chat_conversation_tokens">Bu söhbet jem\'iy %1$s</string>
     <string name="chat_conversation_tokens_partial">Bu söhbet kem dëgende %1$s</string>
     <string name="chat_current_model">Nöwettiki modël</string>

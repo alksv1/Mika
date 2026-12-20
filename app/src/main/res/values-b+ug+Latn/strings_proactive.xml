@@ -11,7 +11,7 @@
     <string name="proactive_inbox">Yëqinqi uqturushlar</string>
     <string name="proactive_inbox_empty">Tëxi yoq</string>
     <string name="proactive_history_more">Tëximu burunqiliridin yene %1$d bar</string>
-    <string name="proactive_triage_no_model">Tëxi modël seplenmigen, awwal tengshek › modël din tallang.</string>
+    <string name="proactive_triage_no_model">Tëxi modël seplenmigen, awwal Tengshek › Modël din tallang.</string>
     <string name="proactive_triage_counts">Höküm kütüwatqini %1$d · höküm qilin\'ghini %2$d · meghlup bolghini %3$d · sowutuluwatqini %4$d</string>
     <string name="proactive_triage_sending">Bir türküm ewetiliwatidu</string>
     <string name="proactive_triage_state_tokens">Bügünki höküm qilish Token chëki tügidi, ete dawamliq höküm qilinidu.</string>

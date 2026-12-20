@@ -111,7 +111,7 @@ Go 1.23 or later builds the service; use a supported toolchain for deployment. T
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -PdevInstall
 ```
 
-`relayTest` starts the real Go gateway, connects the production Kotlin tunnel and phone authentication, and exercises the real Python CLI and MCP against shared tasks, token rotation and unpairing. Its explicit HTTP mode allows only loopback URLs/listeners; Android accepts HTTPS origins only. UI tests include `RelaySectionTest` and `ComputerAccessScreenTest`. Deploy/device checks cover production certificates and standby separately.
+`relayTest` starts the real Go gateway, connects the production Kotlin tunnel and phone authentication, and exercises the real Python CLI and MCP against shared tasks, token rotation and unpairing. Its explicit HTTP mode allows only loopback URLs/listeners; Android accepts HTTPS origins only. UI tests include `RelaySectionTest` and `ConnectAiScreenTest`. Deploy/device checks cover production certificates and standby separately.
 
 The tunnel forwards only `/mcp`, `/api/v1` and `/api/v1/…`, plus the OAuth paths above for v3 phones, using GET/POST/DELETE; phone routing enforces each endpoint's methods and parameters. Query strings and an explicit header allowlist pass unchanged. Bodies are bounded to 1 MiB, headers/query to 8 KiB and concurrent requests to eight. Oversized phone responses return an error without revoking pairing. No arbitrary URL/TCP proxy or offline queue is provided.
 

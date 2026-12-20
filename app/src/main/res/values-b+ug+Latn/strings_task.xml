@@ -29,7 +29,7 @@
         <item quantity="other">Öchrette: aldida yene %1$d wezipe bar</item>
     </plurals>
     <string name="fail_no_main_model">Tëxi ishletkili bolidighan asasiy modël yoq: tengshektin qoral chaqirishni qollaydighan bir modël qoshung.</string>
-    <string name="fail_model_untested">Asasiy modël %1$s de tëxi sinaqtin ötmidi. Tengshek › modël › %1$s ge bërip «qayta sinash» ni chëkip, uni ishletkili bolidighan-bolmaydighanliqini tekshürüng.</string>
+    <string name="fail_model_untested">Asasiy modël %1$s de tëxi sinaqtin ötmidi. Tengshek › Modël › %1$s ge bërip «qayta sinash» ni chëkip, uni ishletkili bolidighan-bolmaydighanliqini tekshürüng.</string>
     <string name="fail_no_web">Üskünide ishletkili bolidighan tor bet iqtidari yoq, shert tekshürüshini ijra qilghili bolmaydu</string>
     <string name="task_waiting_display">Öchrette: bashqa bir wezipe pütkendin këyin bashlinidu</string>
     <string name="task_waiting_seat">«%1$s» ning tëlëfonni ishlitip bolushini kütüwatidu</string>
@@ -38,7 +38,7 @@
     <string name="task_no_a11y">Mukaning qolayliq mulazimiti ëchilmighan: sistëma tengshikidiki qolayliq iqtidaridin Mukani ëching.</string>
     <string name="task_a11y_not_running">Mukaning qolayliq mulazimiti ëchilghan, lëkin Android uninggha tëxi ulanmidi. Sistëma tengshikidiki qolayliq iqtidaridin Mukani taqap qayta ëching; eger Android ëchishni tossa, awwal Mukaning ep uchuridin cheklen\'gen tengsheklerge ijazet bëring.</string>
     <string name="task_error">Wezipide xataliq körüldi: %1$s</string>
-    <string name="task_app_blocked">«%1$s» cheklen\'gen qilip tengshelgen, Muka uni aptomatik oquyalmaydu yaki meshghulat qilalmaydu. Tengshek › tëlëfon meshghulati › ep ziyariti din ijazet bergendin këyin qayta sinang.</string>
+    <string name="task_app_blocked">«%1$s» cheklen\'gen qilip tengshelgen, Muka uni aptomatik oquyalmaydu yaki meshghulat qilalmaydu. Tengshek › Tëlëfon meshghulati › Ep ziyariti din ijazet bergendin këyin qayta sinang.</string>
     <string name="task_app_this_app">Bu ep</string>
     <string name="task_app_protected">Bu körünme yüzni özingiz meshghulat qilishingiz kërek, Muka aptomatik bir terep qilalmaydu.</string>
     <string name="task_app_unverified">Nöwettiki epning qaysi ikenlikini jezmligili bolmidi, bu qëtim meshghulat dawamlashturulmidi. Qayta sinang yaki awwal nishan epni ëching.</string>
@@ -78,7 +78,7 @@
     <string name="screens_needs_you">Bir terep qilishingizni kütüwatidu</string>
     <string name="trigger_failed_streak">Qerellik wezipe uda %1$d qëtim meghlup boldi</string>
     <string name="trigger_failed_streak_hint">Qerellik wezipe bëtidin bu pilanni waqitliq toxtatsingiz yaki özgertsingiz bolidu.</string>
-    <string name="task_no_phone_helper_shizuku">Tëlëfon kontrolluqi tëxi teyyar emes. Awwal Shizuku ni qozghitip Mukagha ijazet bëring (yaki «tengshek › tëlëfon meshghulati» din tekshürüng). Tor bet we höjjet wezipiliri tesirge uchrimaydu.</string>
+    <string name="task_no_phone_helper_shizuku">Tëlëfon kontrolluqi tëxi teyyar emes. Awwal Shizuku ni qozghitip Mukagha ijazet bëring (yaki «Tengshek › Tëlëfon meshghulati» din tekshürüng). Tor bet we höjjet wezipiliri tesirge uchrimaydu.</string>
     <string name="task_video_submitted">Sin wezipisi tapshuruldi</string>
     <string name="task_video_queued">Sin wezipisi öchrette</string>
     <string name="task_video_running">Sin hasil qiliniwatidu…</string>

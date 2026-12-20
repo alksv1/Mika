@@ -261,7 +261,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
         }
         GroupCard(note = if (list.isNotEmpty()) ModelsCopy.MODELS_NOTE else null) {
             list.take(MODEL_PREVIEW).forEachIndexed { i, o ->
-                ModelListRow(o, ui.rolesOf(p.id, o.id), first = i == 0) { using = o.id }
+                ModelListRow(o, ui, p.id, first = i == 0) { using = o.id }
             }
             if (list.size > MODEL_PREVIEW) {
                 ListRow(null, ModelsCopy.viewAll(list.size), titleColor = c.ink, onClick = actions.showAll) { RowChevron() }
@@ -477,7 +477,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
         MikaDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(ModelsCopy.deleteTitle(ModelsCopy.providerName(p))) },
-            text = { Text(ModelsCopy.deleteBody(ui.rolesOf(p), actions.voiceUsage(p.id))) },
+            text = { Text(ModelsCopy.deleteBody(ui.rolesOf(p), actions.voiceUsage(p.id), ui.usedForThink(p.id))) },
             confirmButton = {
                 TextButton({
                     confirmDelete = false

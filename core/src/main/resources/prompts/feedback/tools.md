@@ -334,7 +334,7 @@ Starting activities through the shell skips the launch checks (whether it reache
 Share intents through the shell skip the launch checks. Use phone_share_text with the app's package: it opens that app's share screen with the text on Mika's screen; pick the recipient and confirm sending there.
 
 ## system_command.refused
-Not run: after the first such hint, shell commands that tap, type, press keys or launch are refused in this task, and text shares always are. {{use}} Do not rewrite the command another way.
+Not run: after the first such hint, shell commands that tap, press keys or launch are refused in this task, and text shares always are. {{use}} Do not rewrite the command another way.
 
 ## system_command.failed_again
 Shell commands have now failed more than once in a row. Stop trying variations: use the dedicated phone tool for the step, or call hand_to_user if none can do it.

@@ -408,8 +408,6 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             isSharedWorkspace = { id -> workspaceResolver.isShared(id) },
             onDeleted = { id ->
                 com.wangzan101.mika.task.DeviceImportStore.get(app).removeConversation(id)
-                // 任务交给用户、放在这段对话里的文件(没存到手机的那份)跟着对话删
-                com.wangzan101.mika.chat.KeptFiles.deleteFor(app, id)
             },
         )
     }

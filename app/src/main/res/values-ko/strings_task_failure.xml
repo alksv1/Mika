@@ -17,7 +17,7 @@
     <string name="task_fail_auth">모델 서비스가 요청을 거부했습니다: API 키가 잘못되었거나 권한이 없습니다. 설정에서 API 키가 올바른지, 이 모델을 사용할 권한이 있는지 확인하세요.</string>
     <string name="task_fail_illegal_header">API 키에 사용할 수 없는 문자가 있습니다. 설정 › 모델에 키 자체만 붙여 넣고 설명, 줄바꿈, 이모지는 넣지 마세요.</string>
     <string name="task_fail_quota">모델 계정의 사용 한도를 모두 썼습니다. 제공업체 계정의 잔액이나 요금제를 확인하세요.</string>
-    <string name="task_fail_proactive_budget">능동 기능이 오늘 예산 한도에 도달했습니다. 기기 날짜가 바뀌면 자동으로 복구됩니다.</string>
+    <string name="task_fail_proactive_budget">알림 읽기가 오늘 예산 한도에 도달했습니다. 기기 날짜가 바뀌면 자동으로 복구됩니다.</string>
     <string name="task_fail_check_generic">설정 › 모델에서 모델 이름과 Base URL이 올바른지 확인하세요.</string>
     <string name="task_fail_check_named">설정 › 모델에서 모델 이름(전체 모델 ID. Gemini라면 gemini-flash-latest 같은 형태)을 확인하거나 해당 프리셋으로 바꾸세요.</string>
     <string name="task_fail_not_found_said_named">모델 \"%1$s\" 호출 시 서버 응답: %2$s. 모델 이름이 틀렸거나 서비스를 일시적으로 사용할 수 없을 수 있습니다. %3$s</string>

@@ -91,6 +91,6 @@
     <string name="call_think_move_up">Yuqirigha yötkesh</string>
     <string name="call_think_move_down">Töwen\'ge yötkesh</string>
     <string name="call_think_search_models">Mulazimet teminligüchi yaki modël izdesh</string>
-    <string name="call_think_no_providers">Modël mulazimet teminligüchisi tëxi seplenmigen, awwal tengshek › modël din qoshung.</string>
+    <string name="call_think_no_providers">Modël mulazimet teminligüchisi tëxi seplenmigen, awwal Tengshek › Modël din qoshung.</string>
     <string name="call_think_no_matching_models">Mas këlidighan modël yoq</string>
 </resources>

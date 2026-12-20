@@ -1,21 +1,26 @@
 package com.wangzan101.mika.selfcheck
 
+import android.app.KeyguardManager
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.wangzan101.mika.R
 import com.wangzan101.mika.about.Diagnostics
 import com.wangzan101.mika.cap.phone.PhoneServices
 import com.wangzan101.mika.cap.phone.a11y.DeviceSupport
+import com.wangzan101.mika.core.selfcheck.Advice
 import com.wangzan101.mika.core.selfcheck.CheckStatus
 import com.wangzan101.mika.core.selfcheck.SelfCheckReport
 import com.wangzan101.mika.core.selfcheck.SelfCheckRunner
 import com.wangzan101.mika.core.selfcheck.SelfCheckState
+import com.wangzan101.mika.device.MainScreen
 import com.wangzan101.mika.settings.SystemStatusMonitor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -44,6 +49,37 @@ class SelfCheckDeviceTest {
         assertTrue(report, s.results.all { it.status.final })
         assertTrue(report, s.elapsedMs < SelfCheckRunner.TOTAL_BUDGET_MS + 30_000)
         if (strict) assertTrue(report, s.results.none { it.status == CheckStatus.Fail })
+    }
+
+    /** 显式带 -e selfcheck.screenOff true 在无安全锁的测试机运行。只在原先亮屏时恢复亮屏。 */
+    @Test fun screenOffWithoutCredentialReachesHelper() = runBlocking<Unit> {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("selfcheck.screenOff") == "true")
+        assumeTrue(!context.getSystemService(KeyguardManager::class.java).isDeviceSecure)
+        DeviceSupport.shell()
+        DeviceSupport.service()
+        val monitor = SystemStatusMonitor(context, PhoneServices.of(context).shellControl)
+        val check = AndroidSelfCheck(context) { monitor.refresh(); monitor.status.value }
+        val wasOn = MainScreen(context).on
+        val stages = mutableMapOf<Int, CheckStatus>()
+        var interrupted = false
+        try {
+            if (wasOn) DeviceSupport.sh("input keyevent KEYCODE_SLEEP")
+            withContext(Dispatchers.Default) {
+                check.checkScreenOff({ false }) { label, result ->
+                    stages[label] = result.status
+                    if (label == R.string.selfcheck_screen_off_start && result.advice == Advice.MainScreenChanged) interrupted = true
+                    Log.i(TAG, "${context.getString(label)}: ${result.status} ${result.advice}")
+                }
+            }
+            assertEquals(CheckStatus.Pass, stages[R.string.selfcheck_screen_off_no_lock])
+            assertTrue(R.string.selfcheck_screen_off_lock !in stages)
+            assertEquals(CheckStatus.Pass, stages[R.string.selfcheck_check_helper])
+            assertEquals(CheckStatus.Pass, stages[R.string.selfcheck_check_display])
+            assertTrue("创建虚拟屏不应被当作主屏亮起", !interrupted)
+            assertTrue(!MainScreen(context).on)
+        } finally {
+            if (wasOn) DeviceSupport.sh("input keyevent KEYCODE_WAKEUP")
+        }
     }
 
     private companion object {

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="proactive_learn_state">يىغىنچاقلاشنى كۈتۈۋاتقىنى %1$d · ئىچكى ساقلىغۇچتا %2$d</string>
-    <string name="proactive_learn_state_budget">بۈگۈنكى تەشەببۇسكار ئىقتىدار خام چوتى تۈگىدى، يىغىنچاقلاش ئەتە داۋاملىشىدۇ.</string>
+    <string name="proactive_learn_state_budget">بۈگۈنكى ئۇقتۇرۇشلارنى ئوقۇش خام چوتى تۈگىدى، يىغىنچاقلاش ئەتە داۋاملىشىدۇ.</string>
     <string name="proactive_learn_state_store">تېما ئامبىرىنى ھازىر ئاچقىلى بولمىدى، سەل تۇرۇپ قايتا سىناڭ.</string>
     <string name="proactive_learn_state_sending">بىر تۈركۈم ئەۋەتىلىۋاتىدۇ</string>
     <string name="proactive_learn_last">ئالدىنقى يىغىنچاقلاش %1$s</string>

@@ -60,9 +60,9 @@ internal fun LazyListScope.deskExchange(
     deskTaskCards(cards, highlightKey, reduceMotion, vm, onTaskDetail)
     // 汇报那一行带着后台任务导出的文件(存到「下载/Mika」的),和任务卡片下面一样出文件卡片
     // 汇报那一行带着后台任务建的、写进的小应用：和任务卡片下面一样出小应用卡片和「已记进… · 撤销」
-    // 汇报那一行带着后台任务这一轮生成的图和视频(记在汇报那一轮里):和普通一轮一样出照片格子、视频卡片;
-    // 文件在任务子会话的工作区里,按它去读;回话正文里已经引用了的(上面已画出)不再画一遍
+    // 汇报里的图和音视频从任务子会话的工作区读。正文里已引用的图和视频不再画一遍。
     val owner = ex.deskRef ?: conversationId
+    if (ex.audios.isNotEmpty()) item("au$index") { GeneratedAudioCards(ex.audios, vm, owner) }
     val photos = ex.deskPhotos
     val videos = ex.deskVideos
     if (photos.isNotEmpty()) item("p$index") {

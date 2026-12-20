@@ -3,6 +3,8 @@
     <string name="confirm_note">پۇل خەجلەيدىغان مەشغۇلاتلار ھەر قېتىم سىزنىڭ قوشۇلۇشىڭىزنى تەلەپ قىلىدۇ.</string>
     <string name="confirm_pay">پۇل تۆلەش</string>
     <string name="confirm_delete">ئۆچۈرۈش</string>
+    <string name="confirm_clear_app_data">%1$s نىڭ بارلىق سانلىق مەلۇماتلىرىنى تازىلاش</string>
+    <string name="confirm_uninstall_app">%1$s نى چىقىرىۋېتىش</string>
     <string name="confirm_order">زاكاز قىلىش</string>
     <string name="confirm_submit">تاپشۇرۇش</string>
     <string name="confirm_other">باشقا مەشغۇلاتلار</string>

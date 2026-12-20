@@ -235,6 +235,8 @@
     <string name="chat_retry_failed">%1$s: كۆچۈرۈش مەغلۇپ بولدى</string>
     <string name="chat_select_hint">تېكىستنى ئۇزۇن باسسىڭىزلا تاللىغىلى بولىدۇ</string>
     <string name="chat_quote_remove">نەقىلنى چىقىرىۋېتىش</string>
+    <string name="chat_quote_note_hint">ئىزاھات قوشۇش</string>
+    <string name="chat_quote_select">نەقىل ۋە ئىزاھات</string>
     <string name="chat_quoting_mika">مۇكادىن نەقىل: %1$s</string>
     <string name="chat_quoting_you">سىزنىڭ سۆزىڭىزدىن نەقىل: %1$s</string>
     <string name="chat_edit_message">ئۇچۇرنى تەھرىرلەش</string>
@@ -245,7 +247,7 @@
     <string name="pip_back">مەۋھۇم ئېكراندا قايتىش</string>
     <string name="pip_reopen">كۆرۈنۈشنى كۆرسىتىش</string>
     <string name="pip_closed_needs_you">بىر تەرەپ قىلىشىڭىزنى كۈتۈۋاتىدۇ</string>
-    <string name="pip_closed_hint">بۇ ۋەزىپىنىڭ كىچىك كۆرۈنۈشى ئەمدى لەيلەپ چىقمايدۇ. ئوڭ تەرەپ ئاستىدىكى «كۆرۈنۈشنى كۆرسىتىش» نى چېكىڭ ياكى يان بالداقتىكى «ئارقا سۇپا ئېكرانى» دىن كۆرۈڭ.</string>
+    <string name="pip_closed_hint">بۇ ۋەزىپىنىڭ كىچىك كۆرۈنۈشى ئەمدى لەيلەپ چىقمايدۇ. ئوڭ تەرەپ ئاستىدىكى «كۆرۈنۈشنى كۆرسىتىش» نى چېكىپ يەنە كۆرەلەيسىز.</string>
     <string name="chat_conversation_tokens">بۇ سۆھبەت جەمئىي %1$s</string>
     <string name="chat_conversation_tokens_partial">بۇ سۆھبەت كەم دېگەندە %1$s</string>
     <string name="chat_current_model">نۆۋەتتىكى مودېل</string>

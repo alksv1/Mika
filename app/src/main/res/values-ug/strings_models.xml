@@ -274,7 +274,7 @@
     <string name="models_group_delete_body">بۇ گۇرۇپپىنى ئىشلىتىۋاتقان ئىشلىتىلىشلەر «تاللانمىغان»، «ئىشلەتمەسلىك» ياكى «ئاساسىي مودېلنى ئىشلىتىش» كە قايتىدۇ.</string>
     <string name="models_group_used_by">%1$s قىلىپ ئىشلىتىلگەن</string>
     <string name="models_group_member_context">كونتېكىست</string>
-    <string name="model_not_chat_capable">مۇكا بۇ مودېل بىلەن سۆھبەتلىشەلمەيدۇ؛ يەنىلا تۆۋەندە ئۇنى پەقەت ئۈنلۈك ئوقۇشقىلا ئىشلىتىلىدۇ دەپ بەلگە قويسىڭىز بولىدۇ.</string>
+    <string name="model_not_chat_capable">مۇكا بۇ مودېل بىلەن سۆھبەتلىشەلمەيدۇ.</string>
     <string name="tool_video_frames">سىن كۆرۈش</string>
     <string name="tool_video_info">سىن ئۇچۇرىنى كۆرۈش</string>
     <string name="tool_video_save">سىننى ساقلاش</string>

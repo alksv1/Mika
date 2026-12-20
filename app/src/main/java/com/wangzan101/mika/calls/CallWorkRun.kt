@@ -122,7 +122,7 @@ internal suspend fun CallRuntime.runWork(w: Work) {
         }
         val credentials = if (standard) VolcRealtimeCredentials() else if (migrated) {
             try {
-                realtimeController.credentials()
+                realtimeController.callCredentials()
             } catch (e: VoiceModelError) {
                 throw CallProblem(CallMsg.VOICE_CREDENTIALS_UNAVAILABLE())
             }

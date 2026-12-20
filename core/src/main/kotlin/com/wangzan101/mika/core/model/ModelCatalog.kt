@@ -232,6 +232,7 @@ class ModelCatalog(private val http: OkHttpClient) {
             ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
             ?: arch?.str("modality")?.takeIf { "->" in it }?.substringAfter("->")?.split('+')
         val params = (o["supported_parameters"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+            ?.takeIf { it.isNotEmpty() }
         val caps = o["capabilities"] as? JsonObject
         val modalIn = ((o.obj("modalities")?.get("input") ?: o["input_modalities"]) as? JsonArray)
             ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
@@ -259,13 +260,15 @@ class ModelCatalog(private val http: OkHttpClient) {
         return ListedModel(
             id = id,
             displayName = (o.str("name") ?: o.str("display_name")).orEmpty(),
-            toolCalls = params?.let { "tools" in it } ?: caps?.obj("tools")?.bool("supported")
-                ?: caps?.bool("function_calling") ?: caps?.bool("tool_calls"),
+            // 有的网关只列思考参数,这时没列 tools 不能说明不支持工具调用。
+            toolCalls = caps?.obj("tools")?.bool("supported") ?: caps?.bool("tools")
+                ?: caps?.bool("function_calling") ?: caps?.bool("tool_calls")
+                ?: params?.takeUnless { it.all(::isReasoningParam) }?.let { "tools" in it },
             vision = inputs?.let { "image" in it } ?: modalIn?.let { m -> m.any { it == "image" || it.startsWith("image/") } }
                 ?: modality?.let { "image" in it } ?: o.bool("supports_image_in") ?: caps?.bool("vision"),
             contextTokens = o.int("context_length") ?: o.int("context_window") ?: o.int("max_context_length")
                 ?: o.obj("limit")?.int("context"),
-            reasoning = params?.let { "reasoning" in it || "include_reasoning" in it } ?: caps?.obj("reasoning")?.bool("supported")
+            reasoning = params?.any(::isReasoningParam) ?: caps?.obj("reasoning")?.bool("supported")
                 ?: o.bool("supports_reasoning") ?: reasoningLevels?.let { it.isNotEmpty() },
             endpoint = endpoint,
             reasoningEfforts = efforts,
@@ -279,6 +282,9 @@ class ModelCatalog(private val http: OkHttpClient) {
             },
         )
     }
+
+    private fun isReasoningParam(name: String): Boolean =
+        name == "reasoning" || name == "include_reasoning" || name.startsWith("reasoning_") || name.startsWith("reasoning.")
 
     private fun anthropicModel(o: JsonObject): ListedModel? {
         val id = o.str("id")?.takeIf { it.isNotBlank() } ?: return null

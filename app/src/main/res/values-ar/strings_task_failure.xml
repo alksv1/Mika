@@ -17,7 +17,7 @@
     <string name="task_fail_auth">رفضت خدمة النموذج الطلب: مفتاح API غير صالح أو لا يملك الصلاحية. تحقق في الإعدادات من صحة المفتاح ومن أنه مسموح له باستخدام هذا النموذج.</string>
     <string name="task_fail_illegal_header">يحتوي مفتاح API على أحرف غير صالحة. في الإعدادات › النموذج، الصق المفتاح وحده دون ملاحظات أو أسطر جديدة أو رموز تعبيرية.</string>
     <string name="task_fail_quota">نفدت حصة حساب النموذج. تحقق من رصيد حسابك لدى المزوّد أو من خطتك.</string>
-    <string name="task_fail_proactive_budget">بلغت الميزات الاستباقية ميزانية اليوم. تُستعاد تلقائيًا عند تغيّر التاريخ المحلي.</string>
+    <string name="task_fail_proactive_budget">بلغت قراءة الإشعارات ميزانية اليوم. تُستعاد تلقائيًا عند تغيّر التاريخ المحلي.</string>
     <string name="task_fail_check_generic">تحقق من اسم النموذج و Base URL في الإعدادات › النموذج.</string>
     <string name="task_fail_check_named">في الإعدادات › النموذج، تحقق من اسم النموذج (استخدم المعرّف الكامل؛ في Gemini يشبه gemini-flash-latest) أو انتقل إلى الإعداد المسبق المطابق.</string>
     <string name="task_fail_not_found_said_named">عند استدعاء النموذج «%1$s» ردّ الخادم: %2$s. قد يكون اسم النموذج خاطئًا أو الخدمة غير متاحة مؤقتًا. %3$s</string>

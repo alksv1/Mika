@@ -345,6 +345,8 @@ interface ScreenPort {
      */
     suspend fun setWheel(ref: String, snapshotId: String, value: String): WheelOutcome =
         WheelOutcome(false, null, null, 0, "none", error = "unsupported")
+    /** 界面事件计数,只用来判断两次读数之间有没有新事件。无法跟踪的端口返回 null。 */
+    suspend fun uiRevision(): Long? = null
     suspend fun waitStable(timeoutMs: Long): Boolean
     /**
      * 等这块屏的下一次界面变化,最多 [timeoutMs];等到返回 true。事件驱动的端口在有界面事件(无障碍事件、页面变动)时醒来,
