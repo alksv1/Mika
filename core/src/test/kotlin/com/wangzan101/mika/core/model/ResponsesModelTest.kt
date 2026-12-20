@@ -1,6 +1,8 @@
 package com.wangzan101.mika.core.model
 
 import com.wangzan101.mika.core.agent.RetryPolicy
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -8,16 +10,21 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class ResponsesModelTest {
     private lateinit var server: MockWebServer
@@ -31,8 +38,10 @@ class ResponsesModelTest {
     private fun stream(vararg data: String) = MockResponse().setHeader("Content-Type", "text/event-stream")
         .setBody(data.joinToString("") { "data: $it\n\n" })
 
-    private fun model(token: BearerToken = BearerToken.fixed("k"), plan: Boolean = false, vision: Boolean = true) =
-        ResponsesModel(server.url("/v1").toString().trimEnd('/'), token, "gpt-x", caps.copy(vision = vision), OkHttpClient(), plan)
+    private fun model(
+        token: BearerToken = BearerToken.fixed("k"), plan: Boolean = false, vision: Boolean = true, promptCacheKey: String? = null,
+    ) = ResponsesModel(server.url("/v1").toString().trimEnd('/'), token, "gpt-x", caps.copy(vision = vision), OkHttpClient(), plan,
+        promptCacheKey = promptCacheKey)
 
     private fun completed(usage: String = """{"input_tokens":12,"output_tokens":4,"input_tokens_details":{"cached_tokens":8}}""") =
         """{"type":"response.completed","response":{"status":"completed","usage":$usage}}"""
@@ -101,45 +110,61 @@ class ResponsesModelTest {
         assertTrue(t["parameters"] is JsonObject)
     }
 
-    @Test fun promptCacheKeyIsStablePerConversationForOpenAiAndChatGptResponses() {
+    @Test fun promptCacheKeyIsStablePerConversationForOpenAiAndChatGptResponses() = runTest {
         val first = ModelSession.of("conversation-1").id
         val second = ModelSession.of("conversation-2").id
-        val openAi = ResponsesModel(server.url("/v1").toString().trimEnd('/'), BearerToken.fixed("k"), "gpt-x", caps, OkHttpClient(), promptCacheKey = first)
-        val chatGpt = ResponsesModel(server.url("/v1").toString().trimEnd('/'), BearerToken.fixed("k"), "gpt-x", caps, OkHttpClient(), chatGptPlan = true, promptCacheKey = first)
-        val other = ResponsesModel(server.url("/v1").toString().trimEnd('/'), BearerToken.fixed("k"), "gpt-x", caps, OkHttpClient(), promptCacheKey = second)
-
-        assertEquals(first, openAi.body("s", user, emptyList())["prompt_cache_key"]!!.jsonPrimitive.content)
-        assertEquals(first, chatGpt.body("s", user, emptyList())["prompt_cache_key"]!!.jsonPrimitive.content)
-        assertTrue(first != second)
-        assertEquals(second, other.body("s", user, emptyList())["prompt_cache_key"]!!.jsonPrimitive.content)
-        assertTrue(first != "conversation-1")
-    }
-
-    @Test fun thirdPartyResponsesDoNotReceivePromptCacheKeyByDefault() {
-        val xai = ResponsesModel(server.url("/v1").toString().trimEnd('/'), BearerToken.fixed("k"), "grok-4", caps, OkHttpClient(), accountLogin = "xAI")
-        assertFalse(xai.body("s", user, emptyList()).containsKey("prompt_cache_key"))
+        assertFalse(first.contains("conversation-1"))
+        assertNotEquals(first, second)
+        for (plan in listOf(false, true)) {
+            repeat(3) { server.enqueue(stream(completed())) }
+            val client = model(plan = plan, promptCacheKey = first)
+            client.complete("s", user, emptyList())
+            client.complete("s", user + Message(Role.Assistant, listOf(Part.Text("ok")), Author.Mika) + user, listOf(tool))
+            model(plan = plan, promptCacheKey = second).complete("s", user, emptyList())
+            assertEquals(listOf(first, first, second), List(3) { sentBody().getValue("prompt_cache_key").jsonPrimitive.content })
+        }
     }
 
     @Test fun rejectedPromptCacheKeyIsRemovedForRetryAndLaterCalls() = runTest {
+        val errors = listOf(
+            false to """{"code":"invalid_request_error","param":"prompt_cache_key","message":"unsupported"}""",
+            true to """{"code":"subscription_sharing_unsupported_capability","message":"Unsupported prompt_cache_key"}""",
+        )
+        for ((plan, error) in errors) {
+            server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":$error}"""))
+            repeat(2) { server.enqueue(stream(completed())) }
+            val client = model(plan = plan, promptCacheKey = "session-key")
+            repeat(2) { client.complete("s", user, emptyList()) }
+            val rejected = sentBody()
+            assertEquals("session-key", rejected.getValue("prompt_cache_key").jsonPrimitive.content)
+            repeat(2) { assertEquals(rejected - "prompt_cache_key", sentBody()) }
+        }
+    }
+
+    @Test fun concurrentPromptCacheKeyRejectionsBothRetry() = runTest {
+        val client = model(promptCacheKey = "session-key")
+        val bothSent = CountDownLatch(2)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if ("prompt_cache_key" !in Json.parseToJsonElement(request.body.readUtf8()).jsonObject) return stream(completed())
+                bothSent.countDown()
+                if (!bothSent.await(5, TimeUnit.SECONDS)) return MockResponse().setResponseCode(500)
+                return MockResponse().setResponseCode(400).setBody("""{"error":{"param":"prompt_cache_key"}}""")
+            }
+        }
+        List(2) { async { client.complete("s", user, emptyList()) } }.awaitAll()
+        assertEquals(4, server.requestCount)
+    }
+
+    @Test fun rejectionOfAnotherParameterKeepsPromptCacheKey() = runTest {
+        val client = model(promptCacheKey = "session-key")
         server.enqueue(MockResponse().setResponseCode(400).setBody("""
-            {"error":{"code":"invalid_request_error","param":"prompt_cache_key","message":"unsupported"}}
+            {"error":{"param":"input","message":"Invalid input with prompt_cache_key"}}
         """.trimIndent()))
         server.enqueue(stream(completed()))
-        val model = ResponsesModel(
-            server.url("/v1").toString().trimEnd('/'), BearerToken.fixed("k"), "gpt-x", caps, OkHttpClient(),
-            promptCacheKey = "session-key",
-        )
-
-        model.complete("s", user, emptyList())
-        val rejected = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
-        val retried = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
-        assertEquals("session-key", rejected["prompt_cache_key"]!!.jsonPrimitive.content)
-        assertFalse(retried.containsKey("prompt_cache_key"))
-
-        server.enqueue(stream(completed()))
-        model.complete("s", user, emptyList())
-        val later = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
-        assertFalse(later.containsKey("prompt_cache_key"))
+        expect<ModelError.Server> { client.complete("s", user, emptyList()) }
+        client.complete("s", user, emptyList())
+        repeat(2) { assertEquals("session-key", sentBody().getValue("prompt_cache_key").jsonPrimitive.content) }
     }
 
     @Test fun imagesBecomeAPlaceholderWhenTheModelCannotSee() = runTest {
@@ -233,6 +258,7 @@ class ResponsesModelTest {
         server.enqueue(MockResponse().setResponseCode(403).setBody("""{"error":{"code":"permission_denied","message":"tier"}}"""))
         val account = ResponsesModel(server.url("/v1").toString().trimEnd('/'), BearerToken.fixed("k"), "grok-4", caps, OkHttpClient(), accountLogin = "xAI")
         val e = expect<ModelError.AccountPlanNotAllowed> { account.complete("s", user, emptyList()) }
+        assertFalse("prompt_cache_key" in sentBody())
         assertEquals("xAI", e.account)
         assertEquals("tier", e.detail)
         assertFalse(RetryPolicy.transient(e))

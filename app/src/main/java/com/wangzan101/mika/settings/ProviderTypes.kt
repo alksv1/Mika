@@ -48,6 +48,13 @@ data class ProviderConfig(
                 OpenAiResponses, ChatGpt, Xai -> ModelProtocol.Responses
             }
 
+        internal fun isOfficialOpenAiResponses(baseUrl: String, endpoint: ModelEndpoint?): Boolean {
+            if (this != OpenAiResponses && this != ChatGpt) return false
+            if (endpoint != null && endpoint.protocol != ModelProtocol.Responses) return false
+            val url = (endpoint?.adapterBaseUrl ?: baseUrl).trim().toHttpUrlOrNull()
+            return url?.isHttps == true && url.host == "api.openai.com"
+        }
+
         companion object {
             /** 模型单独指定的协议用哪种接口类型的适配器。 */
             fun of(protocol: ModelProtocol): Kind = when (protocol) {
@@ -132,12 +139,8 @@ data class Provider(
         }
     }
 
-    fun supportsServiceTier(model: String, endpoint: ModelEndpoint? = models?.firstOrNull { it.id == model }?.endpoint): Boolean {
-        if (kind != ProviderConfig.Kind.OpenAiResponses && kind != ProviderConfig.Kind.ChatGpt) return false
-        if (endpoint != null && endpoint.protocol != ModelProtocol.Responses) return false
-        val url = (endpoint?.adapterBaseUrl ?: baseUrl).toHttpUrlOrNull()
-        return url?.isHttps == true && url.host == "api.openai.com"
-    }
+    fun supportsServiceTier(model: String, endpoint: ModelEndpoint? = models?.firstOrNull { it.id == model }?.endpoint): Boolean =
+        kind.isOfficialOpenAiResponses(baseUrl, endpoint)
 
     internal fun requestedServiceTier(model: String, endpoint: ModelEndpoint?): OpenAiServiceTier? =
         serviceTiers[model]?.takeIf { supportsServiceTier(model, endpoint) }

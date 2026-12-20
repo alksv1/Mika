@@ -106,7 +106,7 @@ internal fun ProviderStore.meteredWith(
         headers(p?.sessionHeader, session), maxOutputTokens = cap, reasoningEffort = effort,
         thinkingTypes = listed?.thinkingTypes, readTimeoutSeconds = settings?.readTimeoutSeconds,
         serviceTier = p?.requestedServiceTier(cfg.model, listed?.endpoint),
-        promptCacheKey = session.id,
+        promptCacheKey = session.id.takeIf { cfg.kind.isOfficialOpenAiResponses(cfg.baseUrl, listed?.endpoint) },
     )).metered(source, usage, beforeRetry = beforeRetry, beforeCall = beforeCall)
 }
 

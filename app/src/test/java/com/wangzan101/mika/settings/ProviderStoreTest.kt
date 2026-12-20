@@ -405,6 +405,45 @@ class ProviderStoreTest {
         assertNull(setups.last().headers[goHeader])
     }
 
+    @Test fun openAiResponsesUsesTheConversationSessionExceptForProbes() = runTest {
+        val s = store()
+        val base = "https://api.openai.com/v1"
+        val a = ModelSession.of("conversation-a")
+        val b = ModelSession.of("conversation-b")
+        for (kind in listOf(ProviderConfig.Kind.OpenAiResponses, ProviderConfig.Kind.ChatGpt)) {
+            val p = s.connect(kind.name, kind, base, null, listOf(ListedModel("gpt-x")))
+            assertTrue(s.use(ModelRole.Main, p.id, "gpt-x", none))
+            s.primaryModelFor(ModelRole.Main, a)
+            s.modelForRoleConfig(ModelRole.Main, s.configFor(ModelRole.Main)!!.id, ModelSession.of("conversation-a"))
+            s.primaryModelFor(ModelRole.Main, b)
+            s.probe(kind, base, null, null, "gpt-x", null, none)
+            assertEquals(listOf(a.id, a.id, b.id, null), setups.map { it.promptCacheKey })
+            setups.clear()
+        }
+    }
+
+    @Test fun promptCacheKeyRequiresOfficialHttpsResponsesEndpoint() {
+        val s = store()
+        val base = "https://api.openai.com/v1"
+        val proxy = "https://api.openai.com.proxy.test/v1"
+        val session = ModelSession.of("conversation")
+        fun checkExcluded(kind: ProviderConfig.Kind, url: String, endpoint: ModelEndpoint? = null) {
+            val p = s.connect(kind.name, kind, url, null, listOf(ListedModel("m", endpoint = endpoint)))
+            assertTrue(s.use(ModelRole.Main, p.id, "m", none))
+            s.primaryModelFor(ModelRole.Main, session)
+            s.modelForRoleConfig(ModelRole.Main, s.configFor(ModelRole.Main)!!.id, session)
+            assertEquals(listOf(null, null), setups.map { it.promptCacheKey })
+            setups.clear()
+        }
+        checkExcluded(ProviderConfig.Kind.OpenAiResponses, proxy)
+        checkExcluded(ProviderConfig.Kind.OpenAiResponses, "http://api.openai.com/v1")
+        checkExcluded(ProviderConfig.Kind.OpenAiResponses, base, ModelEndpoint(ModelProtocol.Responses, proxy))
+        checkExcluded(ProviderConfig.Kind.OpenAiResponses, base, ModelEndpoint(ModelProtocol.ChatCompletions, base))
+        checkExcluded(ProviderConfig.Kind.ChatGpt, proxy)
+        checkExcluded(ProviderConfig.Kind.OpenAiCompat, base)
+        checkExcluded(ProviderConfig.Kind.Xai, "https://api.x.ai/v1")
+    }
+
     @Test fun openAiServiceTiersSurviveReloadAndApplyPerProviderAndModel() {
         val s = store()
         val base = "https://api.openai.com/v1"

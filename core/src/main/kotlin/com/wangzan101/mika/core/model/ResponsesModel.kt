@@ -98,16 +98,18 @@ class ResponsesModel(
         while (true) {
             var stream = ResponsesStream(onText, ::errorOf)
             val serial = single && !parallelRejected
+            // 并发请求可能先收到拒绝，处理本次的 400 时只看本次发了什么。
+            val sendPromptCacheKey = promptCacheKeyActive
             val bearer = token.get(fresh)
             val (status, retryAfter, text) = if (supplier == null) {
-                HttpSupport.stream(http, request(bearer, system, messages, tools, includeReasoning, serial), stream::accept)
+                HttpSupport.stream(http, request(bearer, system, messages, tools, includeReasoning, serial, sendPromptCacheKey), stream::accept)
             } else {
                 // 固定 Key:先按适配器自己的说法分类(401 是这把密钥被拒,余额不足、模型无权等不算),
                 // 只有真鉴权/真限流才照池里的记账换下一把重发,和别的对话适配器同一套
                 requestWithKeyRotation({ supplier.invoke()?.takeIf { it.isNotBlank() } ?: bearer }, keyLedger,
                     { status, retryAfter, text -> httpError(status, retryAfter, text, errorBody(text)) }) { key ->
                     stream = ResponsesStream(onText, ::errorOf)
-                    HttpSupport.stream(http, request(key, system, messages, tools, includeReasoning, serial), stream::accept)
+                    HttpSupport.stream(http, request(key, system, messages, tools, includeReasoning, serial, sendPromptCacheKey), stream::accept)
                 }
             }
             if (status in 200..299) {
@@ -124,8 +126,8 @@ class ResponsesModel(
                     includeReasoning = false
                 status == 400 && serial && (err?.param == PARALLEL_TOOL_CALLS || text.contains(PARALLEL_TOOL_CALLS)) ->
                     parallelRejected = true
-                status == 400 && promptCacheKeyActive &&
-                    (err?.param == PROMPT_CACHE_KEY || text.contains(PROMPT_CACHE_KEY, ignoreCase = true)) ->
+                status == 400 && sendPromptCacheKey &&
+                    (err?.param == PROMPT_CACHE_KEY || (err?.param.isNullOrBlank() && text.contains(PROMPT_CACHE_KEY, ignoreCase = true))) ->
                     promptCacheKeyRejected = true
                 else -> throw httpError(status, retryAfter, text, err)
             }
@@ -134,6 +136,7 @@ class ResponsesModel(
 
     internal fun body(
         system: String, messages: List<Message>, tools: List<ToolSpec>, includeReasoning: Boolean = true, serial: Boolean = false,
+        sendPromptCacheKey: Boolean = promptCacheKeyActive,
     ): JsonObject =
         buildJsonObject {
             put("model", model)
@@ -146,7 +149,7 @@ class ResponsesModel(
             maxOutputTokens?.let { put("max_output_tokens", it) }
             reasoningEffort?.let { effort -> putJsonObject("reasoning") { put("effort", effort) } }
             serviceTier?.let { put("service_tier", it.requestValue) }
-            promptCacheKey?.takeIf { promptCacheKeyActive }?.let { put(PROMPT_CACHE_KEY, it) }
+            if (sendPromptCacheKey) put(PROMPT_CACHE_KEY, promptCacheKey)
             if (includeReasoning) putJsonArray("include") { add(ENCRYPTED_REASONING) }
         }
 
@@ -155,12 +158,13 @@ class ResponsesModel(
 
     private suspend fun request(
         bearer: String?, system: String, messages: List<Message>, tools: List<ToolSpec>, includeReasoning: Boolean, serial: Boolean,
+        sendPromptCacheKey: Boolean,
     ): Request =
         Request.Builder().url(endpoint)
             .withHeaders(headers)
             .apply { if (!bearer.isNullOrEmpty()) headerOrReject("Authorization", "Bearer $bearer") }
             .header("Accept", "text/event-stream")
-            .postInference(InferenceProtocol.Responses, body(system, messages, tools, includeReasoning, serial)) {
+            .postInference(InferenceProtocol.Responses, body(system, messages, tools, includeReasoning, serial, sendPromptCacheKey)) {
                 if (chatGptPlan || endpoint.toHttpUrlOrNull()?.host == "api.openai.com") "openai" else "openai_compatible"
             }
             .build()
