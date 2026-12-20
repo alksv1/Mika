@@ -71,6 +71,7 @@ class ResponsesModel(
     private val reasoningEffort: String? = null,
     private val accountLogin: String? = null,
     private val serviceTier: OpenAiServiceTier? = null,
+    private val promptCacheKey: String? = null,
     /** 固定 API Key 那条路:每次请求现取密钥池里的一把;null 表示用 [token](订阅登录、账号登录)。 */
     private val keySupplier: (() -> String?)? = null,
     /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
@@ -82,6 +83,7 @@ class ResponsesModel(
     private val maxOutputTokens = if (chatGptPlan) null else OutputLimit.known(capabilities)
     /** 服务端拒过 `parallel_tool_calls`:之后不再发。 */
     @Volatile private var parallelRejected = false
+    @Volatile private var promptCacheKeyRejected = false
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply =
         completeStreaming(system, messages, tools) {}
@@ -122,6 +124,9 @@ class ResponsesModel(
                     includeReasoning = false
                 status == 400 && serial && (err?.param == PARALLEL_TOOL_CALLS || text.contains(PARALLEL_TOOL_CALLS)) ->
                     parallelRejected = true
+                status == 400 && promptCacheKeyActive &&
+                    (err?.param == PROMPT_CACHE_KEY || text.contains(PROMPT_CACHE_KEY, ignoreCase = true)) ->
+                    promptCacheKeyRejected = true
                 else -> throw httpError(status, retryAfter, text, err)
             }
         }
@@ -141,8 +146,12 @@ class ResponsesModel(
             maxOutputTokens?.let { put("max_output_tokens", it) }
             reasoningEffort?.let { effort -> putJsonObject("reasoning") { put("effort", effort) } }
             serviceTier?.let { put("service_tier", it.requestValue) }
+            promptCacheKey?.takeIf { promptCacheKeyActive }?.let { put(PROMPT_CACHE_KEY, it) }
             if (includeReasoning) putJsonArray("include") { add(ENCRYPTED_REASONING) }
         }
+
+    private val promptCacheKeyActive: Boolean
+        get() = !promptCacheKey.isNullOrBlank() && !promptCacheKeyRejected
 
     private suspend fun request(
         bearer: String?, system: String, messages: List<Message>, tools: List<ToolSpec>, includeReasoning: Boolean, serial: Boolean,
@@ -261,6 +270,7 @@ class ResponsesModel(
     private companion object {
         const val ENCRYPTED_REASONING = "reasoning.encrypted_content"
         const val PARALLEL_TOOL_CALLS = "parallel_tool_calls"
+        const val PROMPT_CACHE_KEY = "prompt_cache_key"
         const val IMAGE_OMITTED = "[screenshot omitted: the current model cannot see images]"
     }
 }

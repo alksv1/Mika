@@ -23,6 +23,7 @@ import com.wangzan101.mika.core.model.usage.UsagePurpose
 import com.wangzan101.mika.core.model.usage.UsageSource
 import com.wangzan101.mika.core.model.usage.metered
 import java.util.concurrent.TimeUnit
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import com.wangzan101.mika.settings.ProviderStore.Companion.http
 import com.wangzan101.mika.settings.ProviderStore.Companion.XAI_ACCOUNT
 import com.wangzan101.mika.settings.ProviderStore.Companion.adapterFor
@@ -221,6 +222,7 @@ fun ProviderStore.modelForRoleConfig(
         headers(p?.sessionHeader, session), reasoningEffort = effort, thinkingTypes = listed?.thinkingTypes,
         readTimeoutSeconds = settings?.readTimeoutSeconds,
         serviceTier = p?.requestedServiceTier(raw.model, listed?.endpoint),
+        promptCacheKey = session.id,
     )).metered(source, usage)
 }
 
@@ -328,11 +330,13 @@ private fun ProviderStore.adapter(cfg: ProviderConfig, apiKey: String?, endpoint
         ProviderConfig.Kind.OpenAiResponses ->
             ResponsesModel(baseUrl, BearerToken.fixed(apiKey), cfg.model, caps, http, headers = setup.headers,
                 reasoningEffort = setup.reasoningEffort, serviceTier = setup.serviceTier,
+                promptCacheKey = setup.promptCacheKey.takeIf { baseUrl.toHttpUrlOrNull()?.host == "api.openai.com" },
                 keySupplier = pool?.nextKey,
                 keyLedger = pool?.keyLedger)
         ProviderConfig.Kind.ChatGpt ->
             ResponsesModel(baseUrl, tokensFor(cfg.providerId), cfg.model, caps, http, chatGptPlan = true, headers = setup.headers,
-                reasoningEffort = setup.reasoningEffort, serviceTier = setup.serviceTier)
+                reasoningEffort = setup.reasoningEffort, serviceTier = setup.serviceTier,
+                promptCacheKey = setup.promptCacheKey)
         ProviderConfig.Kind.Xai ->
             ResponsesModel(baseUrl, accountTokensFor(cfg.providerId), cfg.model, caps, http, headers = setup.headers,
                 reasoningEffort = setup.reasoningEffort, accountLogin = XAI_ACCOUNT)

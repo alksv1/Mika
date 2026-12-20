@@ -326,6 +326,7 @@ data class ClientSetup(
     val thinkingTypes: List<String>? = null,
     val readTimeoutSeconds: Int? = null,
     val serviceTier: OpenAiServiceTier? = null,
+    val promptCacheKey: String? = null,
 )
 
 /** 「测试并保存」试调用(见 [ProviderStore.probe])的结果。 */

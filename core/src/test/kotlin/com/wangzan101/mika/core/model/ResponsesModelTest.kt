@@ -101,6 +101,47 @@ class ResponsesModelTest {
         assertTrue(t["parameters"] is JsonObject)
     }
 
+    @Test fun promptCacheKeyIsStablePerConversationForOpenAiAndChatGptResponses() {
+        val first = ModelSession.of("conversation-1").id
+        val second = ModelSession.of("conversation-2").id
+        val openAi = ResponsesModel(base, BearerToken.fixed("k"), "gpt-x", caps, OkHttpClient(), promptCacheKey = first)
+        val chatGpt = ResponsesModel(base, BearerToken.fixed("k"), "gpt-x", caps, OkHttpClient(), chatGptPlan = true, promptCacheKey = first)
+        val other = ResponsesModel(base, BearerToken.fixed("k"), "gpt-x", caps, OkHttpClient(), promptCacheKey = second)
+
+        assertEquals(first, openAi.body("s", user, emptyList())["prompt_cache_key"]!!.jsonPrimitive.content)
+        assertEquals(first, chatGpt.body("s", user, emptyList())["prompt_cache_key"]!!.jsonPrimitive.content)
+        assertTrue(first != second)
+        assertEquals(second, other.body("s", user, emptyList())["prompt_cache_key"]!!.jsonPrimitive.content)
+        assertTrue(first != "conversation-1")
+    }
+
+    @Test fun thirdPartyResponsesDoNotReceivePromptCacheKeyByDefault() {
+        val xai = ResponsesModel(base, BearerToken.fixed("k"), "grok-4", caps, OkHttpClient(), accountLogin = "xAI")
+        assertFalse(xai.body("s", user, emptyList()).containsKey("prompt_cache_key"))
+    }
+
+    @Test fun rejectedPromptCacheKeyIsRemovedForRetryAndLaterCalls() = runTest {
+        server.enqueue(MockResponse().setResponseCode(400).setBody("""
+            {"error":{"code":"invalid_request_error","param":"prompt_cache_key","message":"unsupported"}}
+        """.trimIndent()))
+        server.enqueue(stream(completed()))
+        val model = ResponsesModel(
+            server.url("/v1").toString().trimEnd('/'), BearerToken.fixed("k"), "gpt-x", caps, OkHttpClient(),
+            promptCacheKey = "session-key",
+        )
+
+        model.complete("s", user, emptyList())
+        val rejected = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        val retried = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        assertEquals("session-key", rejected["prompt_cache_key"]!!.jsonPrimitive.content)
+        assertFalse(retried.containsKey("prompt_cache_key"))
+
+        server.enqueue(stream(completed()))
+        model.complete("s", user, emptyList())
+        val later = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        assertFalse(later.containsKey("prompt_cache_key"))
+    }
+
     @Test fun imagesBecomeAPlaceholderWhenTheModelCannotSee() = runTest {
         server.enqueue(stream(completed()))
         model(vision = false).complete("s", listOf(Message(Role.User, listOf(Part.Image("QUJD")), Author.User)), emptyList())
