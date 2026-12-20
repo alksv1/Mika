@@ -104,9 +104,9 @@ class ResponsesModelTest {
     @Test fun promptCacheKeyIsStablePerConversationForOpenAiAndChatGptResponses() {
         val first = ModelSession.of("conversation-1").id
         val second = ModelSession.of("conversation-2").id
-        val openAi = ResponsesModel(base, BearerToken.fixed("k"), "gpt-x", caps, OkHttpClient(), promptCacheKey = first)
-        val chatGpt = ResponsesModel(base, BearerToken.fixed("k"), "gpt-x", caps, OkHttpClient(), chatGptPlan = true, promptCacheKey = first)
-        val other = ResponsesModel(base, BearerToken.fixed("k"), "gpt-x", caps, OkHttpClient(), promptCacheKey = second)
+        val openAi = ResponsesModel(server.url("/v1").toString().trimEnd('/'), BearerToken.fixed("k"), "gpt-x", caps, OkHttpClient(), promptCacheKey = first)
+        val chatGpt = ResponsesModel(server.url("/v1").toString().trimEnd('/'), BearerToken.fixed("k"), "gpt-x", caps, OkHttpClient(), chatGptPlan = true, promptCacheKey = first)
+        val other = ResponsesModel(server.url("/v1").toString().trimEnd('/'), BearerToken.fixed("k"), "gpt-x", caps, OkHttpClient(), promptCacheKey = second)
 
         assertEquals(first, openAi.body("s", user, emptyList())["prompt_cache_key"]!!.jsonPrimitive.content)
         assertEquals(first, chatGpt.body("s", user, emptyList())["prompt_cache_key"]!!.jsonPrimitive.content)
@@ -116,7 +116,7 @@ class ResponsesModelTest {
     }
 
     @Test fun thirdPartyResponsesDoNotReceivePromptCacheKeyByDefault() {
-        val xai = ResponsesModel(base, BearerToken.fixed("k"), "grok-4", caps, OkHttpClient(), accountLogin = "xAI")
+        val xai = ResponsesModel(server.url("/v1").toString().trimEnd('/'), BearerToken.fixed("k"), "grok-4", caps, OkHttpClient(), accountLogin = "xAI")
         assertFalse(xai.body("s", user, emptyList()).containsKey("prompt_cache_key"))
     }
 
