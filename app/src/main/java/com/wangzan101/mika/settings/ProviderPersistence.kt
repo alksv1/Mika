@@ -214,6 +214,8 @@ internal fun ProviderStore.providerOf(o: JsonObject) = Provider(
             },
             unsupportedApis = m["unsupportedApis"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
             protocols = m["protocols"]?.jsonArray?.mapNotNull { ModelProtocol.of(it.jsonPrimitive.content) }?.takeIf { it.isNotEmpty() },
+            imageOutput = m["imageOutput"]?.jsonPrimitive?.booleanOrNull,
+            videoOutput = m["videoOutput"]?.jsonPrimitive?.booleanOrNull,
         )
     },
 )
@@ -350,6 +352,8 @@ internal fun ProviderStore.configJson(
                                     }
                                     if (m.unsupportedApis.isNotEmpty()) putJsonArray("unsupportedApis") { m.unsupportedApis.forEach { add(it) } }
                                     m.protocols?.takeIf { it.isNotEmpty() }?.let { ps -> putJsonArray("protocols") { ps.forEach { add(it.wire) } } }
+                                    m.imageOutput?.let { put("imageOutput", it) }
+                                    m.videoOutput?.let { put("videoOutput", it) }
                                 }
                             }
                         }
