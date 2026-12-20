@@ -186,7 +186,7 @@ internal fun MediaModelGroups(
     var filter by rememberSaveable { mutableStateOf("") }
     val q = filter.trim()
     val totalSearchable = groups.sumOf { it.candidates.allCount }
-    if (totalSearchable > MediaModelOptions.FILTER_FROM) {
+    if (MediaModelOptions.showFilter(totalSearchable, filter)) {
         GroupLabel(ModelsCopy.PICK_FROM, Modifier.padding(top = 8.dp))
         Box(Modifier.padding(bottom = 4.dp)) {
             SearchField(

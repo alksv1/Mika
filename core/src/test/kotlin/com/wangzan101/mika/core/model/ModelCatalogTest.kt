@@ -209,22 +209,26 @@ class ModelCatalogTest {
             {"id":"t-img","type":"image"},
             {"id":"sub-img","sub_type":"text-to-image"},
             {"id":"mod-img","architecture":{"output_modalities":["text","image"]}},
+            {"id":"top-img","output_modalities":["image"]},
             {"id":"ep-img","supported_endpoints":["/v1/images/generations"]},
             {"id":"t-vid","type":"video"},
             {"id":"sub-vid","sub_type":"image-to-video"},
             {"id":"mod-vid","modalities":{"output":["video/mp4"]}},
+            {"id":"top-vid","output_modalities":["video"]},
             {"id":"ep-vid","supported_endpoints":["/v1/videos"]},
             {"id":"chat-only","type":"chat","modalities":{"output":["text"]}}
         ]}"""))
         val byId = models(catalog.openAiCompat(base, null)).associateBy { it.id }
-        listOf("t-img", "sub-img", "mod-img", "ep-img").forEach { id ->
+        listOf("t-img", "sub-img", "mod-img", "top-img", "ep-img").forEach { id ->
             assertEquals(id, true, byId.getValue(id).imageOutput)
             assertNull(id, byId.getValue(id).videoOutput)
         }
-        listOf("t-vid", "sub-vid", "mod-vid", "ep-vid").forEach { id ->
+        listOf("t-vid", "sub-vid", "mod-vid", "top-vid", "ep-vid").forEach { id ->
             assertEquals(id, true, byId.getValue(id).videoOutput)
             assertNull(id, byId.getValue(id).imageOutput)
         }
+        assertEquals(false, byId.getValue("top-img").chat)
+        assertEquals(false, byId.getValue("top-vid").chat)
         assertNull(byId.getValue("chat-only").imageOutput)
         assertNull(byId.getValue("chat-only").videoOutput)
     }

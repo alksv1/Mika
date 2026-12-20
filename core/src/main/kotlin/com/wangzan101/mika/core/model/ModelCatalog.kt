@@ -232,8 +232,11 @@ class ModelCatalog(private val http: OkHttpClient) {
         val arch = o["architecture"] as? JsonObject
         val inputs = (arch?.get("input_modalities") as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
         val modality = arch?.str("modality")?.substringBefore("->")
-        val outputs = ((arch?.get("output_modalities") ?: o.obj("modalities")?.get("output")) as? JsonArray)
-            ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+        val outputs = (
+            (arch?.get("output_modalities") as? JsonArray)
+                ?: (o.obj("modalities")?.get("output") as? JsonArray)
+                ?: (o["output_modalities"] as? JsonArray)
+            )?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
             ?: arch?.str("modality")?.takeIf { "->" in it }?.substringAfter("->")?.split('+')
         val params = (o["supported_parameters"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
             ?.takeIf { it.isNotEmpty() }

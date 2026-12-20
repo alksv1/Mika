@@ -35,6 +35,10 @@ object MediaModelOptions {
     const val FILTER_FROM = 8
     const val MAX_VISIBLE = 80
 
+    /** 候选总数超过门槛或当前已有筛选内容时显示搜索框，避免候选数回落后残留筛选无法清除。 */
+    fun showFilter(totalSearchable: Int, filter: String): Boolean =
+        totalSearchable > FILTER_FROM || filter.isNotEmpty()
+
     private val TOKEN_SPLIT = Regex("[^a-z0-9]+")
 
     private val NON_MEDIA_PREFIXES = listOf(

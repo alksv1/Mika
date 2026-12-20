@@ -132,6 +132,14 @@ class MediaModelOptionsTest {
         assertEquals(1, truncated.hiddenCount)
     }
 
+    @Test fun filterStaysVisibleWhileNonEmptyEvenWhenCandidateCountDropsToThreshold() {
+        assertFalse(MediaModelOptions.showFilter(MediaModelOptions.FILTER_FROM, ""))
+        assertTrue(MediaModelOptions.showFilter(MediaModelOptions.FILTER_FROM + 1, ""))
+        assertTrue(MediaModelOptions.showFilter(MediaModelOptions.FILTER_FROM, "custom-model"))
+        assertTrue(MediaModelOptions.showFilter(0, "custom-model"))
+        assertTrue(MediaModelOptions.showFilter(MediaModelOptions.FILTER_FROM, " "))
+    }
+
     @Test fun presetImageModelsMatchesOfficialOrVendorDialectAndLeavesGenericRelayEmpty() {
         assertTrue(MediaModelOptions.presetImageModels(ImageProtocol.OpenAiImages, "https://relay.example.com/v1").isEmpty())
         assertTrue(MediaModelOptions.presetImageModels(ImageProtocol.GeminiImage, "https://proxy.example.com").isEmpty())
