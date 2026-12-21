@@ -5,6 +5,7 @@ import com.wangzan101.mika.diag.MikaLog
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.accessibilityservice.GestureDescription
+import android.accessibilityservice.InputMethod
 import android.app.Notification
 import android.content.Intent
 import android.graphics.Bitmap
@@ -14,6 +15,7 @@ import android.util.Log
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
+import androidx.annotation.RequiresApi
 import com.wangzan101.mika.core.screen.uistate.ScreenEvent
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -34,14 +36,12 @@ open class ScreenAccessibility : AccessibilityService() {
 
     private class DisplayEvent(val displayId: Int, val event: AccessibilityEvent)
 
-    private val inputMethodState = A11yInputMethodState()
-    private var mikaInputMethod: MikaInputMethod? = null
+    internal val editorState = A11yInputMethodState()
 
-    override fun onCreateInputMethod(): android.accessibilityservice.InputMethod {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            return super.onCreateInputMethod()
-        }
-        return MikaInputMethod(this, inputMethodState).also { mikaInputMethod = it }
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    override fun onCreateInputMethod(): InputMethod {
+        editorState.finish()
+        return MikaInputMethod(this)
     }
 
     override fun onServiceConnected() {
@@ -61,8 +61,8 @@ open class ScreenAccessibility : AccessibilityService() {
             }
         }
         uiEvents.incrementAndGet()
+        _instance.value?.editorState?.finish()
         _instance.value = this
-        inputMethodState.connected()
         splash = MainSplashSkip(this) { pkg ->
             val app = application as? com.wangzan101.mika.MikaApp
             app != null && com.wangzan101.mika.settings.FeatureFlags.get(this).splashSkip() &&
@@ -84,8 +84,7 @@ open class ScreenAccessibility : AccessibilityService() {
     }
 
     private fun clearInstance() {
-        inputMethodState.disconnected()
-        mikaInputMethod = null
+        editorState.finish()
         _instance.compareAndSet(this, null)
         overlayHost?.closeAll()
         overlayHost = null
@@ -112,6 +111,10 @@ open class ScreenAccessibility : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (instance.value !== this) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED && editorState.active) {
+            editorState.focusChanged(event.displayId, event.windowId, runCatching { event.source }.getOrNull())
+        }
         // 所有屏共用计数。其他屏的事件至多让连续点击多等一次,不用为此查询屏号或复制事件。
         if (event.eventType and AndroidScreen.IGNORED_EVENTS == 0) uiEvents.incrementAndGet()
         // 只数主屏上的用户交互,不留文字等内容;回锁义务据此判断用户有没有接着用手机
@@ -160,22 +163,6 @@ open class ScreenAccessibility : AccessibilityService() {
         val main = service.windows
         return main.orEmpty()
     }
-
-    /** Return the current focused editor on one logical display, if it is an application editor. */
-    internal fun focusedEditorOn(displayId: Int): android.view.accessibility.AccessibilityNodeInfo? {
-        val content = ScreenReader.contentWindows(windowsOn(displayId))
-        val focusedWindow = content.firstOrNull {
-            it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isFocused
-        } ?: return null
-        return focusedWindow.root?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT)
-            ?.takeIf { it.isVisibleToUser && it.isEnabled && ScreenReader.canSetText(it) }
-    }
-
-    /** The API 33 connection is only used after the caller proves the editor identity matches. */
-    internal fun inputMethodConnection(): android.accessibilityservice.InputMethod.AccessibilityInputConnection? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) mikaInputMethod?.currentInputConnection else null
-
-    internal fun inputMethodState(): A11yInputMethodState = inputMethodState
 
     /** 在指定屏上沿 [path] 做一次单指手势;完成返回 true,被取消或无法下发返回 false(系统迟迟不回音时也按 true,见 [dispatch])。 */
     suspend fun gesture(displayId: Int, path: Path, durationMs: Long): Boolean {

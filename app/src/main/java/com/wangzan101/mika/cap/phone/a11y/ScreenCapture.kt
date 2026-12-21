@@ -74,7 +74,11 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
             snapshotId = snap.id,
             packageName = r.topPackage,
             elements = r.entries.map { entry ->
-                entry.element
+                val field = entry.element
+                // 动作后的 effect 也要读同一个编辑器,避免被冻结的节点文字覆盖。普通读屏不额外查输入连接。
+                if (register || !field.focused || !field.editable || field.secret) return@map field
+                val actual = screen.inputEditor(entry.node)?.readAfterCommit() ?: return@map field
+                field.copy(name = actual, hint = false)
             },
             width = screen.screenWidth,
             height = screen.screenHeight,
