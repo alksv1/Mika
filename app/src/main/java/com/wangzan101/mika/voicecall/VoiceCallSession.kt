@@ -114,6 +114,9 @@ class VoiceCallSession(
     /** 最近一次有新内容的时刻(clockNanos);静默计时从这里算。 */
     @Volatile private var lastActivityNanos = 0L
 
+    /** 进入「在想」的时刻(clockNanos);模型每吐一个字、出一块音频或再调一次工具就重置,超过 [THINKING_TIMEOUT_MS] 没动静算断连。 */
+    @Volatile private var thinkingSinceNanos = 0L
+
     /** 已经问过「还在吗」、还没等到你或任务的新动静:这期间 Mika 自己说的话不重新计时(那就是在念提醒)。 */
     @Volatile private var idleWarned = false
 
@@ -340,6 +343,7 @@ class VoiceCallSession(
                 launch { writeLoop(queue) }
                 launch { pumpMic(realtime) }
                 launch { watchSpeaking() }
+                launch { watchThinking() }
                 idleMs?.let { limit -> launch { watchIdle(realtime, limit) } }
                 // 系统通话(来电/去电)会顶掉我们的通话:通话中轮询音频模式,进来就以「来电」收场
                 launch {
@@ -414,6 +418,7 @@ class VoiceCallSession(
             when (event) {
                 is VolcRealtimeEvent.Audio -> {
                     markActivity(fromMika = true)
+                    thinkingSinceNanos = clockNanos()
                     if (queue.offer(event.pcm) == null) throw VoiceCallFailure(VoiceCallError.Playback)
                 }
                 VolcRealtimeEvent.UserSpeaking, VolcRealtimeEvent.AssistantInterrupted -> {
@@ -433,7 +438,10 @@ class VoiceCallSession(
                 is VolcRealtimeEvent.UserTranscript -> {
                     markActivity(fromMika = false)
                     onUserTranscript(event.text, event.isFinal)
-                    if (event.isFinal && event.isCurrentTurn) _turn.value = VoiceCallTurn.Thinking
+                    if (event.isFinal && event.isCurrentTurn) {
+                        _turn.value = VoiceCallTurn.Thinking
+                        thinkingSinceNanos = clockNanos()
+                    }
                     if (event.isFinal) requestGate.onTranscriptionObserved()
                     // 先登记当轮 final+complete 转写,之后的 function_call 才有资格过闸
                     if (event.isFinal && event.isCompleteFinal && event.isCurrentTurn && !event.hasUnresolvedPriorTurn) {
@@ -443,6 +451,7 @@ class VoiceCallSession(
                 }
                 is VolcRealtimeEvent.AssistantTranscript -> {
                     markActivity(fromMika = true)
+                    thinkingSinceNanos = clockNanos()
                     val room = MAX_ASSISTANT_TURN_CHARS - assistantText.length
                     if (room > 0) {
                         assistantText.append(event.delta.take(room))
@@ -455,7 +464,10 @@ class VoiceCallSession(
                     releaseHeld()
                     listen()
                 }
-                is VolcRealtimeEvent.FunctionCall -> onFunctionCall(event)
+                is VolcRealtimeEvent.FunctionCall -> {
+                    thinkingSinceNanos = clockNanos() // 这轮思考还活着,调工具后重新计时
+                    onFunctionCall(event)
+                }
                 is VolcRealtimeEvent.Failed -> throw event.error
                 VolcRealtimeEvent.Closed -> throw VolcRealtimeException(VolcRealtimeException.Kind.NETWORK)
                 else -> Unit
@@ -548,6 +560,17 @@ class VoiceCallSession(
         }
     }
 
+    /** 模型进了「在想」却一直没吐字、没出音频、没再调工具:过 [THINKING_TIMEOUT_MS] 算断连,落失败给明确提示,不让人干等。 */
+    private suspend fun watchThinking() {
+        while (true) {
+            delay(TURN_POLL_MS)
+            if (_turn.value != VoiceCallTurn.Thinking) continue
+            if (thinkingSinceNanos != 0L && clockNanos() - thinkingSinceNanos >= THINKING_TIMEOUT_MS * 1_000_000L) {
+                throw VoiceCallFailure(VoiceCallError.Disconnected)
+            }
+        }
+    }
+
     private fun levelOf(chunk: ShortArray): Float = Pcm16.level(chunk, fullScale = LEVEL_FULL_SCALE)
 
     private fun levelOf(pcm: ByteArray, byteCount: Int): Float = Pcm16.level(pcm, byteCount, LEVEL_FULL_SCALE)
@@ -572,6 +595,8 @@ class VoiceCallSession(
         /** 播放停了多久算这轮说完。 */
         const val SPEAKING_IDLE_MS = 700L
         const val TURN_POLL_MS = 100L
+        /** 模型进了「在想」却没动静多久算断连(卡死/半断也照这个提示失败,不让人干等)。 */
+        const val THINKING_TIMEOUT_MS = 90_000L
         /** 当轮转写还没到时,工具调用最多扣这么久再过闸。 */
         const val HELD_CALL_MS = 3_000L
         private const val MAX_ASSISTANT_TURN_CHARS = 1_024

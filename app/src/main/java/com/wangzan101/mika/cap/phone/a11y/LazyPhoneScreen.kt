@@ -116,6 +116,7 @@ class LazyPhoneScreen(
     override suspend fun back() = port?.back() ?: NO_APP_OPEN
     override suspend fun pressKey(keyCode: Int) =
         deviceKey?.takeIf { PressKeys.isDeviceKey(keyCode) }?.invoke(keyCode) ?: port?.pressKey(keyCode) ?: NO_APP_OPEN
+    override suspend fun uiRevision(): Long? = port?.uiRevision()
     override suspend fun waitStable(timeoutMs: Long) = port?.waitStable(timeoutMs) ?: true
     override suspend fun awaitChange(timeoutMs: Long): Boolean = port?.awaitChange(timeoutMs) ?: super.awaitChange(timeoutMs)
     override suspend fun waitFor(condition: String, value: String?, timeoutMs: Long) = port?.waitFor(condition, value, timeoutMs) ?: false

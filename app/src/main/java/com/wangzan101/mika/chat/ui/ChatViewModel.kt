@@ -194,6 +194,7 @@ class ChatViewModel(
     internal val sending = ChatSendOps(this, session)
     internal val noting = ChatNoteOps(this, session)
     internal val desking: ChatDesk? = desk?.let { ChatDesk(this, session, it) }
+    internal val pendingReplyTitles: StateFlow<Map<String, String>> = desking?.pendingTitles ?: MutableStateFlow(emptyMap())
 
     /** 接这条会话的前台;没接前台、或这是前台派出的子任务的对话时为 null(照旧直接对任务说,见 [ChatDesk.handles])。 */
     internal fun deskFor(conversationId: String?): ChatDesk? = desking?.takeIf { it.handles(conversationId) }
@@ -516,6 +517,9 @@ class ChatViewModel(
 
     // ChatSendOps
     fun quote(from: QuoteMessage.From, text: String) = sending.quote(from, text)
+    fun addAnnotated(from: QuoteMessage.From, text: String, note: String = "") = sending.addAnnotated(from, text, note)
+    fun removeQuote(index: Int) = sending.removeQuote(index)
+    fun updateNote(index: Int, note: String) = sending.updateNote(index, note)
     fun clearQuote() = sending.clearQuote()
     fun send(text: String, check: Prerequisites.Check): Boolean = sending.send(text, check)
     fun startQueued() = sending.startQueued()

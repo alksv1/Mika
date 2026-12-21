@@ -444,7 +444,7 @@ wait #620c85931f1c
 ask_user #feb0f77bcb19
 request_confirmation #e2c48cc2af7c
 end_not_done #13d1e0ba2386
-root_run_command #0157ec71b4b5
+root_run_command #90393715eb13
 view_past_screens #2d409bae0381
 hand_to_user #b50443df785a
 handle_obstacle #1a00c1e71b3c
@@ -469,7 +469,7 @@ phone_gesture #21e14b6b424d
 phone_set_wheel #2f720c0e7f10
 phone_run #c3fd7552e338
 do_each #c3006aab613b
-phone_system_command #2192dc344623
+phone_system_command #8a3bba1f7c0f
 phone_list_apps #d28d98424a02
 phone_launch_app #481c3f3a74a2
 phone_take_user_app #5916cb97839f

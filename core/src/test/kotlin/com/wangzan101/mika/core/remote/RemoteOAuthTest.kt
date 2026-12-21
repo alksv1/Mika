@@ -131,4 +131,19 @@ class RemoteOAuthTest {
         val denied = RemoteAccess(token = { "lan" }, oauth = oauth).check(req("POST", "/mcp"))
         assertEquals(oauth.challenge(), (denied as RemoteAccess.Verdict.Reject).headers["WWW-Authenticate"])
     }
+
+    @Test fun consentPageSaysWhereTheCodeIsShownOnThePhone() {
+        val oauth = server()
+        val client = register(oauth)
+        fun page(lang: String) = oauth.handle(req("GET", RemoteOAuth.AUTHORIZE, query = form("client_id" to client, "redirect_uri" to redirect,
+            "response_type" to "code", "code_challenge" to RemoteOAuth.s256(verifier), "code_challenge_method" to "S256"),
+            headers = mapOf("accept-language" to lang)))!!.body.toString(Charsets.UTF_8)
+        // 授权码在「让 AI 用 Mika › 接一个新的 AI」里；「连接电脑」这一页 12-16 起不存在了
+        val zh = page("zh-CN,zh;q=0.9")
+        assertTrue(zh.contains("设置 › 让 AI 用 Mika › 接一个新的 AI"))
+        assertFalse(zh.contains("连接电脑"))
+        val en = page("en-US,en;q=0.9")
+        assertTrue(en.contains("Settings › Use from other AIs › Connect a new AI"))
+        assertFalse(en.contains("Connect a computer"))
+    }
 }

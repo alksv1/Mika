@@ -45,6 +45,7 @@ open class ScreenAccessibility : AccessibilityService() {
                 serviceInfo = info
             }
         }
+        uiEvents.incrementAndGet()
         _instance.value = this
         splash = MainSplashSkip(this) { pkg ->
             val app = application as? com.wangzan101.mika.MikaApp
@@ -93,6 +94,8 @@ open class ScreenAccessibility : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (instance.value !== this) return
+        // 所有屏共用计数。其他屏的事件至多让连续点击多等一次,不用为此查询屏号或复制事件。
+        if (event.eventType and AndroidScreen.IGNORED_EVENTS == 0) uiEvents.incrementAndGet()
         // 只数主屏上的用户交互,不留文字等内容;回锁义务据此判断用户有没有接着用手机
         if (event.eventType in MAIN_INTERACTIONS && displayOf(event) == Display.DEFAULT_DISPLAY) {
             mainInteractions.incrementAndGet()
@@ -285,6 +288,9 @@ open class ScreenAccessibility : AccessibilityService() {
         )
         /** 窗口变了(加上、拿掉、挪动,包括输入法弹出收起):只是个信号,订阅方自己去读窗口。 */
         private val windowChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+        private val uiEvents = java.util.concurrent.atomic.AtomicLong()
+        internal fun uiRevision(): Long? = if (instance.value == null) null else uiEvents.get()
+
         private val windowGeneration = java.util.concurrent.atomic.AtomicLong()
 
         /** 窗口每加上、拿掉、换页一次就加一(任何屏上的都算);只用来判断「窗口自上次以来变没变」,值本身没有含义。 */

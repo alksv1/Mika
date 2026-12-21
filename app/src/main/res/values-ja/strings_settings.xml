@@ -55,11 +55,11 @@
     <string name="loading">読み込み中</string>
     <string name="clear">消去</string>
     <string name="net_proxy">ネットワークプロキシ</string>
-    <string name="net_proxy_hint">Mika のモデル呼び出し(チャット、モデル一覧、アカウントでのサインイン)、アプリ内でのアップデートのダウンロード、内蔵ブラウザ、そして「ファイルと計算環境」のコマンド(そこでネットワーク接続がオンのとき)に使われます。このスマホやローカルネットワーク上のアドレス(localhost、192.168.x.x、10.x.x.x、.local で終わる名前)は常に直接接続するので、ローカルのモデルもそのまま使えます。user:password@ を含めることができ、このスマホに暗号化して保存されます。直接接続する場合は空欄にしてください。</string>
+    <string name="net_proxy_hint">Mika のモデル呼び出し(チャット、モデル一覧、アカウントでのサインイン)、アプリ内でのアップデートのダウンロード、内蔵ブラウザ、そして「ランタイム」のコマンド(そこでネットワーク接続がオンのとき)に使われます。このスマホやローカルネットワーク上のアドレス(localhost、192.168.x.x、10.x.x.x、.local で終わる名前)は常に直接接続するので、ローカルのモデルもそのまま使えます。user:password@ を含めることができ、このスマホに暗号化して保存されます。直接接続する場合は空欄にしてください。</string>
     <string name="net_proxy_summary">モデルのリクエスト、更新、内蔵ブラウザ、ファイル環境のコマンドはこのプロキシを通ります。</string>
     <string name="details">詳細</string>
     <string name="net_proxy_invalid">http://ホスト:ポート の形式で入力してください(socks5、socks5h、https も使えます)。ホストの前に user:password@ を付けることもできます。</string>
-    <string name="net_proxy_container_only">https:// のプロキシは「ファイルと計算環境」のコマンドだけに使われ、Mika 自身の接続は直接接続のままです。すべてに使うには http:// か socks5:// を指定してください。</string>
+    <string name="net_proxy_container_only">https:// のプロキシは「ランタイム」のコマンドだけに使われ、Mika 自身の接続は直接接続のままです。すべてに使うには http:// か socks5:// を指定してください。</string>
     <string name="net_proxy_browser_unsupported">このスマホの WebView はアプリ単位のプロキシに対応していないため、内蔵ブラウザは直接接続します。</string>
     <string name="net_proxy_browser_socks_auth">内蔵ブラウザはユーザー名とパスワードが必要な SOCKS プロキシを使えないため、直接接続します。</string>
     <string name="net_proxy_unreachable">ネットワークプロキシに接続できないか、プロキシがリクエストを転送しませんでした。プロキシが動いているか、設定 › 詳細設定 › ネットワークプロキシ のアドレスが正しいか確認してください。</string>

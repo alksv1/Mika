@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ d60b87d92489 -->
+<!-- translated-from: README.md @ 5d9a4462343b -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -137,7 +137,7 @@ Sonra şunu söylemeyi dene: "Yarın sabah 9:40 ve 10:00 için alarm kur".
 - **Genişletmeler**: MCP sunucuları (Notion, GitHub ve daha fazlası, rehberli kurulumla) ve eklentiler; bir Feishu botu ([Feishu](../feishu.en.md)).
 - **Her adımı gör**: her adımda neye dokunduğunu ve ne yazdığını yeniden oynat; güne ve sağlayıcıya göre token kullanımı.
 
-Mika yalnızca para harcamadan önce (sipariş verme, ödeme) sana sorar, diğer her şeyi doğrudan yapar ([Mika'nın önce sorduğu şeyler](../modes.en.md)). Her özelliğin ayrıntıları için [ayrıntılı özelliklere](../features.en.md) bak.
+Mika varsayılan olarak **otonom modda** çalışır ve her şeyi doğrudan yapar; Ayarlar › Telefon kontrolü'nden kapatırsan ödeme, arama, uygulama kaldırma veya sıfırlamadan önce sana sorar ([Mika'nın önce sorduğu şeyler](../modes.en.md)). Her özelliğin ayrıntıları için [ayrıntılı özelliklere](../features.en.md) bak.
 
 <details>
 <summary>Yerleşik kullanım bilgisi olan uygulamalar ve web siteleri (listede olmayanlar da çalışır)</summary>

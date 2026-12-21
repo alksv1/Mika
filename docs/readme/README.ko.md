@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ d60b87d92489 -->
+<!-- translated-from: README.md @ 5d9a4462343b -->
 
 <div align="center">
 
@@ -140,7 +140,7 @@
 - **확장**: MCP 서버(Notion, GitHub 등, 안내에 따라 설정)와 플러그인, Feishu 봇([Feishu](../feishu.en.md)).
 - **모든 단계를 확인**: 단계마다 무엇을 탭하고 입력했는지 다시 볼 수 있고, 토큰 사용량을 날짜별·제공업체별로 볼 수 있습니다.
 
-돈이 드는 일(주문, 결제)만 먼저 물어보고 나머지는 그냥 해냅니다([Mika가 먼저 묻는 일](../modes.en.md)). 각 기능의 세부 사항은 [기능 자세히 보기](../features.en.md)에 있습니다.
+기본은 **자율 모드**라 그냥 끝까지 해냅니다. 설정 › 휴대전화 제어에서 끄면 결제, 전화, 앱 삭제나 초기화 전에 먼저 묻습니다([Mika가 먼저 묻는 일](../modes.en.md)). 각 기능의 세부 사항은 [기능 자세히 보기](../features.en.md)에 있습니다.
 
 <details>
 <summary>사용 지식이 준비된 앱과 사이트(목록에 없어도 그냥 쓸 수 있습니다)</summary>

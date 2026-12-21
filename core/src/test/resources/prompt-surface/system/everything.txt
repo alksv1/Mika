@@ -553,7 +553,7 @@ skill_search #213e710254e0
 skill_read #76caa0888fe6
 skill_save #e952c19c8169
 memory_search #a4abef6e59d3
-memory_save #45a7a54344e0
+memory_save #41e0a077a884
 memory_edit #e64f4637a1dc
 history_read #bd4e240c8793
 spawn_agent #90ff988c30f1
@@ -585,7 +585,7 @@ phone_gesture #21e14b6b424d
 phone_set_wheel #2f720c0e7f10
 phone_run #c3fd7552e338
 do_each #c3006aab613b
-phone_system_command #2192dc344623
+phone_system_command #8a3bba1f7c0f
 phone_list_apps #d28d98424a02
 phone_launch_app #481c3f3a74a2
 phone_take_user_app #5916cb97839f

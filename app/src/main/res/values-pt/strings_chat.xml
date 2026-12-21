@@ -13,7 +13,7 @@
     <string name="chat_example_group_summary">Abra o WhatsApp e resuma as mensagens não lidas de hoje, destacando tudo o que precisa da minha resposta.</string>
     <string name="chat_example_alarms">Defina alarmes para amanhã às 9:40, 9:50 e 10:00.</string>
     <string name="chat_example_replace_title">Substituir o rascunho atual?</string>
-    <string name="chat_example_replace_body">A tarefa recomendada substituirá o que você já digitou.</string>
+    <string name="chat_example_replace_body">Esta tarefa substituirá o que você já digitou.</string>
     <string name="chat_example_replace_action">Substituir rascunho</string>
     <string name="recommendations_title">Tarefas salvas</string>
     <string name="recommendations_drag">Arraste para mudar a ordem</string>
@@ -22,17 +22,17 @@
     <string name="recommendations_move_down">Mover para baixo</string>
     <string name="recommendations_add">Adicionar tarefa</string>
     <string name="recommendations_edit">Editar tarefa</string>
-    <string name="recommendations_empty">Nenhuma tarefa recomendada</string>
+    <string name="recommendations_empty">Nenhuma tarefa salva</string>
     <string name="recommendations_title_label">Título</string>
     <string name="recommendations_prompt_label">Prompt</string>
     <string name="recommendations_delete">Excluir</string>
-    <string name="recommendations_delete_title">Excluir esta tarefa recomendada?</string>
+    <string name="recommendations_delete_title">Excluir esta tarefa salva?</string>
     <string name="recommendations_delete_body">Ela não aparecerá mais na tela inicial.</string>
     <string name="recommendations_save_failed">Não foi possível salvar. Tente de novo.</string>
     <string name="recommendations_title_required">Digite um título</string>
     <string name="recommendations_prompt_required">Digite um prompt</string>
     <string name="recommendations_too_long">O título ou o prompt é longo demais</string>
-    <string name="recommendations_too_many">Você pode salvar até %1$d tarefas recomendadas</string>
+    <string name="recommendations_too_many">Você pode salvar até %1$d tarefas</string>
     <string name="recommendations_unreadable">Não foi possível ler as tarefas salvas, então elas ainda não podem ser alteradas.</string>
     <string name="recommendations_reset">Limpar e começar de novo</string>
     <string name="recommendations_reset_body">O arquivo ilegível será substituído por uma lista vazia.</string>
@@ -246,6 +246,8 @@
     <string name="chat_retry_failed">%1$s: não foi possível copiar</string>
     <string name="chat_select_hint">Toque e segure o texto para selecioná-lo</string>
     <string name="chat_quote_remove">Remover citação</string>
+    <string name="chat_quote_note_hint">Adicione uma nota</string>
+    <string name="chat_quote_select">Citar e anotar</string>
     <string name="chat_quoting_mika">Citando o Mika: %1$s</string>
     <string name="chat_quoting_you">Citando você: %1$s</string>
     <string name="chat_edit_message">Editar mensagem</string>
@@ -256,7 +258,7 @@
     <string name="pip_back">Voltar na tela virtual</string>
     <string name="pip_reopen">Mostrar tela</string>
     <string name="pip_closed_needs_you">Precisa de você</string>
-    <string name="pip_closed_hint">Fechada para esta tarefa. Toque em “Mostrar tela” no canto inferior direito ou abra “Telas em segundo plano” no menu lateral.</string>
+    <string name="pip_closed_hint">Fechada para esta tarefa. Toque em “Mostrar tela” no canto inferior direito para vê-la de novo.</string>
     <string name="chat_conversation_tokens">Esta conversa: %1$s</string>
     <string name="chat_conversation_tokens_partial">Esta conversa: pelo menos %1$s</string>
     <string name="chat_current_model">Modelo atual</string>

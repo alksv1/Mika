@@ -126,18 +126,18 @@ Open the call record to review, edit, save and copy the draft. It is saved with 
 - Turn on "Read every answer aloud" and Mika reads each answer once it is written; it is off by default. Replies are read to the end however long they are, and models that can stream start speaking while the rest is still being made.
 - Which model takes over when the read-aloud model fails is set under Settings › Model › Advanced settings › Backup models.
 
-## What Mika asks first
+## Autonomous / Ask
 
-- Only spending money (orders and payments that actually charge you), placing calls, and uninstalling or clearing app data are confirmed with you first; sending messages and SMS, submitting and deleting are done directly. See [What Mika asks first](modes.en.md).
+- By default Mika is **Autonomous**: it just finishes the job, without checking first even before paying, placing calls, or uninstalling or clearing app data. Turn off "Autonomous mode" under "While working" in Settings › Phone control for **Ask**: then only spending money (orders and payments that actually charge you), placing calls, and uninstalling or clearing app data are confirmed with you first; sending messages and SMS, submitting and deleting are still done directly. See [Autonomous and Ask](modes.en.md).
 
 ## Memory
 
-- Remembers facts, preferences and ways of doing things that you state explicitly (listed under About you, Preferences and Ways of doing things on the Memory page). You can view and edit them, and delete any you don't want one by one. It only learns from what you yourself say, and never stores passwords, verification codes, card numbers and the like. Memory is saved on the phone; when you switch phones, Android backup and device transfer carry it over.
+- Remembers facts, preferences and ways of doing things that you state explicitly (listed under About you, Preferences and How-tos on the Memory page). You can view and edit them, and delete any you don't want one by one. It only learns from what you yourself say; what you explicitly ask it to remember is kept, such as "remember my home Wi-Fi password…". Memory is saved on the phone; when you switch phones, Android backup and device transfer carry it over.
 - Mika also keeps a short summary of each job it did, and looks them up itself when you say "do it like last time"; these aren't listed on the Memory page.
 
 ## Appearance
 
-- Settings › Language & appearance lets you follow the system or always use light or dark, change the accent color and pick a background image from your photos. You can also replace the Logo with your own picture: the floating capsule and the logo inside the app change, the home-screen icon does not.
+- Settings › Language & appearance lets you follow the system or always use light or dark, change the accent color and pick a background image from your photos (to give it up, tap "Use the plain background" under "Background image"). A separate group holds the Logo: replace it with your own picture — the floating capsule and the logo inside the app change, the home-screen icon does not — and "Use the default logo" brings the original back.
 
 ## Use it from WeChat, Telegram, Discord or Slack
 
@@ -147,10 +147,10 @@ Open the call record to review, edit, save and copy the draft. It is saved with 
 
 ## Read notifications: flag the ones worth a look
 
-- Turn it on under Settings › Read notifications. Mika reads notifications from the apps you pick, sends them to the model you confirmed (the light model if you have one), and shows the few worth a look on the floating capsule. Tap them and they become one message from Mika in a conversation; just reply with the one you want handled. Off by default; it needs notification access: tap "Grant" and Mika's built-in helper grants it when it can, otherwise system settings open.
+- Turn it on under Settings › Read notifications. Mika reads notifications from the apps you pick, sends them to the model picked on the Models page (the light model if you have one; turning it on asks for nothing else), and shows the few worth a look on the floating capsule. Tap them and they become one message from Mika in a conversation; just reply with the one you want handled. Off by default; it needs notification access: tap "Grant" and Mika's built-in helper grants it when it can, otherwise system settings open.
 - Each app has one check: read or not. Checked apps are read and gathered from. The first time you turn it on, your default SMS app is picked for you, and apps that then post message notifications (recognised by Android's notification category and messaging style) are checked too, until you change the list yourself.
-- Tasks can ask about notifications: Mika keeps the notification text from the chosen apps encrypted on the phone for up to 2 days and builds daily, weekly and monthly digests, so a task can ask "who messaged me today?". Tasks don't get these attached automatically; they look them up when needed. Sensitive inferences (health, finances, religion, politics, sexuality, whether a contact is your partner) are never kept. Review and delete topics, contacts and digests under "What Mika has gathered".
-- Mika keeps its own daily token limit. Mika never speaks up unasked or replies for you. Turning it off stops reading and sending and deletes unhandled notifications and stored notification text; notification access itself stays until you revoke it in system settings.
+- Tasks can ask about notifications: Mika keeps the notification text from the chosen apps encrypted on the phone for up to 2 days and builds daily, weekly and monthly digests, so a task can ask "who messaged me today?". Tasks don't get these attached automatically; they look them up when needed. Sensitive inferences (health, finances, religion, politics, sexuality, whether a contact is your partner) are never kept. Topics, contacts and digests are not listed anywhere in the app; Mika uses them itself — ask in the conversation if you want to know.
+- Mika keeps its own daily token limit. Mika never speaks up unasked or replies for you. Turning it off stops reading and sending, and everything it read is deleted: unhandled notifications, stored notification text, and the gathered topics, contacts and digests; notification access itself stays until you revoke it in system settings.
 
 ## Model groups
 

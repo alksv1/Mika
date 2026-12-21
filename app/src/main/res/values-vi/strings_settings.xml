@@ -55,11 +55,11 @@
     <string name="loading">Đang tải</string>
     <string name="clear">Xóa</string>
     <string name="net_proxy">Proxy mạng</string>
-    <string name="net_proxy_hint">Dùng cho các yêu cầu mô hình của Mika (trò chuyện, danh sách mô hình, đăng nhập tài khoản), tải xuống cập nhật trong ứng dụng, trình duyệt trong ứng dụng, và các lệnh trong Tệp &amp; môi trường tính toán khi quyền truy cập mạng được bật ở đó. Địa chỉ trên điện thoại này hoặc mạng cục bộ của bạn (localhost, 192.168.x.x, 10.x.x.x, tên kết thúc bằng .local) luôn kết nối trực tiếp, nên mô hình cục bộ vẫn hoạt động. Nó có thể bao gồm user:password@, được lưu mã hóa trên điện thoại này. Để trống để kết nối trực tiếp.</string>
+    <string name="net_proxy_hint">Dùng cho các yêu cầu mô hình của Mika (trò chuyện, danh sách mô hình, đăng nhập tài khoản), tải xuống cập nhật trong ứng dụng, trình duyệt trong ứng dụng, và các lệnh trong Môi trường chạy khi quyền truy cập mạng được bật ở đó. Địa chỉ trên điện thoại này hoặc mạng cục bộ của bạn (localhost, 192.168.x.x, 10.x.x.x, tên kết thúc bằng .local) luôn kết nối trực tiếp, nên mô hình cục bộ vẫn hoạt động. Nó có thể bao gồm user:password@, được lưu mã hóa trên điện thoại này. Để trống để kết nối trực tiếp.</string>
     <string name="net_proxy_summary">Yêu cầu mô hình, cập nhật, trình duyệt trong ứng dụng và lệnh môi trường tệp đi qua proxy này.</string>
     <string name="details">Chi tiết</string>
     <string name="net_proxy_invalid">Viết dưới dạng http://host:port (socks5, socks5h và https cũng hoạt động), tùy chọn với user:password@ trước host.</string>
-    <string name="net_proxy_container_only">Proxy https:// chỉ được các lệnh trong Tệp &amp; môi trường tính toán dùng; kết nối riêng của Mika vẫn trực tiếp. Dùng http:// hoặc socks5:// để bao phủ mọi thứ.</string>
+    <string name="net_proxy_container_only">Proxy https:// chỉ được các lệnh trong Môi trường chạy dùng; kết nối riêng của Mika vẫn trực tiếp. Dùng http:// hoặc socks5:// để bao phủ mọi thứ.</string>
     <string name="net_proxy_browser_unsupported">WebView của điện thoại này không thể dùng proxy riêng, nên trình duyệt trong ứng dụng kết nối trực tiếp.</string>
     <string name="net_proxy_browser_socks_auth">Trình duyệt trong ứng dụng không thể dùng proxy SOCKS cần tên người dùng và mật khẩu, nên nó kết nối trực tiếp.</string>
     <string name="net_proxy_unreachable">Không thể tới proxy mạng, hoặc nó không chuyển tiếp yêu cầu. Kiểm tra proxy đang chạy và địa chỉ trong Cài đặt › Nâng cao › Proxy mạng là đúng.</string>

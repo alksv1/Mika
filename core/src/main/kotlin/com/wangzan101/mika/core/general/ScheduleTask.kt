@@ -35,11 +35,20 @@ import com.wangzan101.mika.core.trigger.upcoming
 import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
+import com.wangzan101.mika.core.trigger.Scheduled
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+
+private fun JsonObjectBuilder.reminderWarning(saved: Scheduled) {
+    if (!saved.reminderNotificationsBlocked) return
+    put("localNotifications", false)
+    put("reminderWarning", "Tell the user Mika cannot post local reminder notifications. " +
+        "Without a connected messaging channel, the reminder will only appear in chat. Check notification settings.")
+}
 
 internal object ScheduleTask : AgentTool {
     override val verb = Verb.ScheduleTask
@@ -131,6 +140,7 @@ internal object ScheduleTask : AgentTool {
                     ).joinToString(" ").ifEmpty { null }?.let { put("note", it) }
                     put("nextAt", Instant.ofEpochMilli(updated.nextAtMs).toString())
                     put("upcoming", buildJsonArray { upcoming(updated, System.currentTimeMillis(), 3).forEach { add(JsonPrimitive(Instant.ofEpochMilli(it).toString())) } })
+                    reminderWarning(saved)
                     if (!saved.onTime) { put("exactAlarm", false); put("userNotified", saved.userNotified)
                         put("message", "Saved, but the phone has not granted alarms & reminders permission; this plan may run late or not start. Tell the user plainly.") }
                 })
@@ -221,6 +231,7 @@ internal object ScheduleTask : AgentTool {
         val saved = create(trigger)
         return ToolExecution(committed = true, content = okObj {
             put("scheduled", true); put("triggerId", trigger.id); put("atMs", at)
+            reminderWarning(saved)
             if (!saved.onTime) {
                 put("exactAlarm", false)
                 put("userNotified", saved.userNotified)

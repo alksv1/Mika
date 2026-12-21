@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ d60b87d92489 -->
+<!-- translated-from: README.md @ 5d9a4462343b -->
 
 <div align="center">
 
@@ -136,7 +136,7 @@ Andin mundaq dep bëqing: «Ete etigen 9:40 we 10:00 ge qongghuraqliq sa'et togh
 - **Këngeytish**: MCP mulazimetliri (Notion, GitHub qatarliqlarni yëtekchi boyiche ulighili bolidu) we qisturmilar; Feishu mashina adimi ([Feishu](../feishu.md)).
 - **Jeryanni tekshürgili bolidu**: her bir qedemde nëme chëkilgenliki we nëme kirgüzülgenlikini qayta körgili bolidu; Token ishlitish miqdari kün we mulazimet teminligüchi boyiche statistika qilinidu.
 
-Peqet pul xejleydighan ishlardila (zakaz chüshürüsh, pul tölesh) awwal sizdin soraydu, bashqa ishlarni biwasite püttüridu ([qaysi ishlarda awwal sizdin soraydu](../modes.md)). Her bir türning tepsilatini [iqtidarlarning tepsiliy chüshendürüshi](../features.md) din körüng.
+Süküttiki halette **özlükidin ishlesh haliti** ochuq, ishlarni biwasite püttüridu; Tengshek › Tëlëfon meshghulatida taqisingiz, pul tölesh, tëlëfon qilish, epni öchürüsh yaki eslige qayturushtin burun awwal sizdin soraydu ([qaysi ishlarda awwal sizdin soraydu](../modes.md)). Her bir türning tepsilatini [iqtidarlarning tepsiliy chüshendürüshi](../features.md) din körüng.
 
 <details>
 <summary>Ishlitish bilimi yëzilghan ep we tor bëketler (yëzilmighanlirinimu oxshashla ishletkili bolidu)</summary>

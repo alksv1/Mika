@@ -1,7 +1,6 @@
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.diag.MikaLog
-import com.wangzan101.mika.core.safety.gate.ConfirmationGate
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.core.screen.uistate.IdleScroll
@@ -88,6 +87,11 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
     }
     // 各来源能拿到哪些能力统一查 OriginCapabilities;下面只再叠加本次运行的条件
     val allowed = OriginCapabilities.of(provenance)
+    // 询问 / 自主:电脑交来的、对话里有通知提醒(别人写的字)的任务不管开关,照样先问;
+    // 评测给了自动回答确认的,是在测确认关卡,也按询问跑
+    val evalAsks = env.evalHooks.autoDecideConfirmation != null
+    val runApproval = (service.application as MikaApp).approvalControl.start(alwaysAsk = allowed.alwaysAsk || noticeTainted || evalAsks)
+        .also { a.approval = it }
     // 插件:环境变量、工具规格、提示词钩子共用同一个脚本入口
     val pluginRunner = com.wangzan101.mika.plugin.PluginScriptRunner(
         envProvider = { com.wangzan101.mika.settings.EnvVarStore.get(service).all() })
@@ -130,8 +134,8 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
                 miniapps = miniApps)
             childTools.manualControl = manualControl
             AgentLoop(model, childTools, basePrompt, maxSteps = childSpec.stepBudget ?: AgentLoop.UNLIMITED_STEPS,
-                // 子任务也过付款关卡,子任务里花钱的一步一律不做
-                confirmations = ConfirmationGate(),
+                // 子任务跟着询问 / 自主;询问时它也过关卡,子任务里花钱的一步一律不做
+                confirmations = runApproval.gate(), approvals = runApproval, autonomous = runApproval.startedAutonomous,
                 promptTransform = { promptHook.transform(it) },
                 // 子任务也操作手机(一次只派一个时,见 SpawnAgent):和主任务同一道每步关卡,也不碰 Mika 自己的界面
                 gate = gate?.let { g -> stepGate(ph, g) { childTools.surface } } ?: {}, selfPackage = service.packageName,
@@ -273,5 +277,5 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         }
     }
     side.launch { manualControl.state.collect { loop?.state?.value?.let(::publish) } }
-    return RunTools(promptHook, tools)
+    return RunTools(runApproval, promptHook, tools)
 }

@@ -106,6 +106,7 @@ internal fun ProviderStore.meteredWith(
         headers(p?.sessionHeader, session), maxOutputTokens = cap, reasoningEffort = effort,
         thinkingTypes = listed?.thinkingTypes, readTimeoutSeconds = settings?.readTimeoutSeconds,
         serviceTier = p?.requestedServiceTier(cfg.model, listed?.endpoint),
+        promptCacheKey = session.id,
     )).metered(source, usage, beforeRetry = beforeRetry, beforeCall = beforeCall)
 }
 
@@ -295,7 +296,8 @@ suspend fun ProviderStore.probe(
 ): ProbeResult {
     val probeKey = apiKey?.let { KeyPoolManager.shared.parseKeys(it).firstOrNull() ?: it }
     val cfg = ProviderConfig(PROBE_ID, kind, baseUrl, model, caps.copy(toolCalls = true), providerId = providerId)
-    val m = modelFactory(cfg, probeKey, endpoint, ClientSetup(headers(sessionHeader, ModelSession.fresh()), PROBE_MAX_TOKENS))
+    val session = ModelSession.fresh()
+    val m = modelFactory(cfg, probeKey, endpoint, ClientSetup(headers(sessionHeader, session), PROBE_MAX_TOKENS, promptCacheKey = session.id))
     return try {
         val reply = m.complete(PROBE_SYSTEM, listOf(Message(Role.User, listOf(Part.Text(PROBE_TEXT)), Author.Mika)), listOf(PROBE_TOOL))
         if (reply.parts.any { it is Part.ToolCall }) ProbeResult.ToolCalled else ProbeResult.NoToolCall

@@ -333,9 +333,13 @@ REST 和长连接都经 `NetProxy`。
   付款本身(判定是 pay)不经同意,交给用户亲手付(`hand_to_user`,reason=payment)。
   审批结论都记进运行记录(`RunEvent.Approval`,对外的、花钱的和没放行的),核查据此知道任务做过对外的事。
   没有审批档位,也没有任务内、长期授权。
-- **先问的几步**:没有「自主模式」,每个任务都装 `confirmations = ConfirmationGate()`、`approvals = ApprovalSettings.ASK`(`RunToolStage`、`RunAgentStage`,子任务也一样),花钱的一步被拦成 `confirmation_required`,下单一类由模型调 `request_confirmation`(必须写出屏上的金额,写不出金额的申请直接退回、不交给用户),用户在对话页的卡片、悬浮胶囊的卡片或通知上回答(只同意这一次 / 不同意;工具声明要问、不花钱的(`Risk.taskWide`,含打电话、卸载、清数据;付款和只在付款时问的 `request_confirmation` 不给)另有「本次任务内都允许」(`ConfirmChoice.Task`):`ConfirmationGate` 记下这一类(`SameKind`:动作、App 或能力、对象,不含内容),本任务里同类的下一步 `ConfirmDecision` 直接放行(这时不另留一次性同意;拨号的对象是号码),任务开始和结束时随 `reset` 清掉),回答经 `TaskService` → `TaskRun.confirm` → `RunInbox` 交给循环。
-  以前设置里有「自主模式」开关(连付款也不问),已去掉;以前打开过的升级后也按先问(旧的 `approvals.json` 不再读)。core 里 `autonomous` 参数还在,生产里没有调用方打开,只有测试用。
-  定时任务这类无人在场的运行遇到花钱的一步不暂停等人:执行入口直接拒绝(`approval_unavailable`);遇到拨号、重置清空在机主的绑定渠道里问,没有渠道才拒绝;模型照实说没做成哪一步,别的照常做完,结果照常通知。电脑经 CLI / MCP 交来的任务,付款这一步永远不做(见「电脑连接」一节);子任务只读,花钱的一步一律拒绝。
+- **询问 / 自主**:全局一个开关,在设置 › 手机操作的「做事时」一组(「自主模式」,测试标签 `work-autonomous`;安卓 12 以下手机操作用不了时也显示,渠道和定时任务照样用),**默认开即自主**;值存在 `ApprovalStore` 的 JSON 里(`approvals.json` 的 `autonomous`,没存过、读不懂都按开)。
+  `ApprovalControl`(`settings/ApprovalControl.kt`)在每个任务开工时给一份 `RunApproval`(自主与否取全局的),`RunToolStage`、`RunAgentStage` 据此装(子任务也一样):自主时 `confirmations = null`、`autonomous = true`,`ConfirmDecision.judge` 开头直接放行(只认出对外动作给间隔用),付款、拨号、重置清空都不问,认不准目标也不拦;这个提前返回排在「不对 Mika 自己动手」(`ownApp`)检查之前,所以这层保护在自主模式下不生效。
+  换开关(`ApprovalControl.setAutonomous`)存下来管之后的任务,正在跑的任务都跟着换:开工时是询问的任务中途换成自主,下一步起不再拦(已经弹出的确认照常等回答);开工时是自主的任务中途换成询问,留给下一个任务(工具和提示词一个任务内不变)。
+  不管开关一律按询问开工、也不跟开关变的(`ApprovalControl.start(alwaysAsk = true)`):电脑经 CLI / MCP 交来的任务(`OriginCapabilities.alwaysAsk`)、对话里有通知提醒(别人写的字,`TaskRun.noticeTainted`)的任务,以及评测里给了 `EvalHooks.autoDecideConfirmation` 的运行(在测确认关卡)。
+  询问时每个任务装 `confirmations = ConfirmationGate()`,花钱的一步被拦成 `confirmation_required`,下单一类由模型调 `request_confirmation`(必须写出屏上的金额,写不出金额的申请直接退回、不交给用户),用户在对话页的卡片、悬浮胶囊的卡片或通知上回答(只同意这一次 / 不同意;工具声明要问、不花钱的(`Risk.taskWide`,含打电话、卸载、清数据;付款和只在付款时问的 `request_confirmation` 不给)另有「本次任务内都允许」(`ConfirmChoice.Task`):`ConfirmationGate` 记下这一类(`SameKind`:动作、App 或能力、对象,不含内容),本任务里同类的下一步 `ConfirmDecision` 直接放行(这时不另留一次性同意;拨号的对象是号码),任务开始和结束时随 `reset` 清掉),回答经 `TaskService` → `TaskRun.confirm` → `RunInbox` 交给循环。
+  12-14 曾去掉这个开关、一律先问,12-20 恢复并改成默认开。
+  询问模式下定时任务这类无人在场的运行遇到花钱的一步不暂停等人:执行入口直接拒绝(`approval_unavailable`);遇到拨号、重置清空在机主的绑定渠道里问,没有渠道才拒绝;模型照实说没做成哪一步,别的照常做完,结果照常通知。电脑经 CLI / MCP 交来的任务,付款这一步永远不做(见「电脑连接」一节);子任务只读,花钱的一步一律拒绝。
 - **小应用**(`core/miniapp/MiniAppTools.kt`,除条件检查外的任务都装):`miniapp` 一组收着时只给入口 `miniapp_open`(列出用户的小应用),用到时展开 `miniapp_query`(只读 SQL)、`miniapp_run`(按清单里的动作写)、`miniapp_undo`(撤销一批写入)、`miniapp_save`(新建、改小应用,存成新版本);绑定了小应用的对话、话里提到某个小应用的名字、数据来源排的运行开局就展开(`MiniAppCapability.preload`)。
   前台对话和它派活开的子对话算同一个对话:小应用绑在建它的子对话上,同一个前台对话里后来开的子对话(「改一改」后用户说的话)也按绑定的对话开局(`MiniApps.boundInDesk`)。
   前台自己不调小应用工具,但每句回复前的背景里有用户的小应用(每个一行名字和用处,`MiniAppIndex.desk`、`MiniApps.deskIndex`,300 token 以内;登记每次读,清单按版本记住、同一版不重读,`DeskApps`),用户的话是冲着某个小应用来的(要记、要查、要改)就直接派活、在 note 里写明是哪个,不反问记到哪。
@@ -375,8 +379,8 @@ REST 和长连接都经 `NetProxy`。
   整份请求的大小由 `UsageMeter` 算:有同一模型最近一条带真实用量的回复时,= 那次的输入 token(已含当时的提示词和工具定义)+ 这条回复的输出减去服务商单独报出的思考 token(`Usage.reasoningTokens`:兼容接口 `completion_tokens_details.reasoning_tokens`、Responses `output_tokens_details.reasoning_tokens`、Gemini `thoughtsTokenCount`;Anthropic 不单独报,按全部输出算)+ 之后消息的估算 + 固定开销自那次以来的变化;没有锚点(第一步、换了模型、刚压缩过)时消息和固定开销全量估算。
   固定开销只算这一次。
   估算一律乘同一个「真实 / 粗估」比值:有真实用量后平滑校准,之前用偏保守的 1.2。
-  触发点只在 `ContextLimits.of` 一处算:可用 = 窗口 − 输出预留(最多 20K,小窗口按窗口的四分之一);触发点 = 可用 − 余量(最多 13K,小窗口按可用的四分之一),不低于窗口的一半;一次压缩压到「可用的一半,且比触发点低一个余量」以下。
-  例:32K 窗口触发点 18K,128K 为 95K,1M 为 967K。
+  触发点只在 `ContextLimits.of` 一处算:可用 = 窗口 − 输出预留(回复上限 `OutputLimit.of`:模型资料写明的上限或默认 32K,封顶 64K,小窗口按窗口的四分之一);触发点 = 可用 − 余量(最多 13K,小窗口按可用的四分之一),不低于窗口的一半;一次压缩压到「可用的一半,且比触发点低一个余量」以下。
+  例(模型资料没写回复上限时):32K 窗口触发点 18K,128K 为 83K,1M 为 955K。
   压缩后至少再长一个余量才再压(回差),但不越过可用窗口;所以固定开销很大、压不动的历史也不会每步都压,真到了可用窗口边上才每步压。
   设置里的窗口和绝对触发点按服务商与模型保存，经 `ProviderStore.modelFor` 装配。
   未指定的触发点由 `ContextLimits.of` 自动计算，手填值沿用同一范围。
@@ -516,12 +520,12 @@ REST 和长连接都经 `NetProxy`。
   `ModelCatalog` 保留档位和顺序,随 `ListedModel.reasoningEfforts` 缓存;缺失与明确空列表区分。
   Anthropic 列表按 `capabilities.effort.<档位>.supported` 和 `capabilities.thinking.types.<方式>.supported` 逐项照填:接受 `adaptive` 时档位是标了支持的那几级(由浅到深),也接受 `disabled` 的前面加 `none`;不接受 `adaptive`(只能 `enabled` 按预算思考)或不分档位的为空列表;接受的思考方式另存 `ListedModel.thinkingTypes`,经 `ClientSetup.thinkingTypes` 交给 `AnthropicModel`,不接受的那种不发。
   Gemini 列表只有 `thinking` 一个布尔,不给档位。
-  `ReasoningOptions` 优先用列表;没报告时只有 Responses 一族(含 ChatGPT、xAI 登录)给通用手动档位,兼容接口、Messages、generateContent 都不猜(各模型认的档位和写法不同,猜错了每次请求都被拒)。
+  `ReasoningOptions` 优先用列表;没报告时 Responses 一族(含 ChatGPT、xAI 登录)和 OpenAI 兼容协议给档位(兼容协议先按预设里官方文档写明的档位,对不上预设的第三方网关给通用手动档位;都带提示、默认不发字段),Messages、generateContent 不猜(各模型认的档位和写法不同,猜错了每次请求都被拒)。
   实际走哪种协议由 `ProviderStore.adapterFor` 一处判断(订阅登录固定走这一家的接口,不跟列表里写的别的协议走),建模型和给档位共用。
   `ReasoningControl` 在模型页的「高级设置」里按用途选择,`RoleChoices.reasoningEfforts` 按用途保存到 `uses.<角色>.reasoningEffort`,同一模型不同用途可不同;「用主模型」继承主模型强度,更换该用途模型时清掉它的旧选择。
   默认不指定,旧配置不迁移出新默认;`ProviderStore.modelFor` 经 `ClientSetup` 传到适配器,只有明确选择才发。
   聊天输入框「＋」面板的「思考程度」给单个对话另选主模型档位,存在对话旁文件 `<id>.settings.json` 的 `effort`(`ConversationSettings.effort`,不选跟随全局),任务和前台建模型时经 `ConversationStore.runReasoningEffort` → `effectiveRoles(mainOverride, mainEffort)` 替换全局主模型档位(「用主模型」的用途跟着它),只影响下一次任务。
-  Claude 开了思考后输出上限提到 16K(思考也算在 `max_tokens` 里);带工具调用的回合把思考块的签名连同收到它的地址存进 `Part.Thinking.opaque`(`SignedThinking`),只回传给同一个地址(`redacted_thinking` 同样回传),换了地址或关掉思考时不回传。
+  回复上限按模型资料统一取值(`OutputLimit`;思考也算在 `max_tokens` 里);带工具调用的回合把思考块的签名连同收到它的地址存进 `Part.Thinking.opaque`(`SignedThinking`),只回传给同一个地址(`redacted_thinking` 同样回传),换了地址或关掉思考时不回传。
   服务端拒绝所选档位时照常报错,不悄悄降档;去掉不支持的 `include` 重试时仍保留强度。
   刷新列表后不再支持的已选档位保留并提示,可恢复默认。
 
@@ -532,14 +536,14 @@ REST 和长连接都经 `NetProxy`。
   「让 Mika 自己归纳着记」(`MemoryStore.inferenceAllowed`,现在固定关,不给开关)打开时,用户本轮亲口让它记(认界面各语言里让它记的说法,见 `core/general/MemoryRequests.kt`)、引的又是让它记的那半句时,内容里带着用户没说过的具体值的也收,来源记成 `inferred`:开局注入、`memory_search` 的结果和记忆页都标明不是用户说的,交给核查时算工具查到的事实、不算用户给的事实。
   工具 `memory_save`、`memory_search`、`memory_edit`;保存的引文只认本次用户原话,唯一例外是上一轮用户明确确认了紧挨着的再上一轮助手建议或提问,且本轮要求保存时已讨论的内容;更新和删除不放宽到上一轮,必须用本轮明确请求和 `memory_search` 最近一次结果里的稳定编号;多候选时本轮引文还须包含该精确编号,未搜索、编号不在候选、编号重复或目标不清时不改,变更进现有结果卡并可撤销。
   任务结束后 `MemoryExtractor` 在后台从用户原话里提取(读过网页的运行不提取;还要求这次运行由对话界面发起、交出了回答,`RunLearning`)。
-  开局注入记忆(`MemoryContext`):记忆总量在 `FULL_MAX_TOKENS` 以内就一条不落全给(置顶在前,其余按更新时间倒序),超了才退回只带置顶与检索到的相关条目(`MemoryIndex` 的 BM25),全量时做法也全给,检索时做法按相关度最多带 `MAX_PROCEDURES` 条;产品路径(`AgentLoop`)用自动模式,`Mode.Relevant` 保留老行为。
+  开局注入记忆(`MemoryContext`):记忆总量在全量预算以内就一条不落全给(预算随主模型窗口走:窗口的 1/16,夹在 `FULL_MAX_TOKENS` 与 `FULL_CAP_TOKENS` 之间,见 `MemoryContext.fullBudget`;置顶在前,其余按更新时间倒序),超了才退回只带置顶与检索到的相关条目(`MemoryIndex` 的 BM25),全量时做法也全给,检索时做法按相关度最多带 `MAX_PROCEDURES` 条;产品路径(`AgentLoop`)用自动模式,`Mode.Relevant` 保留老行为。
   另有单独的用户画像(`ProfileStore`,工具 `profile_edit`,改动从下一个任务起生效)。
   记忆、画像和任务摘要明文存储(`app/memory/EncryptedMemoryFile.kt` 经 `PlainData.codec`),随安卓系统备份换机带走(见「备份」)。
   记忆没有开关:一直用、一直记、一直记任务摘要,只有访客模式和评测按次关掉(`MemorySwitches`);以前存的 `memory_settings.json` 不再读。记忆页没有全部清除,一条一条删;任务摘要不在页面上列,只给 Mika 查(`task_memory_search` 等)。
 - **模型**:四种接口——OpenAI 兼容(Chat Completions)、OpenAI Responses、Anthropic、Gemini(`core/model/`);另可用 ChatGPT 账号登录、用套餐额度(见下「Responses 与用 ChatGPT 登录」)。
   模型分三个用途 `ModelRole`:主模型、看图模型、轻量模型。
   语音转文字是第四种用途,但不在 `ModelRole` 里,另外存在统一的语音目录里(见 [voice-input.md](voice-input.md))。
-  每个用途选什么都是用户明说的(`RoleChoices`,在 `app/settings/ProviderStore.kt`),没有按能力推断的默认分配:主模型是一个具体模型或还没选;看图是一个具体模型、「用主模型」或「不用」(新装默认不用);轻量是一个具体模型或「用主模型」(新装默认)。
+  每个用途选什么都是用户明说的(`RoleChoices`,在 `app/settings/ProviderTypes.kt`),没有按能力推断的默认分配:主模型是一个具体模型、一个模型组或还没选;看图是一个具体模型、「用主模型」或「不用」(新装默认不用);轻量是一个具体模型或「用主模型」(新装默认)。
   选择不按能力标记拦(`ProviderStore.choose` 不拒绝),选具体模型时把对应标记记下:选作主模型记工具调用、选作看图模型记看图,运行时按这两个标记决定发不发工具定义、附不附图;看图「用主模型」时 `configFor` 给出主模型那条配置并把看图标记当真(用户说了它能看图),主模型自己办事仍按它存着的标记。
   能力标签只作参考。
   结局判定、记忆提取、路线匹配、规划任务阶段优先用轻量模型;简单步骤也交给它(「简单步骤交给轻量模型」已转正,评测可关)(`core/agent/ModelRouter.kt`,轻量模型不支持工具调用时不接手机步)。
@@ -549,7 +553,7 @@ REST 和长连接都经 `NetProxy`。
   国内:DeepSeek、通义千问、Kimi、智谱、硅基流动、火山方舟(豆包,模型名可填模型 ID 或接入点 `ep-…`)、MiniMax(国内站 `api.minimax.cn`)、阶跃星辰、腾讯混元(TokenHub `tokenhub.tencentmaas.com`)、百度千帆(`qianfan.baidubce.com/v2`);国外:OpenRouter、OpenCode Go、Anthropic、Gemini、OpenAI、xAI、Mistral、Groq、Cloudflare Workers AI;自己机器上跑的:Ollama、LM Studio;最后是「自定义」。
   「OpenAI」的接口类型是 Responses(`ProviderConfig.Kind.OpenAiResponses`):官方文档写明新的主力模型调用工具必须走 Responses,Chat Completions 带工具会被拒;列模型同样是 `GET /models`。
   其余都是 OpenAI 兼容。
-  Cloudflare Workers AI 的地址中带 `{account_id}` 占位符(`https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1`),`ProviderPreset.urlEditable` 为真允许用户把 account ID 填进地址,未替换时提示用户修改。
+  Cloudflare Workers AI 的地址中带 `{account_id}` 占位符(`https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1`),表单对它不让改地址,单独给一个 Account ID 输入项(也收 dash.cloudflare.com 的账号页链接),由代码拼进地址。
   添加「自定义」服务商时接口类型可选 OpenAI 兼容、Anthropic、Gemini、OpenAI Responses(`ProviderConfig.Kind.withApiKey`,Responses 排最后),选 Responses 的经 `ResponsesModel` 调 `{base}/responses`,列模型照样是 `GET {base}/models`;自定义的 Responses 和 Anthropic、Gemini 一样要填 Key(自定义服务商里只有 OpenAI 兼容可以不填,多半是本地服务,见 `AddForm.keyRequired`)。
   `ProviderPreset.selfHosted` 的(Ollama、LM Studio)地址预填本机默认端口(`http://127.0.0.1:11434/v1`、`http://127.0.0.1:1234/v1`),表单里能改成电脑的局域网地址(`AddForm.urlEditable`,下面一句提示怎么改),Key 可不填(`AddForm.keyRequired`),存下的服务商名字仍用预设名。
   README 里的预设清单由 `./gradlew updateReadme` 从这个文件生成(见 `ReadmeSections`)。
@@ -569,7 +573,7 @@ REST 和长连接都经 `NetProxy`。
   列表写明了 `reasoning_field`(`reasoning_content` 或 `reasoning`)的,来历不明的思考(旧版本存下的历史)也按它回传。
   预设「OpenCode Go」就是这样:列表地址 `https://opencode.ai/zen/go/v1`(列表不要 Key),接口类型 OpenAI 兼容只是没写协议时的退路;只写了 `responses` 的模型(地址如 `https://opencode.ai/inference/go/openai/v1`)由 `ResponsesModel` 调用。
 - **Responses 与用 ChatGPT 登录**:`ResponsesModel`(`core/model/ResponsesModel.kt`)调 `POST {base}/responses`,一律 `stream:true`、`store:false`,每次把上下文都放进 `input` 数组:系统提示词放 `instructions`,对话里的系统消息改成 developer 消息,图片是 `input_image`(模型不能看图时换成一句占位),工具是 function 工具(`strict:false`),工具调用和结果是 `function_call` / `function_call_output` 条目。
-  默认只发 `model`、`instructions`、`input`、`tools`、`store`、`stream`、`include`;用户选择思考强度时另发 `reasoning.effort`,温度和输出上限不发(用 ChatGPT 套餐额度时不收)。
+  默认只发 `model`、`instructions`、`input`、`tools`、`store`、`stream`、`include`;用户选择思考强度、速度档位时另发 `reasoning.effort`、`service_tier`,温度和输出上限不发(用 ChatGPT 套餐额度时不收)。
   推理模型的思考请求加密内容(`include: reasoning.encrypted_content`),原样存进这一回合第一个工具调用的 `Part.ToolCall.opaque`,回放时放回工具调用前面(去掉只在服务端有意义的 `id`);服务端说不收 `include` 时去掉再发一次。
   只有收到 `response.completed`(或 `response.incomplete`:`max_output_tokens` 记为输出被截断)才算成功,`response.failed` / `error` 按 `error.code` 归到 `ModelError`,流在收尾前断开当作网络故障(会重试)。
   令牌由 `BearerToken` 给:API Key 固定不变;能换新的(ChatGPT)遇到 HTTP 401 先换一个再发一次。
@@ -605,13 +609,14 @@ REST 和长连接都经 `NetProxy`。
   按 OpenRouter 预设存成 OpenAI 兼容服务商,Key 照常加密,`Provider.signIn` 记 `openrouter`(存在 `providers.json` 的 `services[].signIn`);授权来的和用户自己填 Key 的各是一家(`findOrAddProvider` 按来历分开),授权不顶掉用户的 Key,界面上写作「OpenRouter（账号登录）」。
   退出登录删本机的 Key(`ProviderStore.signOutOpenRouter`),提示到 OpenRouter 的 Keys 页面删。
   说明见 `docs/dev/account-signin.md`(也写了 Claude 订阅、Google 账号、MiniMax 账号为什么不做)。
-- **请求头与会话号**(`core/model/ClientHeaders.kt`):发给模型服务的每个请求(四种协议的适配器 Chat Completions、Messages、generateContent、Responses,一次性和流式,以及 `ModelCatalog` 列模型)都带 `ClientHeaders.of` 给的头,Key(或 ChatGPT 的访问令牌)的头仍由适配器自己加;「用 ChatGPT 登录」也带 `User-Agent`,它没声明会话头,不发会话号。
+- **请求头与会话号**(`core/model/ClientHeaders.kt`):发给模型服务的每个请求(四种协议的适配器 Chat Completions、Messages、generateContent、Responses,一次性和流式,以及 `ModelCatalog` 列模型)都带 `ClientHeaders.of` 给的头,Key(或 ChatGPT 的访问令牌)的头仍由适配器自己加;「用 ChatGPT 登录」也带 `User-Agent`,它没声明会话头,会话号只在请求体里(见下)。
   `User-Agent` 是 `Mika/<版本>`(App 用 `BuildConfig.VERSION_NAME` 交给 `ProviderStore`,core 不写版本号)。
-  有的服务商要求每段对话带一个固定的会话号(据此路由、复用提示词缓存,不带就拒绝):预设用 `ProviderPreset.sessionHeader` 声明头名(目前只有「OpenCode Go」的 `x-opencode-session`),连上时记在服务商上(`Provider.sessionHeader`,存在 `providers.json` 的 `services[].sessionHeader`;旧版本存下的没有这一项,读入时按地址对得上的预设补上)。
-  没声明的服务商不发会话号,代码里不按服务商名字判断。
+  有的服务商要求每段对话带一个固定的会话号(据此路由、复用提示词缓存,不带就拒绝):预设用 `ProviderPreset.sessionHeader` 声明头名(「OpenCode Go」的 `x-opencode-session`、xAI 的 `x-grok-conv-id`),连上时记在服务商上(`Provider.sessionHeader`,存在 `providers.json` 的 `services[].sessionHeader`;旧版本存下的没有这一项,读入时按地址对得上的预设补上)。
+  没声明的服务商不在头里发会话号,代码里不按服务商名字判断。
   会话号是 `ModelSession.of(对话 id)`(UUID v3,不可逆,不把对话 id 本身发出去):`TaskEnvironment` 的三个模型工厂多一个 `ModelSession` 参数,`TaskRun` 按自己的对话建出主、轻量、看图模型,核查、结局判定、停止后的交代都用这几个,`TaskService` 起对话标题时也按同一个对话 id 取;同一段对话里每次运行、每个旁路调用的会话号都一样,换一段对话就不同。
+  会话号另外不论服务商声没声明都写进请求体:Chat Completions 和 Responses 发 `prompt_cache_key`(`ClientSetup.promptCacheKey`)。OpenAI 一系按提示词开头加这个键路由,Mika 所有用户的系统提示词和工具都一样,不带键时同一段对话的各步落在不同机器上,缓存几乎不中(#1500)。不认这个字段的服务端回 400(Chat Completions 也认 422)点了名时去掉再发,这个模型之后不带,和 `parallel_tool_calls` 同一套。
   不属于任何对话的请求(列模型、连接测试)每次用 `ModelSession.fresh()` 的新号。
-- **明文 http**(`res/xml/network_security_config.xml`,清单里 `networkSecurityConfig` 引用):用户自己在本机、局域网跑的模型服务多半只有 http,所以整个 App 允许明文(`base-config cleartextTrafficPermitted="true"`),证书只信系统的。
+- **明文 http**(`res/xml/network_security_config.xml`,清单里 `networkSecurityConfig` 引用):用户自己在本机、局域网跑的模型服务多半只有 http,所以整个 App 允许明文(`base-config cleartextTrafficPermitted="true"`),证书信系统的和用户自己装的(企业内网自签的模型服务要靠它)。
   代码里没有别处拒绝 http:`ModelCatalog` 和适配器只要求是合法的 http(s) 地址,添加表单只要求以 `http://` 或 `https://` 开头。
   添加服务商时,明文 http 又不在本机或局域网(`LocalHosts.isLocal`:localhost、127/8、::1、10/8、172.16/12、192.168/16、169.254/16、fc00::/7、fe80::/10、`.local`)的地址在表单下提醒一句(`AddForm.unencryptedWarning`),不拦着。
   内置浏览器因此也能直接打开 http 网页:以前系统先拒绝(`ERR_CLEARTEXT_NOT_PERMITTED`)、`WebScreen` 再换 https 重开,现在按原地址打开,那段换 https 的重试只在设备策略或 WebView 仍拒绝明文时才用得上;https 页面里的明文子资源仍按 `MIXED_CONTENT_NEVER_ALLOW` 拒绝。
@@ -765,7 +770,7 @@ REST 和长连接都经 `NetProxy`。
 
 聊天页和语音通话里,用户先跟前台说话;前台陪着说、把要办的事派给后台任务,自己不操作手机。
 
-- **前台本身**(`core/frontdesk/FrontDesk.kt`):每条对话一个,常驻;按任务编号订阅它派出的各件任务,把值得说的变化排成一队,一条一条交给此刻接着的入口(`DeskSurface`:聊天页、语音通话);没有入口在线时交给兜底(`DeskSink`,App 里是 `DeskNotifier`:收尾的结果写回对话一行 `desk_report`,收尾和前置条件不满足的再发通知)。前台不持有模型,怎么说由各入口定。
+- **前台本身**(`core/frontdesk/FrontDesk.kt`):每条对话一个,常驻;按任务编号订阅它派出的各件任务,把值得说的变化排成一队,一条一条交给此刻接着的入口(`DeskSurface`:聊天页、语音通话、别的 AI 经 MCP 的入口);没有入口在线时交给兜底(`DeskSink`,App 里是 `DeskNotifier`:收尾的结果写回对话一行 `desk_report`,收尾和前置条件不满足的再发通知)。前台不持有模型,怎么说由各入口定。
 - **说什么**(`ReportPolicy`):开始、排队、要用户回答或动手、收尾都说;用户自己取消的不说;同一件任务的进度在上次汇报后一段时间内不再说。
 - **任务板**(`DeskBoard`):这条对话派过的任务列成几行字;和相关记忆、用户的小应用一起,每次调模型前由代码作为一条附注放在请求末尾(`DeskBackground`),不进系统提示词和历史。前台没有查询类工具。相关记忆按用户这句话检索一次(`app/frontdesk/AppDeskMemory.kt`,只读本机记忆,超时就少这一段)。
 - **工具**(`DeskTools`,执行在 `DeskToolExecutor`):和用户本人说话时有 `dispatch_task`、`add_to_task`、`answer_task`、`cancel_task`、`read_task_result`。
@@ -773,7 +778,7 @@ REST 和长连接都经 `NetProxy`。
   任务编号只认这次对话派过的(`DeskLedger`),同一句原话短时间内重派当成重复。
   `dispatch_task` 的说明和 `front_desk.md` 写明派出去的工作能做什么(手机上的 App、网页和下载、Linux 环境里跑命令、文件、写代码测试),前台手上没有那些工具不等于做不了,要执行的都派出去。
 - **派单**(`app/frontdesk/AppDeskTaskPort.kt`):每件事开一个挂在前台对话下的子对话,用户原话和前台说明分开交给 `TaskService`;任务编号就是子对话编号。子对话里打的字不经前台,直接对它的任务说。前台跟着的运行收尾时,任务不再自己发「任务完成」(`DeskRegistry.reportsEnding`),一件事只有一条结果。
-- **登记处**(`app/frontdesk/DeskRegistry.kt`):按对话编号懒建前台,建时从对话记下的已派任务接回;对话删掉后前台一并收掉。聊天页经 `app/chat/ui/DeskChatOps.kt` 接上,每一轮按此刻的模型新造前台模型、用存下的轮次垫上;带附件的一句不经前台模型,直接派成新任务。语音通话经 `app/voicecall/VoiceDeskBridge.kt` 接上。
+- **登记处**(`app/frontdesk/DeskRegistry.kt`):按对话编号懒建前台,建时从对话记下的已派任务接回;对话删掉后前台一并收掉。聊天页经 `app/chat/ui/DeskChatOps.kt` 接上,每一轮按此刻的模型新造前台模型、用存下的轮次垫上;带附件的一句不经前台模型,直接派成新任务。语音通话经 `app/voicecall/VoiceDeskBridge.kt` 接上;别的 AI 经 `app/frontdesk/ExternalDeskEntry.kt` 接上。前台一轮的写法在 `app/frontdesk/DeskTurns.kt`,聊天页和这个入口共用。
 - **任务工具索引**(`core/assembly/DeskToolIndex.kt`):任务那边能用的工具按能力分组列成一段,由调用方现生成后传进前台提示词(聊天页、标准通话、实时通话同一份),接在人格层之后。
   索引住在装配层:前台那边按规矩不认识能力,只有装配层同时认识几种能力。
   每组入口工具(调用它就把整组带出来)带一句短说明,取 `prompts/entries/<工具名>.md`(任务那边收着这组时看到的入口说明)的第一句;其余只列名字。

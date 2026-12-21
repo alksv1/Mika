@@ -17,7 +17,7 @@
     <string name="task_fail_auth">سرویس مدل درخواست را رد کرد: کلید API نامعتبر است یا مجوز ندارد. در تنظیمات بررسی کنید که کلید درست باشد و اجازه استفاده از این مدل را داشته باشد.</string>
     <string name="task_fail_illegal_header">کلید API نویسه‌های غیرمجاز دارد. در تنظیمات › مدل فقط خود کلید را بچسبانید، بدون توضیح، شکست خط یا ایموجی.</string>
     <string name="task_fail_quota">سهمیه حساب مدل تمام شده است. موجودی یا طرح حساب خود نزد ارائه‌دهنده را بررسی کنید.</string>
-    <string name="task_fail_proactive_budget">قابلیت‌های پیش‌دستانه به بودجه امروز رسیدند. با تغییر تاریخ محلی خودکار بازمی‌گردد.</string>
+    <string name="task_fail_proactive_budget">خواندن اعلان‌ها به بودجه امروز رسید. با تغییر تاریخ محلی خودکار بازمی‌گردد.</string>
     <string name="task_fail_check_generic">نام مدل و Base URL را در تنظیمات › مدل بررسی کنید.</string>
     <string name="task_fail_check_named">در تنظیمات › مدل نام مدل را بررسی کنید (شناسه کامل مدل؛ برای Gemini چیزی مثل gemini-flash-latest) یا به پیش‌تنظیم مربوط بروید.</string>
     <string name="task_fail_not_found_said_named">هنگام فراخوانی مدل «%1$s» سرور پاسخ داد: %2$s. شاید نام مدل اشتباه باشد یا سرویس موقتاً در دسترس نباشد. %3$s</string>

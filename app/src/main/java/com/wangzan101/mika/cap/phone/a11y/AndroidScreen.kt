@@ -196,6 +196,7 @@ class AndroidScreen(
         if (hasDisplay) emitAll(a11y.eventsFor(displayId).filter { it.eventType and IGNORED_EVENTS == 0 }.map { })
     }
     override suspend fun checkScreen(): ScreenCheck = capture.checkScreen()
+    override suspend fun uiRevision(): Long? = if (hasDisplay) ScreenAccessibility.uiRevision() else null
     override suspend fun waitStable(timeoutMs: Long): Boolean = capture.waitStable(timeoutMs)
     override suspend fun awaitChange(timeoutMs: Long): Boolean = capture.awaitChange(timeoutMs)
     override suspend fun waitFor(condition: String, value: String?, timeoutMs: Long): Boolean = capture.waitFor(condition, value, timeoutMs)

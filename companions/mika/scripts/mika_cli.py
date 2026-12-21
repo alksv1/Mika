@@ -55,6 +55,10 @@ class CliError(Exception):
         self.code, self.exit_code, self.details = code, exit_code, details
 
 
+class ReadTimeout(CliError):
+    """Only a timed-out read can be diagnosed after the HTTP request."""
+
+
 class RawExport(str):
     """Export body already formatted for stdout. Do not JSON-encode it again."""
 
@@ -134,9 +138,11 @@ class Client:
             finally:
                 exc.close()
             raise CliError(code, message, 1, http_status=exc.code) from None
-        except (urllib.error.URLError, OSError, http.client.HTTPException, ValueError):
+        except (urllib.error.URLError, OSError, http.client.HTTPException, ValueError) as exc:
             if mutation:
                 self.unknown(task_id)
+            if isinstance(exc, TimeoutError) or isinstance(getattr(exc, "reason", None), TimeoutError):
+                raise ReadTimeout("connection", "Mika did not respond in time; check the connection and run mika connect.") from None
             raise CliError("connection", "Could not read a valid response from Mika; check the connection and run mika connect.") from None
         except KeyboardInterrupt:
             if mutation:
@@ -288,6 +294,20 @@ def progress(args, message):
         print("mika: " + message, file=sys.stderr, flush=True)
 
 
+def check_frozen(adb, package):
+    # Some phones freeze even foreground services. Only report a confirmed freezer group.
+    try:
+        pid = adb.run("shell", "pidof", package, timeout=2)
+        if not re.fullmatch(r"[0-9]+", pid):
+            return
+        groups = adb.run("shell", "cat", f"/proc/{pid}/cgroup", timeout=2)
+    except CliError:
+        return
+    if any(re.fullmatch(r"[0-9]+:freezer:/frozen", line) for line in groups.splitlines()):
+        raise CliError("device_frozen", "Android has frozen Mika. Wake the phone and open Mika. "
+                       "If this recurs with the screen off, check Mika's background battery restrictions.") from None
+
+
 @contextlib.contextmanager
 def connection(args, secrets):
     if args.url:
@@ -316,6 +336,7 @@ def connection(args, secrets):
         except CliError as exc:
             if exc.code != "adb":
                 raise
+            check_frozen(adb, package)
             raise CliError("adb", "Mika's phone bootstrap did not complete. " + RETRY_HINT) from None
     try:
         info = json.loads(adb.run("shell", "cat", phone_files + "/mcp-usb.json"))
@@ -342,6 +363,9 @@ def connection(args, secrets):
         raise CliError("adb", "ADB did not return a valid temporary forwarding port.")
     try:
         yield Client("http://127.0.0.1:" + local + API, token, args.request_timeout), {"transport": "adb", "device": adb.device}
+    except ReadTimeout:
+        check_frozen(adb, package)
+        raise
     finally:
         # Never remove all forwards or a mapping created by another invocation.
         try:
@@ -1032,7 +1056,7 @@ def main(argv=None):
                 setattr(args, key, default)
         if hasattr(args, "mika_package"):
             if args.command in {"devices", "notification-doctor"}:
-                raise CliError("arguments", "Put the Mika --package option on connect, doctor, screen, task or ui.")
+                raise CliError("arguments", "Mika's --package selects the Mika build over ADB; devices only lists phones and has no build to pick, and notification-doctor's --package names the app to inspect.")
             if args.url:
                 raise CliError("arguments", "The Mika --package option cannot be used with --url.")
         if args.url and args.adb_server_port is not None:

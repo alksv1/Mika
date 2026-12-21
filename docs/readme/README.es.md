@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ d60b87d92489 -->
+<!-- translated-from: README.md @ 5d9a4462343b -->
 
 <div align="center">
 
@@ -140,7 +140,7 @@ Después, prueba a decirle: «Pon alarmas mañana a las 9:40 y a las 10:00».
 - **Extensiones**: servidores MCP (Notion, GitHub y más, con configuración guiada) y plugins; un bot de Feishu ([Feishu](../feishu.en.md)).
 - **Mira cada paso**: repasa qué tocó y qué escribió en cada paso; consumo de tokens por día y por proveedor.
 
-Mika solo te consulta antes de gastar dinero (hacer pedidos, pagar) y todo lo demás lo hace sin más ([qué te pregunta Mika antes](../modes.en.md)). Para los detalles de cada función, consulta las [funciones en detalle](../features.en.md).
+Por defecto Mika va en **modo autónomo** y lo hace todo sin más; si lo desactivas en Ajustes › Control del teléfono, te consulta antes de pagar, llamar o desinstalar y restablecer apps ([qué te pregunta Mika antes](../modes.en.md)). Para los detalles de cada función, consulta las [funciones en detalle](../features.en.md).
 
 <details>
 <summary>Apps y sitios web con conocimiento de uso integrado (los que no aparecen también funcionan)</summary>

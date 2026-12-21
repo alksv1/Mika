@@ -307,6 +307,15 @@
             android:taskAffinity=""
             android:windowSoftInputMode="stateHidden" />
 
+        <!-- 内置助手只在专用虚拟屏上打开的空白窗口,不接受普通应用启动。 -->
+        <activity
+            android:name=".cap.phone.shell.ScreenOffFocusActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+
         <!-- Android Quick Settings binds this service; ordinary apps cannot toggle the capsule through it. -->
         <service android:name=".capsule.CapsuleTileService"
             android:enabled="false"
@@ -487,6 +496,7 @@
             android:name=".mcp.McpService"
             android:exported="true"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
+            android:stopWithTask="false"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"

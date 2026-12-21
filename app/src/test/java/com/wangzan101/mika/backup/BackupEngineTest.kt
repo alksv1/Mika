@@ -1,6 +1,11 @@
 package com.wangzan101.mika.backup
 
+import com.wangzan101.mika.cap.sandbox.SharedFile
+import com.wangzan101.mika.chat.ConversationStore
+import com.wangzan101.mika.chat.KeptFiles
 import com.wangzan101.mika.chat.ProjectEnvStore
+import com.wangzan101.mika.core.agent.Turn
+import com.wangzan101.mika.core.export.ExportPackage
 import com.wangzan101.mika.core.learn.memory.TaskMemory
 import com.wangzan101.mika.core.learn.memory.TaskMemoryStep
 import com.wangzan101.mika.memory.TaskMemoryFile
@@ -14,6 +19,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -100,6 +106,105 @@ class BackupEngineTest {
         val out = ByteArrayOutputStream()
         engine(filesDir, prefsDir, exportCipher).export { out }
         return out.toByteArray()
+    }
+
+    @Test fun branchingA70MiBDocumentKeepsOneBackupPayloadAndRestoresBothChats() {
+        val source = tmp.newFolder()
+        val prefs = tmp.newFolder()
+        val authority = "mika.attachfiles"
+        val path = "original/3fb01ee9-222e-4e8d-a145-5eb6e6fce2eb/report.pdf"
+        val card = SharedFile("report.pdf", 70L shl 20, uri = "content://$authority/kept/$path")
+        fun keptFiles(dir: File) = KeptFiles.History(File(dir, "conversation-files"), authority)
+        val kept = keptFiles(source)
+        val original = requireNotNull(kept.file(card.uri)).apply { parentFile!!.mkdirs() }
+        RandomAccessFile(original, "rw").use {
+            it.setLength(card.size)
+            it.seek(card.size / 2)
+            it.writeUTF("document contents")
+        }
+        val conversations = ConversationStore(File(source, "conversations"), kept)
+        conversations.append("original", Turn("Make a report", "Done", "succeeded"), listOf(card))
+        val export = engine(source, prefs, exportCipher)
+        val before = export.export { ByteArrayOutputStream() }
+        assertEquals(1, before.entries.count { it.path.startsWith("files/conversation-files/") })
+
+        assertTrue(conversations.branch("original", "branch", 0))
+        val zip = ByteArrayOutputStream()
+        val after = export.export { zip }
+        assertEquals(before.entries.filter { it.path.startsWith("files/conversation-files/") },
+            after.entries.filter { it.path.startsWith("files/conversation-files/") })
+        val restored = tmp.newFolder()
+        engine(restored, tmp.newFolder(), importCipher).import(ByteArrayInputStream(zip.toByteArray()), replace = false)
+        val restoredFiles = keptFiles(restored)
+        val restoredChats = ConversationStore(File(restored, "conversations"), restoredFiles)
+        val restoredFile = requireNotNull(restoredFiles.file(card.uri))
+        val digest = ExportPackage.sha256(original)
+        assertEquals(digest, ExportPackage.sha256(restoredFile))
+        for (chat in listOf("original", "branch")) assertEquals(listOf(card), restoredChats.records(chat).single().second)
+
+        conversations.delete("original")
+        restoredChats.delete("branch")
+        assertEquals(digest, ExportPackage.sha256(original))
+        assertEquals(digest, ExportPackage.sha256(restoredFile))
+        conversations.delete("branch")
+        restoredChats.delete("original")
+        assertFalse(original.exists())
+        assertFalse(restoredFile.exists())
+    }
+
+    @Test fun keptConversationFilesRoundTripWithTheirOriginalNames() {
+        val report = "Report\n明细\n".toByteArray()
+        val chat = """{"messages":[]}"""
+        val prefs = """<map><string name="theme_mode">DARK</string></map>"""
+        val keptDir = "conversation-files/abc/d0a8f860-f779-4af5-93a0-98c5e3437108"
+        for (name in listOf("report.v2.txt", "report..txt")) {
+            val srcFiles = tmp.newFolder()
+            val srcPrefs = tmp.newFolder()
+            srcFiles.write("$keptDir/$name", report)
+            srcFiles.write("conversations/abc.json", chat)
+            srcPrefs.write("plain.xml", prefs)
+            val zip = exportBytes(srcFiles, srcPrefs)
+            val archive = readZip(zip)
+            assertArrayEquals(report, archive.getValue("files/$keptDir/$name"))
+
+            val dstFiles = tmp.newFolder()
+            val dstPrefs = tmp.newFolder()
+            engine(dstFiles, dstPrefs, importCipher).import(ByteArrayInputStream(zip), replace = false)
+
+            assertEquals(listOf(name), File(dstFiles, keptDir).list()?.toList())
+            assertArrayEquals(report, File(dstFiles, "$keptDir/$name").readBytes())
+            assertEquals(chat, File(dstFiles, "conversations/abc.json").readText())
+            assertArrayEquals(archive.getValue("shared_prefs/plain.xml"), File(dstPrefs, "plain.xml").readBytes())
+        }
+    }
+
+    @Test fun unsafeEntryNamesAreRejectedBeforeReplacingFiles() {
+        val srcFiles = tmp.newFolder()
+        srcFiles.write("notes/report.txt", "incoming")
+        val archive = readZip(exportBytes(srcFiles, tmp.newFolder()))
+        val manifest = Json.decodeFromString(BackupManifest.serializer(), archive.getValue("manifest.json").decodeToString())
+        val entry = manifest.entries.single()
+
+        val dstFiles = tmp.newFolder()
+        val dst = engine(dstFiles, tmp.newFolder(), importCipher)
+        val local = dstFiles.write("local.txt", "keep")
+        val unsafePaths = listOf(
+            "files/../local.txt", "files/notes/../local.txt", "files/notes/..",
+            "shared_prefs/../local.xml", "files/notes\\report.txt", "/files/report.txt", "files/notes/", " ",
+        )
+        for (path in unsafePaths) {
+            val changed = manifest.copy(entries = listOf(entry.copy(path = path)))
+            val zip = writeZip(mapOf(
+                "manifest.json" to Json.encodeToString(BackupManifest.serializer(), changed).toByteArray(),
+                path to archive.getValue(entry.path),
+            ))
+
+            val error = assertThrows(BackupException::class.java) {
+                dst.import(ByteArrayInputStream(zip), replace = true)
+            }
+            assertEquals("Backup has an unsafe entry name: $path", error.message)
+            assertEquals("keep", local.readText())
+        }
     }
 
     @Test fun roundTripRestoresProvidersChatsSkillsAndMemory() {

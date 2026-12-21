@@ -1620,6 +1620,17 @@ class ProviderStoreTest {
         }
     }
 
+    /** 不用声明会话头:每个服务商建模型时都拿到对话的会话号当 `prompt_cache_key`,主模型、轻量、备援同一段对话一样,换对话就换。 */
+    @Test
+    fun promptCacheKeyFollowsTheConversationForEveryProvider() {
+        val s = store()
+        val p = connected(s)
+        s.use(ModelRole.Main, p.id, "m1", none)
+        val a = ModelSession.of("conv-a")
+        s.modelFor(ModelRole.Main, a); s.modelFor(ModelRole.Light, a); s.modelFor(ModelRole.Main, ModelSession.of("conv-b"))
+        assertEquals(listOf(a.id, a.id, ModelSession.of("conv-b").id), setups.map { it.promptCacheKey })
+    }
+
     @Test
     fun noSessionHeaderForProvidersThatDoNotDeclareIt() {
         val s = store()

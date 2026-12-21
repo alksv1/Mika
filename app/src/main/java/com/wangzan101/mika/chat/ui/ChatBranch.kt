@@ -77,10 +77,17 @@ internal data class EditableMessageParts(
     fun canSave(newWords: String): Boolean = newWords.trim().isNotEmpty() || hasNonTextPayload
 
     /** 改好的话按原样拼回网页、引用、附件、屏幕;改的字和输入框发送一样去掉小应用页面值的标记(见 [PageValues])。 */
-    fun compose(newWords: String, newQuote: QuoteMessage.Quote?): String {
+    fun compose(newWords: String, newQuote: QuoteMessage.Quote?): String =
+        composeWithQuotes(newWords, newQuote?.let { QuoteMessage.Quotes(it.from, listOf(QuoteMessage.AnnotatedQuote(it.text))) })
+
+    /**
+     * 编辑界面把引用放在待发列表里(可以写批注、可以有多段):按 [QuoteMessage.compose] 的多段写法拼回,
+     * 存下的话才读得回来;只有一段、没有批注时和单条的写法逐字节一致。
+     */
+    fun composeWithQuotes(newWords: String, newQuotes: QuoteMessage.Quotes?): String {
         var body = screens.foldRight(PageValues.plain(newWords).trim()) { id, acc -> UserScreenMessage.compose(id, acc) }
         if (files.isNotEmpty()) body = com.wangzan101.mika.core.agent.AttachmentLines.compose(body, files)
-        body = QuoteMessage.compose(newQuote, body)
+        body = if (newQuotes != null) QuoteMessage.compose(newQuotes, body) else body
         if (page != null) body = AttachedPage.compose(page, body)
         return body
     }

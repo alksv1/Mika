@@ -172,6 +172,10 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             com.wangzan101.mika.settings.RelayOAuthStore(settingsDir, com.wangzan101.mika.settings.KeystoreKeyCipher("mika-remote-oauth")))
     }
     val childRuns by lazy { FileChildRunStore(java.io.File(filesDir, "children-v3.json")) }
+    /** 询问 / 自主(默认自主);手机操作「做事时」里的「自主模式」经 [approvalControl] 改。 */
+    val approvals: com.wangzan101.mika.settings.ApprovalStore by lazy { com.wangzan101.mika.settings.ApprovalStore(java.io.File(filesDir, "approvals.json")) }
+    /** 全局的询问 / 自主和各任务自己的那一份。 */
+    val approvalControl: com.wangzan101.mika.settings.ApprovalControl by lazy { com.wangzan101.mika.settings.ApprovalControl(approvals) }
 
     /** 外部 MCP server 的设置(与「连接电脑」的 inbound 设置分开)。 */
     val mcpServers by lazy {
@@ -408,8 +412,6 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             isSharedWorkspace = { id -> workspaceResolver.isShared(id) },
             onDeleted = { id ->
                 com.wangzan101.mika.task.DeviceImportStore.get(app).removeConversation(id)
-                // 任务交给用户、放在这段对话里的文件(没存到手机的那份)跟着对话删
-                com.wangzan101.mika.chat.KeptFiles.deleteFor(app, id)
             },
         )
     }

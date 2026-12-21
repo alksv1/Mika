@@ -327,7 +327,7 @@ class RemoteOAuth(
         return if (zh) Texts(
             abilities = listOf("把事情交给 Mika 在手机上办，回答它的追问，拿回结果", "查看它自己交给 Mika 的任务；看不到你在手机上的对话",
                 "付款和需要你确认的步骤仍只能在手机上处理"),
-            codeLabel = "授权码", codeHelp = "在手机 Mika 的 设置 › 连接电脑 › MCP › 远程 里。",
+            codeLabel = "授权码", codeHelp = "在手机 Mika 的 设置 › 让 AI 用 Mika › 接一个新的 AI 里。",
             wrongCode = "授权码不对。看一下手机上现在显示的那组数字。", locked = "错的次数太多，等一分钟再试。",
             allow = "允许", deny = "拒绝", lang = "zh",
             titleWith = { n -> if (n == null) "没法授权" else "允许「$n」使用你手机上的 Mika？" },
@@ -341,7 +341,7 @@ class RemoteOAuth(
             abilities = listOf("Hand tasks to Mika on your phone, answer its questions and get the results",
                 "See the tasks it gave Mika; it can’t see your conversations on the phone",
                 "Payments and steps that need your confirmation still happen only on the phone"),
-            codeLabel = "Authorization code", codeHelp = "Find it in Mika on your phone: Settings › Connect a computer › MCP › Remote.",
+            codeLabel = "Authorization code", codeHelp = "Find it in Mika on your phone: Settings › Use from other AIs › Connect a new AI.",
             wrongCode = "That code is wrong. Check the digits currently shown on your phone.", locked = "Too many wrong codes. Wait a minute and try again.",
             allow = "Allow", deny = "Deny", lang = "en",
             titleWith = { n -> if (n == null) "Can’t authorize" else "Allow “$n” to use Mika on your phone?" },

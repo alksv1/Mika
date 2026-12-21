@@ -224,6 +224,8 @@
     <string name="chat_retry_failed">%1$s：复制失败</string>
     <string name="chat_select_hint">长按文字就能选择</string>
     <string name="chat_quote_remove">去掉引用</string>
+    <string name="chat_quote_note_hint">写句批注</string>
+    <string name="chat_quote_select">引用并批注</string>
     <string name="chat_quoting_mika">引用 Mika:%1$s</string>
     <string name="chat_quoting_you">引用你的话：%1$s</string>
     <string name="chat_edit_message">编辑消息</string>
@@ -234,7 +236,7 @@
     <string name="pip_back">在虚拟屏上返回</string>
     <string name="pip_reopen">显示画面</string>
     <string name="pip_closed_needs_you">等你处理</string>
-    <string name="pip_closed_hint">这个任务不再浮出小画面。点右下角「显示画面」，或在侧栏「后台屏」里看。</string>
+    <string name="pip_closed_hint">这个任务不再浮出小画面。点右下角「显示画面」可以再看。</string>
     <string name="chat_conversation_tokens">本对话共 %1$s</string>
     <string name="chat_conversation_tokens_partial">本对话至少 %1$s</string>
     <string name="chat_current_model">当前模型</string>

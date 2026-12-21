@@ -46,7 +46,7 @@
     <string name="selfcheck_advice_a11y_off">Qolayliq iqtidari ëchilmighan: Tengshek › Tëlëfon meshghulati din Mukaning qolayliq iqtidarini ëching.</string>
     <string name="selfcheck_advice_a11y_restart">Qolayliq iqtidari ochuq, lëkin ijra bolmaywatidu: sistëma tengshikidin Mukaning qolayliq iqtidarini taqap qayta ëching.</string>
     <string name="selfcheck_advice_notifications">Uqturushqa ijazet bërilmigen, wezipe ilgirilishi we «siz kërek» eskertishliri körünmeydu.</string>
-    <string name="selfcheck_advice_battery">Batarëye cheklimige uchrighan, Muka arqa supida toxtitiwëtilishi mumkin; «eslige keltürüsh we ongshash» tin cheklimini bikar qilsingiz bolidu.</string>
+    <string name="selfcheck_advice_battery">Batarëye cheklimige uchrighan, Muka arqa supida toxtitiwëtilishi mumkin; Tengshek › Ijazetler tin cheklimini bikar qilsingiz bolidu.</string>
     <string name="selfcheck_advice_setup">Ichki yardemchi ijra bolmaywatidu: awwal Tengshek › Tëlëfon meshghulati din tengsheshni tamamlap, andin yene bir qëtim tekshürüng.</string>
     <string name="selfcheck_advice_display">Mukaning mewhum ëkranini qurghili bolmidi. Ichki yardemchini qayta ulighandin këyin qayta sinang; yenila bolmisa bizge inkas qayturung.</string>
     <string name="selfcheck_advice_root_helper">Ichki yardemchi root salahiyiti bilen ijra boluwatidu, Android bolsa root ning mewhum ëkran qurushigha yol qoymaydu. Shizuku da simsiz sazlash bilen qozghitishqa özgerting (root bilen qozghatmang); yaki Mukada «Ulinish usuli» ni «simsiz sazlash» qa özgerting.</string>
@@ -64,7 +64,7 @@
     <string name="selfcheck_advice_web">Ichki torkörgü yerlik sinaq bëtini oquyalmidi yaki chëkelmidi, bizge inkas qayturung.</string>
     <string name="selfcheck_advice_sandbox_unsupported">Qum sanduqi peqet 64 bitliq ARM tëlëfonliridila bar.</string>
     <string name="selfcheck_advice_sandbox_not_prepared">Qum sanduqining ijra muhiti tëxi teyyar emes, tunji qëtim wezipe uni ishletkende aptomatik teyyarlinidu; teyyar bolghandin këyin yene bir qëtim tekshürüng.</string>
-    <string name="selfcheck_advice_sandbox_failed">Qum sanduqidiki buyruq kütülgen netijini bermidi. «Höjjet we hësablash muhiti» din ijra muhitini eslige qayturghandin këyin qayta sinang.</string>
+    <string name="selfcheck_advice_sandbox_failed">Qum sanduqidiki buyruq kütülgen netijini bermidi. «Ijra muhiti» din ijra muhitini eslige qayturghandin këyin qayta sinang.</string>
     <string name="selfcheck_advice_timeout">Bu türge bek uzun waqit ketti. Yene bir qëtim tekshürüng; da\'im waqit ëship ketse bizge inkas qayturung.</string>
     <string name="selfcheck_advice_error">Bu türde xataliq körüldi, bizge inkas qayturung.</string>
     <string name="selfcheck_advice_out_of_time">Pütkül tekshürüshning waqti tügidi, bu türni tekshürüshke ülgürmidi.</string>
@@ -79,8 +79,9 @@
     <string name="selfcheck_target_row">%1$d-qur</string>
 
     <string name="selfcheck_screen_off_start">Ëkran öchük halettiki tekshürüsh</string>
-    <string name="selfcheck_screen_off_wait">45 sëkunt ichide tok menbesi kunupkisini bësip ëkranni öchürüp tëlëfonni quluplang. Sinaq tamamlan\'ghandin këyin bu yerge qaytip netijini körüng.</string>
+    <string name="selfcheck_screen_off_wait">45 sëkunt ichide ëkranni öchürüng. Bixeter qulup tengshigen bolsingiz, tëlëfon quluplanghuche saqlang. Sinaq tamamlan\'ghandin këyin bu yerge qaytip netijini körüng.</string>
     <string name="selfcheck_screen_off_interrupted">Sinaq jeryanida asasiy ëkran yorudi, tëlëfonning qulupi ëchildi yaki bashqa wezipe bashlandi.</string>
+    <string name="selfcheck_screen_off_no_lock">Ëkran öchük (bixeter qulup tengshelmigen)</string>
     <string name="selfcheck_screen_off_lock">Ëkran öchürülüp quluplandi</string>
     <string name="selfcheck_screen_off_capture">Mewhum ëkran kesmisi</string>
     <string name="selfcheck_screen_off_no_app_window">Qolayliq mulazimiti mewhum ëkrandiki ep köznikini melum qilmidi</string>

@@ -2,6 +2,7 @@ package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.cap.sandbox.SharedFile
+import com.wangzan101.mika.core.agent.DeskTurn
 import com.wangzan101.mika.core.agent.GeneratedAudio
 import com.wangzan101.mika.core.agent.GeneratedPhoto
 import com.wangzan101.mika.core.agent.GeneratedVideo
@@ -194,5 +195,24 @@ class DeskNotifierTest {
         val report = store.turns("p").last()
         assertEquals(photos, report.photos)
         assertEquals(videos, report.videos)
+    }
+
+    // 电脑上的 AI 读汇报行里的图和视频:和音频一样只查任务子会话的工作区(主会话里可能有同名的旧图,聊天页也只按任务工作区读);
+    // 只是派了单的普通一轮不是汇报行,图是本对话生成的,仍是本对话加任务两处
+    @Test fun reportKeepsWorkspacePhotosAndVideosForExternalRead() = runBlocking {
+        val store = ConversationStore(tmp.newFolder())
+        val photo = GeneratedPhoto("/workspace/out/image/sunset.png", 1024, 1024)
+        val video = GeneratedVideo("/workspace/out/video/sunset.mp4", 5000)
+        store.append("c1", Turn("画一张日落", "做好了", "succeeded", photos = listOf(photo), videos = listOf(video)))
+        DeskNotifier(store) { }.record("p", DeskReport(DeskEvent.Succeeded("c1", "做好了"), "画日落"))
+        val report = ExternalDeskEntry.Located.items("p", store.records("p"))
+        assertEquals(listOf("image", "video"), report.map { it.item.kind })
+        assertEquals(listOf(photo.path, video.path), report.map { it.path })
+        assertEquals(listOf(listOf("c1"), listOf("c1")), report.map { it.workspaces })
+
+        val plain = ExternalDeskEntry.Located.items(
+            "p", listOf(Turn("画一张日落", "画好了", DeskTurn.STATUS, deskTasks = listOf("c1"), photos = listOf(photo)) to emptyList<SharedFile>()),
+        )
+        assertEquals(listOf("p", "c1"), plain.single().workspaces)
     }
 }

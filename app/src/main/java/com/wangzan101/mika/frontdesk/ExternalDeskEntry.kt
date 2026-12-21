@@ -256,12 +256,12 @@ class ExternalDeskEntry(
             /** 对话里每一轮带的文件、图、视频、音频,编号由它在哪、叫什么定(同一个东西每次编号一样)。 */
             fun items(conversation: String, records: List<Pair<Turn, List<SharedFile>>>): List<Located> = records.flatMapIndexed { i, (turn, files) ->
                 val workspaces = listOf(conversation) + turn.deskTasks
-                // 汇报的音频来自子任务，主会话可能有同名的旧录音。
-                val audioWorkspaces = if (turn.status == DeskTurn.REPORT_STATUS && turn.deskTasks.isNotEmpty()) turn.deskTasks else workspaces
+                // 汇报行的图、视频和音频来自子任务，主会话可能有同名的旧文件。
+                val reportWorkspaces = if (turn.status == DeskTurn.REPORT_STATUS && turn.deskTasks.isNotEmpty()) turn.deskTasks else workspaces
                 files.map { f -> Located(i, DeskTranscript.Item(idOf("f", f.uri), f.name, f.size, kindOf(f.name)), uri = f.uri) } +
-                    turn.photos.map { located(i, "image", it.path, workspaces) } +
-                    turn.videos.map { located(i, "video", it.path, workspaces) } +
-                    turn.audios.map { located(i, "audio", it.path, audioWorkspaces) }
+                    turn.photos.map { located(i, "image", it.path, reportWorkspaces) } +
+                    turn.videos.map { located(i, "video", it.path, reportWorkspaces) } +
+                    turn.audios.map { located(i, "audio", it.path, reportWorkspaces) }
             }
 
             private fun located(turn: Int, kind: String, path: String, workspaces: List<String>) =

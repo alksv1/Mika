@@ -2,6 +2,7 @@ package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.cap.phone.setup.PhoneSetupPrompt
 import com.wangzan101.mika.cap.sandbox.SharedFile
+import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.task.SteerNote
 import com.wangzan101.mika.task.SteerState
 import org.junit.Assert.assertEquals
@@ -14,6 +15,21 @@ class ChatRowsTest {
         phoneSetupRow: Int? = null,
         hasBlocked: Boolean = false,
     ) = chatItemCount(exchanges, kept = null, phoneSetupRow, hasBlocked)
+
+    @Test
+    fun fixedReminderKeepsItsReceiptIdWithoutAnExpiredRunLink() {
+        val id = "reminder:plan:100"
+        for (status in listOf("succeeded", "failed", "unverified")) {
+            val ex = ChatReduce.fromTurn(Turn("提醒", "喝水", status, runId = id))
+            assertEquals(id, ex.runId)
+            assertNull(ex.recordedRun)
+            assertEquals(listOf("u0", "r0"), chatItemKeys(listOf(ex), null, null, false))
+        }
+        // 有真实运行记录的定时任务仍能查看过程。
+        val task = ChatReduce.fromTurn(Turn("查天气", "晴", "succeeded", runId = "run-1"))
+        assertEquals("run-1", task.recordedRun)
+        assertEquals(listOf("u0", "s0", "r0"), chatItemKeys(listOf(task), null, null, false))
+    }
 
     @Test
     fun emptyAndBlockedStatesHaveTheirActualRows() {
