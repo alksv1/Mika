@@ -85,20 +85,27 @@ internal class TextInput(private val screen: AndroidScreen) {
         // 网页编辑区要粘贴才收得到输入;密码框不经剪贴板
         var pasteUnavailable = web && field.isPassword
         var inputUncertain = false
+        var directInputMethod = false
         val placeholder = ScreenReader.placeholderOf(field)
         fun writeByInput(value: String): Boolean = when (val r = screen.inputText(field, value)) {
             null -> { pasteUnavailable = true; screen.setText(field, value) }
-            AsciiTextKeys.NOT_SENT -> false
-            AsciiTextKeys.DISPATCHED -> true
             else -> {
+                directInputMethod = directInputMethod || r.viaInputMethod
+                when (r.status) {
+                    AsciiTextKeys.NOT_SENT -> false
+                    AsciiTextKeys.DISPATCHED -> true
+                    else -> {
                 // 动作结果不确定时也可能已经写入:让读回核对停在 UNKNOWN,不能再换一种方式重写。
-                inputUncertain = true
-                true
+                        inputUncertain = true
+                        true
+                    }
+                }
             }
         }
         val io = object : TextField {
             override fun read(): String? {
                 if (inputUncertain) return null
+                screen.inputMethodRead(field)?.let { return it }
                 if (field.refresh() && screen.visibleInputTarget(field)) return ScreenReader.fieldText(field, placeholder, text)
                 // 有的 App 内容一变就换掉输入控件:当前拿着输入焦点的那个和原来的类型、资源 ID、位置都对得上才改读它,
                 // 否则算读不回,也不往别的框里写
@@ -107,10 +114,18 @@ internal class TextInput(private val screen: AndroidScreen) {
                 return ScreenReader.fieldText(now, placeholder, text)
             }
             override fun write(text: String): Boolean {
+                val direct = screen.inputMethodText(field, text)
+                if (direct != null) {
+                    directInputMethod = true
+                    if (direct.status == AsciiTextKeys.NOT_SENT) return false
+                    if (direct.status != AsciiTextKeys.DISPATCHED) inputUncertain = true
+                    return true
+                }
                 if (!web || pasteUnavailable) return screen.setText(field, text)
                 return writeByInput(text)
             }
             override fun retry(text: String): Boolean {
+                if (directInputMethod) return false
                 if (web || pasteUnavailable) return write(text)
                 // 原生框第一次 SET_TEXT 没落地时,第二次改走选择加粘贴,让编辑器收到真实输入。
                 return writeByInput(text)
@@ -158,7 +173,8 @@ internal class TextInput(private val screen: AndroidScreen) {
 
     internal suspend fun clearField(found: AndroidScreen.Field.Found): ActionResult {
         val field = found.node
-        val cleared = if (screen.inWebView(field)) screen.inputText(field, "") else {
+        val direct = screen.inputMethodText(field, "")
+        val cleared = direct?.status ?: if (screen.inWebView(field)) screen.inputText(field, "")?.status else {
             if (screen.setText(field, "")) AsciiTextKeys.DISPATCHED else AsciiTextKeys.NOT_SENT
         }
         return when (cleared) {

@@ -34,19 +34,35 @@ open class ScreenAccessibility : AccessibilityService() {
 
     private class DisplayEvent(val displayId: Int, val event: AccessibilityEvent)
 
+    private val inputMethodState = A11yInputMethodState()
+    private var mikaInputMethod: MikaInputMethod? = null
+
+    override fun onCreateInputMethod(): android.accessibilityservice.InputMethod {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return super.onCreateInputMethod()
+        }
+        return MikaInputMethod(this, inputMethodState).also { mikaInputMethod = it }
+    }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         // 不少 App 把显示结果的文字控件标成「对无障碍不重要」,不读它们就看不到结果;配置文件里已声明,
         // 这里再按运行时补一次,防止系统沿用旧的服务配置
         serviceInfo?.let { info ->
-            if (info.flags and AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS == 0) {
-                info.flags = info.flags or AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
+            val inputMethodFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                AccessibilityServiceInfo.FLAG_INPUT_METHOD_EDITOR
+            } else {
+                0
+            }
+            val flags = info.flags or AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or inputMethodFlag
+            if (flags != info.flags) {
+                info.flags = flags
                 serviceInfo = info
             }
         }
         uiEvents.incrementAndGet()
         _instance.value = this
+        inputMethodState.connected()
         splash = MainSplashSkip(this) { pkg ->
             val app = application as? com.wangzan101.mika.MikaApp
             app != null && com.wangzan101.mika.settings.FeatureFlags.get(this).splashSkip() &&
@@ -68,6 +84,8 @@ open class ScreenAccessibility : AccessibilityService() {
     }
 
     private fun clearInstance() {
+        inputMethodState.disconnected()
+        mikaInputMethod = null
         _instance.compareAndSet(this, null)
         overlayHost?.closeAll()
         overlayHost = null
@@ -142,6 +160,22 @@ open class ScreenAccessibility : AccessibilityService() {
         val main = service.windows
         return main.orEmpty()
     }
+
+    /** Return the current focused editor on one logical display, if it is an application editor. */
+    internal fun focusedEditorOn(displayId: Int): android.view.accessibility.AccessibilityNodeInfo? {
+        val content = ScreenReader.contentWindows(windowsOn(displayId))
+        val focusedWindow = content.firstOrNull {
+            it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isFocused
+        } ?: return null
+        return focusedWindow.root?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT)
+            ?.takeIf { it.isVisibleToUser && it.isEnabled && ScreenReader.canSetText(it) }
+    }
+
+    /** The API 33 connection is only used after the caller proves the editor identity matches. */
+    internal fun inputMethodConnection(): android.accessibilityservice.InputMethod.AccessibilityInputConnection? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) mikaInputMethod?.currentInputConnection else null
+
+    internal fun inputMethodState(): A11yInputMethodState = inputMethodState
 
     /** 在指定屏上沿 [path] 做一次单指手势;完成返回 true,被取消或无法下发返回 false(系统迟迟不回音时也按 true,见 [dispatch])。 */
     suspend fun gesture(displayId: Int, path: Path, durationMs: Long): Boolean {
