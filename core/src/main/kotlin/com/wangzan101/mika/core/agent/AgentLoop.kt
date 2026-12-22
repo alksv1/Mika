@@ -777,7 +777,9 @@ class AgentLoop(
             val exec = ran.exec
             val noNewData = newData.after(verb, exec)
             if (noNewData) emit(RunEvent.State(now(), "no_new_data", NewDataTracker.LIMIT.toString()))
-            if (verb == Verb.HandToUser && (args["reason"] as? JsonPrimitive)?.contentOrNull == PAYMENT) paymentHandedOver = true
+            // 没送到用户手里的接管不算把付款交出去了
+            val handedOver = (exec.content["error"] as? JsonPrimitive)?.contentOrNull != UserExchange.TAKEOVER_UNAVAILABLE
+            if (verb == Verb.HandToUser && handedOver && (args["reason"] as? JsonPrimitive)?.contentOrNull == PAYMENT) paymentHandedOver = true
             val isError = (exec.content["ok"] as? JsonPrimitive)?.booleanOrNull == false
             noteResultEvents(verb, exec.content)
             exec.place?.let { place = it }

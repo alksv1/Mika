@@ -316,10 +316,14 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         return step(R.string.selfcheck_check_actions) {
             val window = selfCheckWindowContent(s.snapshot(), pkg)
                 ?: return@step CheckOutcome.fail("Settings window is no longer readable", Advice.ReadFailed)
+            // vivo 设置把点击交给与搜索框同名的外层容器。
+            val searchLabel = window.elements.firstOrNull {
+                it.editable && !it.secret && it.resourceId == VIVO_SEARCH_EDIT && it.name.isNotBlank()
+            }?.name
             val search = window.elements.firstOrNull { element ->
                 element.clickable && !element.editable && !element.secret &&
                     (element.resourceId?.substringAfterLast('/') in SETTINGS_SEARCH_IDS ||
-                        element.name in SETTINGS_SEARCH_LABELS)
+                        element.name in SETTINGS_SEARCH_LABELS || element.name == searchLabel)
             } ?: return@step CheckOutcome.partial("Settings search button not identified", Advice.ActionFailed)
             verifyLock()
             if (s.tapRef(search.ref, window.snapshotId) !is ActionResult.Ok) {
@@ -330,9 +334,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
                 val target = topPackage(sh, d.displayId)
                 target != null && systemPackage(target) &&
                     selfCheckWindowContent(s.peek(), target)?.elements.orEmpty().any { element ->
-                        element.editable && !element.secret &&
-                            (element.searchField || element.focused) &&
-                            window.elements.none { old -> old.editable && old.resourceId == element.resourceId && old.name == element.name }
+                        settingsSearchActivated(window.elements, element)
                     }
             }
             if (changed) CheckOutcome.pass("Tapping Settings search opened a search field")
@@ -857,7 +859,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         const val SETTINGS_ON_MAIN = "Settings opened on the main screen"
         /** 认系统设置的搜索入口:按资源 id 的末段,或按入口名字(中英文)。 */
         val SETTINGS_SEARCH_IDS = setOf("search", "search_icon", "search_action_bar_title", "search_button")
-        val SETTINGS_SEARCH_LABELS = setOf("Search", "Search settings", "搜索", "搜索设置", "搜尋", "搜尋設定")
+        val SETTINGS_SEARCH_LABELS = setOf("Search", "Search settings", "Search Settings", "搜索", "搜索设置", "搜尋", "搜尋設定")
         /** 熄屏自检:唤醒锁上限(不点亮主屏)、等熄屏锁定的超时、各阶段的总预算。 */
         const val SCREEN_OFF_WAKE_LOCK_MS = 90_000L
         const val SCREEN_OFF_READY_MS = 45_000L
@@ -918,6 +920,16 @@ internal fun readSelfCheckWindow(
         else -> topTaskPackage != packageName
     }
     return SelfCheckWindowRead(content, missing, wrongApp)
+}
+
+private const val VIVO_SEARCH_EDIT = "vigour_search_edit"
+
+/** 有的设置首页已含搜索框。点按后要看到新框,或原有搜索框确实获得了焦点。 */
+internal fun settingsSearchActivated(before: List<UiElement>, field: UiElement): Boolean {
+    if (!field.editable || field.secret || !(field.searchField || field.focused)) return false
+    val previous = before.filter { it.editable && it.resourceId == field.resourceId && it.name == field.name }
+    return previous.isEmpty() || (field.focused && field.resourceId == VIVO_SEARCH_EDIT &&
+        previous.none { it.focused || it.secret })
 }
 
 /** 原始快照的编号不变,只把元素和窗口树收窄到指定 App 的应用窗口。 */

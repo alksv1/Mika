@@ -34,6 +34,17 @@ data class SlackAccount(
 @Serializable
 internal data class SlackIncoming(val message: SlackMessage, val askId: String?)
 
+internal data class SlackCatchUpState(
+    val dmCursor: String?,
+    val threadCursors: Map<String, String> = emptyMap(),
+    val lastDmThread: String? = null,
+    val activeAskId: String? = null,
+    val activeAskThreadTs: String? = null,
+) {
+    fun threadCursor(threadTs: String): String? = threadCursors[threadTs]
+    fun askThread(askId: String?): String? = if (askId != null && askId == activeAskId) activeAskThreadTs else null
+}
+
 @Serializable
 private data class SlackState(
     /** 每个对话最近一条用户消息所在的消息列(thread_ts):回复挂在同一列下面;不在列里就为空。 */
@@ -45,6 +56,11 @@ private data class SlackState(
     val seenTs: List<String> = emptyList(),
     /** conversations.history 只补主人的顶层私信,游标也只跟这些消息走。 */
     val dmHistoryCursor: String? = null,
+    /** 私信里各个消息列收过的最大回复 ts:重连补收 replies 时只取这之后的,避免反复拉旧回复。 */
+    val dmThreadCursors: Map<String, String> = emptyMap(),
+    /** 私信里最近发出追问的编号和所在消息列(顶层追问记它自己的 ts),断线补收据此追回列里的回复。 */
+    val activeAskId: String? = null,
+    val activeAskThreadTs: String? = null,
 )
 
 /** Slack 账号(加密)和收件箱记录(待处理 + 已确认的事件 id)。 */
@@ -123,14 +139,67 @@ class SlackStore internal constructor(
         if (ts.isNotBlank() && ts in state.seenTs) return false
         val seen = if (ts.isBlank()) state.seenTs else (state.seenTs + ts).takeLast(MAX_ACKNOWLEDGED_MESSAGES)
         val previous = state.dmHistoryCursor
-        val dmCursor = if (peer.group == null && (incoming.message.threadTs == null || incoming.message.threadTs == ts) && ts.isNotBlank() &&
+        val threadTs = incoming.message.threadTs?.takeIf { it.isNotBlank() }
+        val dmCursor = if (peer.group == null && (threadTs == null || threadTs == ts) && ts.isNotBlank() &&
             (previous == null || slackTsAfter(ts, previous))) ts else previous
-        writeState(state.copy(incoming = state.incoming + incoming, seenTs = seen, dmHistoryCursor = dmCursor))
+        val threadCursors = if (peer.group == null && threadTs != null && threadTs != ts && ts.isNotBlank()) {
+            putThreadCursor(state.dmThreadCursors, threadTs, ts)
+        } else {
+            state.dmThreadCursors
+        }
+        writeState(
+            state.copy(
+                incoming = state.incoming + incoming,
+                seenTs = seen,
+                dmHistoryCursor = dmCursor,
+                dmThreadCursors = threadCursors,
+            ),
+        )
         return true
     }
 
     /** 离线补收从这条之后开始;还没收过消息(刚配对)时为空,不补。 */
     @Synchronized internal fun catchUpCursor(): String? = state.dmHistoryCursor
+
+    /** 重连前拍下补收起点(顶层游标、各消息列游标、最近私信列和当前追问列),避免刚连上时的实时事件盖掉漏收窗口。 */
+    @Synchronized internal fun catchUpState(account: SlackAccount? = _account.value): SlackCatchUpState {
+        val lastThread = account?.let { state.recentThreads[peerKey(ChannelPeer(SlackChannel.ID, it.ownerUserId, it.dmChannelId))] }
+        return SlackCatchUpState(
+            dmCursor = state.dmHistoryCursor,
+            threadCursors = state.dmThreadCursors,
+            lastDmThread = lastThread,
+            activeAskId = state.activeAskId,
+            activeAskThreadTs = state.activeAskThreadTs,
+        )
+    }
+
+    /** 记下私信追问所在的父消息 ts(在列里发追问记列父 ts,顶层追问记它自己的 ts)。 */
+    @Synchronized internal fun recordDmAskThread(askId: String, threadTs: String, account: SlackAccount) {
+        if (current() != account || askId.isBlank() || threadTs.isBlank()) return
+        if (state.activeAskId == askId && state.activeAskThreadTs == threadTs) return
+        writeState(state.copy(activeAskId = askId, activeAskThreadTs = threadTs))
+    }
+
+    @Synchronized internal fun askThread(askId: String?): String? =
+        if (askId != null && askId == state.activeAskId) state.activeAskThreadTs else null
+
+    /** Slack 明确报消息列已不存在(原消息被删)时清掉失效引用与列游标,避免每次重连重复请求或残留无效键。 */
+    @Synchronized internal fun clearStaleThread(threadTs: String, account: SlackAccount) {
+        if (current() != account || threadTs.isBlank()) return
+        val key = peerKey(ChannelPeer(SlackChannel.ID, account.ownerUserId, account.dmChannelId))
+        val nextRecent = if (state.recentThreads[key] == threadTs) state.recentThreads - key else state.recentThreads
+        val nextCursors = if (threadTs in state.dmThreadCursors) state.dmThreadCursors - threadTs else state.dmThreadCursors
+        val clearAsk = state.activeAskThreadTs == threadTs
+        if (nextRecent == state.recentThreads && nextCursors == state.dmThreadCursors && !clearAsk) return
+        writeState(
+            state.copy(
+                recentThreads = nextRecent,
+                dmThreadCursors = nextCursors,
+                activeAskId = if (clearAsk) null else state.activeAskId,
+                activeAskThreadTs = if (clearAsk) null else state.activeAskThreadTs,
+            ),
+        )
+    }
 
     @Synchronized internal fun incoming(): List<SlackIncoming> = state.incoming
 
@@ -197,10 +266,22 @@ class SlackStore internal constructor(
         state = next
     }
 
+    private fun putThreadCursor(current: Map<String, String>, threadTs: String, ts: String): Map<String, String> {
+        val prev = current[threadTs]
+        if (prev != null && !slackTsAfter(ts, prev)) return current
+        val updated = current + (threadTs to ts)
+        if (updated.size <= MAX_THREAD_CURSORS) return updated
+        return updated.entries
+            .sortedBy { it.value.toBigDecimalOrNull() }
+            .takeLast(MAX_THREAD_CURSORS)
+            .associate { it.key to it.value }
+    }
+
     private fun peerKey(peer: ChannelPeer) = "${peer.peerId}:${peer.threadId}"
 
     companion object {
         private const val TAG = "SlackStore"
         internal const val MAX_ACKNOWLEDGED_MESSAGES = 512
+        private const val MAX_THREAD_CURSORS = 64
     }
 }

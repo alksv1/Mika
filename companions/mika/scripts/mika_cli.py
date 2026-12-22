@@ -812,7 +812,7 @@ def export_chunks(client, task_id, events):
     """Read the export in chunks so every connection (LAN, USB, relay) stays under its per-reply limit."""
     suffix = "&events=jsonl" if events else ""
     for _ in range(3):
-        parts, offset, digest = [], 0, None
+        parts, offset, digest, total = [], 0, None, None
         while True:
             chunk = client.request("GET", "/tasks/" + task_id + "/export?offset=" + str(offset) + suffix)
             try:
@@ -820,12 +820,18 @@ def export_chunks(client, task_id, events):
                 size, following, sha = chunk["size"], chunk["next_offset"], chunk["sha256"]
             except (KeyError, TypeError, binascii.Error):
                 raise CliError("protocol", "Mika returned an invalid run export.") from None
-            if not isinstance(size, int) or size > EXPORT_LIMIT:
+            if type(size) is not int or size < 0:
+                raise CliError("protocol", "Mika returned an invalid run export.")
+            if size > EXPORT_LIMIT:
                 raise CliError("export_too_large", "The run record is larger than the CLI can read.")
-            if digest is None:
-                digest = sha
+            if total is None:
+                digest, total = sha, size
             if sha != digest or chunk.get("offset") != offset:
                 break  # The run grew between chunks; read it again from the start.
+            # Bound the bytes actually retained, including the last chunk.
+            end = offset + len(data)
+            if size != total or end > total or (following is None) != (end == total):
+                raise CliError("protocol", "Mika returned an invalid run export.")
             parts.append(data)
             if following is None:
                 raw = b"".join(parts)
@@ -835,7 +841,7 @@ def export_chunks(client, task_id, events):
                     return raw.decode("utf-8")
                 except UnicodeDecodeError:
                     raise CliError("protocol", "Mika returned an invalid run export.") from None
-            if not isinstance(following, int) or following != offset + len(data) or not data:
+            if type(following) is not int or following != end or not data:
                 raise CliError("protocol", "Mika returned an invalid run export.")
             offset = following
     raise CliError("export_changed", "The run kept changing while it was exported. Wait for the task to finish and export again.")

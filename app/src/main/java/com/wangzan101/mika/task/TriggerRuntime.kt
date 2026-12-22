@@ -48,6 +48,9 @@ import kotlinx.coroutines.launch
 
 /** 固定提醒只写对话和投递账本,编号用于去重、更新回执,没有任务运行记录。 */
 internal const val REMINDER_RUN_PREFIX = "reminder:"
+/** 定时任务「未能启动」「结果待确认」的说明轮同样只是写进对话的编号,下面没有运行记录。 */
+internal const val SCHEDULE_FAILED_RUN_PREFIX = "schedule-failed:"
+internal const val SCHEDULE_UNCERTAIN_RUN_PREFIX = "schedule-uncertain:"
 
 /** 安卓闹钟的薄壳；时间与去重由持久化 TriggerStore 决定，闹钟广播可以重复来。 */
 object TriggerRuntime {
@@ -340,7 +343,7 @@ object TriggerRuntime {
         if (store.mark(key, TriggerWindowState.Failed, tr(R.string.trigger_start_failed))) finishQueuedRuns(context, key)
         if (before != null) store.get(trigger.id)?.let { store.upsert(it.revertFire(before)) }
         val conversations = ConversationStore.shared(context)
-        val runId = "schedule-failed:$key"
+        val runId = SCHEDULE_FAILED_RUN_PREFIX + key
         if (conversations.turns(trigger.threadId).none { it.runId == runId }) {
             conversations.append(trigger.threadId, Turn(trigger.goal, message, "failed", runId = runId))
         }
@@ -471,7 +474,7 @@ internal fun writeUncertainTurn(
     message: String,
     key: String,
 ) {
-    val runId = "schedule-uncertain:$key"
+    val runId = SCHEDULE_UNCERTAIN_RUN_PREFIX + key
     if (conversations.turns(threadId).any { it.runId == runId }) return
     val epoch = runs.lastOrNull { it.triggerWindowKey == key }?.epoch
     conversations.append(threadId, Turn(goal, message, "unverified", runId = runId), runEpoch = epoch)

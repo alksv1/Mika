@@ -19,8 +19,8 @@ android {
         applicationId = "com.wangzan101.mika"
         minSdk = 29
         targetSdk = 35
-        versionCode = 69
-        versionName = "0.1.68"
+        versionCode = 72
+        versionName = "0.1.71"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
         // 关于页版本号后的 Beta 标记;出正式版时改成 false
@@ -40,6 +40,8 @@ android {
             excludes += listOf("armeabi-v7a", "x86", "x86_64").flatMap { abi ->
                 listOf("libtesseract.so", "libleptonica.so", "libpngx.so", "libjpeg.so").map { "lib/$abi/$it" }
             }
+            // ChatGPT Skydive 的 WebRTC 库(每种架构约 12 MB)同样只带 arm64-v8a;别的架构上加载不了就不提供 Skydive
+            excludes += listOf("armeabi-v7a", "x86", "x86_64").map { abi -> "lib/$abi/libjingle_peerconnection_so.so" }
         }
     }
 
@@ -163,6 +165,8 @@ dependencies {
     implementation(libs.mlkit.text.recognition.chinese)
     // 微信绑定二维码只在本机编码，不调用在线图片服务。
     implementation(libs.zxing.core)
+    // ChatGPT Skydive:手机屏画面经 WebRTC 推给 Skydive
+    implementation(libs.webrtc)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
     // 离线语音识别:sherpa-onnx 2.0.3(静态链接 onnxruntime),不在 Maven 上,放在 app/libs,校验值见 app/libs/README.md

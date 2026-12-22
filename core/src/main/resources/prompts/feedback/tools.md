@@ -171,6 +171,9 @@ The wheel did not reach that value within the attempts allowed; value is what it
 ## failure.not_editable
 That element is not a text field, and no text field had focus after tapping it. Observe and pass the ref of the actual input field.
 
+## failure.keyboard_covered
+Nothing was tapped: that point is covered by the on-screen keyboard, so a tap there would hit a key.
+
 ## failure.no_app_open
 Nothing is open on this screen yet, so there is nothing to act on. Open an app or a page first.
 

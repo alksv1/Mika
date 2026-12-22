@@ -46,6 +46,8 @@ open class ScreenAccessibility : AccessibilityService() {
             }
         }
         uiEvents.incrementAndGet()
+        eventClocks.resetAll()
+        windowDisplays.invalidate()
         _instance.value = this
         splash = MainSplashSkip(this) { pkg ->
             val app = application as? com.wangzan101.mika.MikaApp
@@ -69,6 +71,8 @@ open class ScreenAccessibility : AccessibilityService() {
 
     private fun clearInstance() {
         _instance.compareAndSet(this, null)
+        eventClocks.resetAll()
+        windowDisplays.invalidate()
         overlayHost?.closeAll()
         overlayHost = null
         splash?.close()
@@ -94,10 +98,27 @@ open class ScreenAccessibility : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (instance.value !== this) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
+            (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED || event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        ) {
+            windowDisplays.invalidate()
+        }
+        var cachedDisplayId = UNRESOLVED_DISPLAY
+        fun resolvedDisplayId(): Int {
+            if (cachedDisplayId == UNRESOLVED_DISPLAY) cachedDisplayId = displayOf(event)
+            return cachedDisplayId
+        }
         // 所有屏共用计数。其他屏的事件至多让连续点击多等一次,不用为此查询屏号或复制事件。
-        if (event.eventType and AndroidScreen.IGNORED_EVENTS == 0) uiEvents.incrementAndGet()
+        if (event.eventType and AndroidScreen.IGNORED_EVENTS == 0) {
+            uiEvents.incrementAndGet()
+            // 有活跃追踪的屏时按屏号更新持久事件时钟并唤醒等待方;无活跃屏时不查屏号。
+            if (eventClocks.hasActive()) {
+                val id = resolvedDisplayId()
+                if (id != Display.INVALID_DISPLAY) eventClocks.onEvent(id)
+            }
+        }
         // 只数主屏上的用户交互,不留文字等内容;回锁义务据此判断用户有没有接着用手机
-        if (event.eventType in MAIN_INTERACTIONS && displayOf(event) == Display.DEFAULT_DISPLAY) {
+        if (event.eventType in MAIN_INTERACTIONS && resolvedDisplayId() == Display.DEFAULT_DISPLAY) {
             mainInteractions.incrementAndGet()
             // 用户在主屏上点了能开出 App 的地方(通知栏、桌面、最近任务):只有这几处开的 App 会落到焦点所在的 Mika 屏上。
             // 用户在自己的 App 里点来点去不算,不然任务这时开的 App 会被当成用户开的(挪到主屏、不静音)
@@ -107,7 +128,7 @@ open class ScreenAccessibility : AccessibilityService() {
         if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED || event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             windowGeneration.incrementAndGet()
         }
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && splash != null && displayOf(event) == Display.DEFAULT_DISPLAY) splash?.onWindowState()
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && splash != null && resolvedDisplayId() == Display.DEFAULT_DISPLAY) splash?.onWindowState()
         val app = application as? com.wangzan101.mika.MikaApp
         // Do not copy local consent fields into teaching/observers.
         if (app != null && app.appAccess.sensitiveUi && event.packageName?.toString() == app.packageName) return
@@ -123,7 +144,7 @@ open class ScreenAccessibility : AccessibilityService() {
         }
         // 没人订阅就不复制、不查屏号,事件很密
         if (events.subscriptionCount.value == 0) return
-        val displayId = displayOf(event)
+        val displayId = resolvedDisplayId()
         if (displayId == Display.INVALID_DISPLAY) return
         // API 33 以下系统会在回调返回后回收事件对象,订阅方异步读取前先复制一份
         val copy = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) AccessibilityEvent(event) else @Suppress("DEPRECATION") AccessibilityEvent.obtain(event)
@@ -260,21 +281,28 @@ open class ScreenAccessibility : AccessibilityService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return event.displayId
         val windowId = event.windowId
         if (windowId == -1) return Display.INVALID_DISPLAY
+        return windowDisplays.resolve(windowId, ::loadWindowDisplays)
+    }
+
+    private fun loadWindowDisplays(): Map<Int, Int> {
+        val map = HashMap<Int, Int>()
         // 安卓 11 起才有「各屏的窗口」;更早的系统只有主屏一份,只在主屏里找。
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             @Suppress("DEPRECATION")
-            val main = windows
-            return if (main.any { it.id == windowId }) Display.DEFAULT_DISPLAY else Display.INVALID_DISPLAY
+            for (w in windows.orEmpty()) map[w.id] = Display.DEFAULT_DISPLAY
+            return map
         }
         val all = windowsOnAllDisplays
         for (i in 0 until all.size()) {
-            if (all.valueAt(i).any { it.id == windowId }) return all.keyAt(i)
+            val displayId = all.keyAt(i)
+            for (w in all.valueAt(i).orEmpty()) map[w.id] = displayId
         }
-        return Display.INVALID_DISPLAY
+        return map
     }
 
     companion object {
         private const val EVENT_BUFFER = 64
+        private const val UNRESOLVED_DISPLAY = Int.MIN_VALUE
         /** 两次截图之间系统要求的间隔(安卓原版是一秒)。 */
         private const val SCREENSHOT_INTERVAL_MS = 1_000L
         /** 等不到截图结果时用的码:系统没有超时错误码,和它自己的错误码分开,日志里看得出是没回音。 */
@@ -290,6 +318,16 @@ open class ScreenAccessibility : AccessibilityService() {
         private val windowChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
         private val uiEvents = java.util.concurrent.atomic.AtomicLong()
         internal fun uiRevision(): Long? = if (instance.value == null) null else uiEvents.get()
+
+        private val eventClocks = DisplayEventClocks(android.os.SystemClock::uptimeMillis)
+        private val windowDisplays = WindowDisplayCache(invalidDisplay = Display.INVALID_DISPLAY)
+        /** 指定屏的持久界面事件时钟;通道跨服务实例保留。 */
+        internal fun eventClock(displayId: Int): EventClock = eventClocks.clockFor(displayId)
+        /** 虚拟屏释放时移除其持久事件时钟。 */
+        internal fun releaseDisplayClock(displayId: Int) {
+            eventClocks.release(displayId)
+            windowDisplays.invalidate()
+        }
 
         private val windowGeneration = java.util.concurrent.atomic.AtomicLong()
 

@@ -421,8 +421,9 @@ class CascadeVoiceSession internal constructor(
         val category = error?.let { VoiceModelError.from(it).category }
         val kind = when {
             category == VoiceErrorCategory.AUTH_FAILED || category == VoiceErrorCategory.MISSING_CREDENTIALS ||
-                category == VoiceErrorCategory.INCOMPLETE_CONFIG || category == VoiceErrorCategory.UNSUPPORTED ->
+                category == VoiceErrorCategory.INCOMPLETE_CONFIG ->
                 VolcRealtimeException.Kind.AUTH
+            category == VoiceErrorCategory.UNSUPPORTED -> VolcRealtimeException.Kind.MODEL_UNAVAILABLE
             failures.incrementAndGet() >= maxFailures -> when (category) {
                 VoiceErrorCategory.RATE_LIMITED -> VolcRealtimeException.Kind.RATE_LIMITED
                 VoiceErrorCategory.TIMEOUT -> VolcRealtimeException.Kind.TIMEOUT

@@ -27,6 +27,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   几个进行中的任务(主任务、子任务、条件检查)静同一个 App 时,原值只认最早那份(别的任务记录里有就沿用,不把已静的值当原值),收尾时还有别的进行中任务占着就只删自己的记录、不写系统设置,最后一个收尾的写回;崩溃后 `TaskRecovery` 恢复遗留记录时同样跳过仍被进行中任务占着的,三处都在同一把锁下。
   恢复规则:原来明确是 allow/ignore/deny 等的照原样写回,没设置过的写 allow、不写 default(安卓只认 allow 才放声音),只动记录里的包。
 - **虚拟屏的方向**:虚拟屏建好后先设成全屏窗口模式(`setFullscreenWindowingMode`,有的系统默认给新屏 freeform),拿不到接口退回 `wm set-display-windowing-mode`。
+  Android 16 起主屏熄灭时顶层焦点窗口可能为空,导致系统暂停更新所有屏的无障碍窗口。内置助手为还在使用的可信任务屏共用一块临时小屏,只在主屏熄灭时打开空白的 `ScreenOffFocusActivity` 提供焦点。它不接收触摸,不计入 Mika 前台界面,主屏亮起或最后一个任务屏释放时一同销毁。不支持额外建屏的设备保留原来的任务屏和读屏结果。
   为了不抢主屏焦点,虚拟屏带 STEAL_TOP_FOCUS_DISABLED,有的系统因此不采纳后台屏上 Activity 的转屏请求,横屏 App 被缩在竖屏里加黑边。
   安卓 14 起,有 Mika 的屏时内置助手开一个方向监听(`app/cap/phone/shell/DisplayOrientationWatch.kt`):向任务管理器登记任务栈监听(ITaskStackListener),任务一变就合并成一次扫描(`CoalescedScan`,50 毫秒内的事件只扫一次);登记不上时退回每 500 毫秒扫一次,只在还有 Mika 的屏时扫,屏都放掉后停下。
   每次扫描(`ShellService.syncDisplayOrientations`)在锁里只拍一份 Mika 屏的快照,查任务、读字段、改方向都在锁外,不挡建屏、放屏;对每块 Mika 屏读最上面任务的 letterbox 字段(`appCompatTaskInfo`:15 起有 `topActivityBoundsLetterboxed`,14 直接读任务里的应用窗口宽高,但部分 letterbox 模式不填宽高);尺寸有效时按应用窗口的横竖计算,否则用监听保存的 Activity/Task requestedOrientation 判断固定横竖请求(静态 `topActivityInfo` 不反映运行时 `setRequestedOrientation`,不能替代回调),再和屏此刻的方向算出该转到哪(纯逻辑 `DisplayOrientation.rotation`,一致就不动),用隐藏接口 `IWindowManager.freezeDisplayRotation` 只锁这块屏,接口不可用时退回 `wm user-rotation -d <屏> lock <方向>`;主屏不碰。
@@ -81,7 +82,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   Mika 的无障碍服务可能因为两种原因停掉:进程被系统杀掉后,系统把它当成崩溃了,设置里还开着却不再绑定;被强行停止时,系统直接把它从无障碍列表里拿掉。
   `BuiltinShellRecovery.start` 同时看着系统列表里有没有 Mika 的服务、服务实例连没连上和助手的状态(都有回调,不轮询);服务没在运行超过 3 秒、又有办法写系统设置时(App 自己有修改系统设置的授权就直接写,不用等助手,无线调试关着也能修;没有授权才等助手在运行),由 `AccessibilityRepair`(`core/device/shell/AccessibilityRepair.kt`)经 `RecoveryPermissions.restartAccessibility` 把它打开:列表里没有就直接加上,有却没绑定就去掉、停一下再加回去,系统就会重新绑定;等服务连上才算修好;加回失败时把原来的列表(连同总开关)写回,仍按失败算。
   开机后用户还没解锁过一次时(`UserManager.isUserUnlocked` 为假)服务本来就绑不上,这时不修,状态卡片也只说解锁后会恢复;收到 `ACTION_USER_UNLOCKED` 后再判断一次,还没连上就照常修。
-  不分是谁关的,一律自动打开,只有在 Mika 里关掉了「替我打开无障碍」才不管;每次卡住最多试两次,还不行就停下,留给界面上手动处理的提示。
+  用户在系统设置里亲手关掉的不写回:Mika 开着时看到它从列表里没了、过了 3 秒还没回来(没了和断开分两次到、或在等的时候才没了都算),就当用户关掉的,记在 `RecoverySettings.accessibilityUserOff`(跨进程、跨重启记着),之后不再自动打开,直到用户自己再打开(系统设置里,或 Mika 状态卡的修复按钮)才清掉。这是给检测无障碍的银行、支付 App 留的出口(#1485)。强行停止时进程先被杀,看不到它出列表,下次启动时不在列表里照旧当被拿掉来修;自己去掉再加回只停一两秒,不会被当成亲手关掉。别的情况(崩溃后在列表里却没绑定、进程被杀后被拿掉)照旧自动打开;每次卡住最多试两次,还不行就停下,留给界面上手动处理的提示。
   修好了只在设置页那一项下面说一句时间。
   任务接上手机时照常等无障碍服务 5 秒;正要修或正在修(`AccessibilityRepair.phase`)就接着等到修完(最长约半分钟),放弃了才报手机不可用。
   只在安卓 12 及以上启用。
@@ -223,6 +224,21 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
 - **接管**:需要用户亲手处理(登录、验证码等)时,`hand_to_user` 发通知;用户点「我来处理」,虚拟屏上的 App 挪到主屏;处理完点「处理好了」或「我自己做完了」挪回去,Agent 先重新读界面核实再继续;「跳过」不算办成(`app/takeover/Takeover.kt`)。多个任务的接管排队。
 - **用户打开了任务正在用的 App**:用户在主屏上打开它时,安卓把它的任务挪到主屏,任务暂停在「你打开了这个 App,用完点继续」,点「继续」之后再挪回虚拟屏;Mika 不自己判断用户用完没有,免得当着用户把 App 抽走(`app/task/TaskGate.kt`,发现挪走的是 `DeviceStateWatcher` 每半秒看一眼任务在哪块屏)。定时任务这类无人在场的运行没有人在等「继续」:最多等 10 分钟,到点没人点就以「你打开了这个 App,等了 10 分钟没人点继续」失败收尾(和无人值守时解不开锁屏同一条路),不再占着手机座位;用户在场、只联系得上的运行照旧一直等。
 
+### ChatGPT Skydive
+
+用户自己的 ChatGPT 账号(不按套餐拦,能不能用、额度多少以 ChatGPT 回的为准;被拒 403 时页面给「重新连接」和「换一个账号」)接 OpenAI 的实时操作模型 Skydive:画面经 WebRTC 推过去,它回桌面鼠标键盘指令,Mika 换成触屏执行。Skydive 没有开放给第三方的接口,登录借用 Codex CLI 的公开 OAuth client(回调固定 `http://localhost:1455/auth/callback`),请求头按 OpenAI 自己的 macOS 客户端写,随时可能失效;默认没有,用户登录了才有。
+
+- 协议、指令换算、会话:`core/cap/phone/skydive/`(`SkydiveProtocol` 消息格式,`SkydiveDriver` 鼠标语义换触屏,`SkydiveSession` 任务里的一次性会话,`SkydiveLive` 实时操控页的常驻会话,`SkydiveSignIn` 登录与刷新)。
+- 安卓一侧:`app/cap/phone/skydive/`。`SkydiveWebRtc` 用 libwebrtc 推 H.264(编码器按 `org.webrtc.AnyH264EncoderFactory` 挑手机上有的 AVC 编码器,硬件优先;原生库只带 arm64-v8a,别的架构不提供 Skydive);`SkydiveStage` 是实时操控页自己的虚拟屏,指令和用户触摸都由内置助手直接注入,不走任务那套核实;令牌加密存在 `settings/SkydiveAccountStore`。
+- 任务里:登录了就有 `skydive_operate`(能力 id `skydive`),模型把手机屏上的一段操作整段交给它;用不了(套餐、登录失效)时回到普通手机工具。
+- 实时操控页(页面 `Route.Skydive`,`skydive/ui/SkydiveScreen.kt`,聊天页右上角 ⋯ 进入,设计稿 `docs/design/prototypes/2026-12-21-skydive-voice-v7.html`):独立一页、不进聊天记录;白底,虚拟屏上除了 Skydive 的手指(小黑箭头)什么都不放,状态写在屏下面两行。
+  - 虚拟屏上先放 Mika 的桌面页 `SkydiveHomeActivity`:顶上搜索框(中文名、英文名、包名都认;Skydive 按 Cmd+空格 直接进搜索)、一行「最近用过」(`SkydiveRecents`)、下面三列全部 App,整格可点。打字时话里点了 App 名(取最长,中英文名都认)就由内置助手直接打开(`NamedApp.kt`)。
+  - 底部:左边打字,中间一颗主按钮管会话(在听点了暂停、干活点了停下、暂停点了继续),右边全屏(虚拟屏铺满,顶部一条半透明胶囊显示状态)。「点中间暂停」只教前 3 次(`SkydiveTeach`)。
+  - 暂停是真正断开 Skydive(不推画面、不耗额度),虚拟屏留着;2 分钟没动静、Mika 退到后台也自动暂停,后者回来自动续上(`SkydiveController`)。
+  - 每次连上先发一条只给它看的说明(`SkydiveProtocol.PHONE_PRIMER`):这是安卓手机;点了输入框直接打字(虚拟屏上不弹键盘、不显示光标,它看不到就不敢打字);发消息点发送按钮;返回用左上角箭头。任务里的 `skydive_operate` 同样带上。
+  - 执行:滑动按距离定时长、终点停一下再抬手(不甩,`SkydiveDriver.settledStroke`);点在空白时靠到 24dp 内最近的可点控件(`TapSnap`);打字先用无障碍对焦点输入框粘贴、再直接写、最后才 Ctrl+V。
+  - Skydive 在这个模式下不开口说话(实测没有声音),声音开关只在右上角 ⋯ 里。
+
 ## web:内置浏览器
 
 - WebView 渲染在 App 自建的私有虚拟显示上(`app/cap/web/WebHost.kt`),不占手机屏幕,也不需要内置助手;默认用桌面版页面(`app/cap/web/cdp/DesktopProfile.kt`),可按网站记住桌面版或手机版(`web_site_mode`)。
@@ -329,7 +345,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
 ## sandbox:Linux 沙箱
 
 - 基于 PRoot 和 Alpine 3.22 的运行环境,随 APK 自带,App 启动时在后台离线解包(`app/cap/sandbox/RuntimePreparer.kt`、`RootfsInstaller.kt`);Mika 升级后自动重新解包。沙箱程序只有 arm64 版本,其他设备显示「此设备不支持(需要 arm64)」,模型也被告知不用这组工具。来源与构建见 `tools/sandbox/README.md`。
-- 每个对话一个工作区,沙箱里是 `/workspace`,跨消息保留;聊天里附加的文件放进 `/workspace/inbox/`;`share_file` 把文件交给用户:默认放进这段对话(复制到 Mika 私有的 `files/conversation-files/<对话>/`,`app/chat/KeptFiles.kt`,经 `AttachFilesProvider` 的只读地址打开),对话里显示为文件卡片、侧栏「文件」也列着,对话删掉时一起删;用户要存到手机时(`download: true`,或查看页顶栏的「存到手机」)才存进「下载/Mika」;没有对话的沙箱(终端)和 `mika share` 照旧存进「下载/Mika」;点卡片时网页、Markdown、PDF、图片和文本类文件在 App 里的查看页打开(`FileViewerActivity`,见第 15 节([ui.md](ui.md))),其余交给系统里能打开它的 App。
+- 每个对话一个工作区,沙箱里是 `/workspace`,跨消息保留;聊天里附加的文件放进 `/workspace/inbox/`;`share_file` 把文件交给用户:默认放进这段对话(复制到 Mika 私有的 `files/conversation-files/<对话>/`,`app/chat/KeptFiles.kt`,经 `AttachFilesProvider` 的只读地址打开),对话里显示为文件卡片、侧栏「文件」也列着,对话删掉时一起删(分支和原对话共用同一份文件,别的对话还在引用的那份留着,删到最后一段引用它的对话才删);用户要存到手机时(`download: true`,或查看页顶栏的「存到手机」)才存进「下载/Mika」;没有对话的沙箱(终端)和 `mika share` 照旧存进「下载/Mika」;点卡片时网页、Markdown、PDF、图片和文本类文件在 App 里的查看页打开(`FileViewerActivity`,见第 15 节([ui.md](ui.md))),其余交给系统里能打开它的 App。
 - 默认联网,设置 → 高级 → 运行环境里关闭「允许脚本联网」后才断网;设备无法隔离网络时,只有打开「允许脚本联网」才能运行(`AndroidSandbox`、`AdvancedSection` 的提示)。每个任务有累计运行时间预算,同一条命令反复失败会被叫停(`core/cap/sandbox/SandboxGuard.kt`)。
 - **网络代理**:用的是设置 › 高级的「网络代理」(见architecture.md 第 12 节「网络代理」),这一页不再重复显示。只在允许联网的命令里给(`AndroidSandbox` 不联网时传空),经 `ProcRunner.env` 放进 `http_proxy`/`https_proxy`/`all_proxy`(大小写各一份)和 `no_proxy`(`LocalHosts.NO_PROXY`:本机、局域网网段和后缀直连);`https://` 代理只有这里的命令用得上。
 - **已用空间**:同一页下面一组(`SandboxUsageReader`,`app/cap/sandbox/SandboxUsage.kt`):合计、运行环境、技能、对话的工作区各占多少,再按对话列出工作区(按对话标题,对话已删掉的写「已删除的对话」,大的在前)。

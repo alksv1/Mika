@@ -59,7 +59,7 @@ class VolcRealtimeCredentials(apiKey: String = "", appId: String = "", accessKey
 /** The error text intentionally excludes credentials, response bodies, and transcripts. */
 class VolcRealtimeException internal constructor(val kind: Kind, val code: Long? = null) :
     IOException("Realtime voice: ${kind.name.lowercase()}${code?.let { " ($it)" }.orEmpty()}") {
-    enum class Kind { AUTH, RATE_LIMITED, TIMEOUT, NETWORK, PROTOCOL, PROVIDER, BACKPRESSURE }
+    enum class Kind { AUTH, MODEL_UNAVAILABLE, RATE_LIMITED, TIMEOUT, NETWORK, PROTOCOL, PROVIDER, BACKPRESSURE }
 }
 
 sealed interface VolcRealtimeEvent {

@@ -126,9 +126,9 @@ Open the call record to review, edit, save and copy the draft. It is saved with 
 - Turn on "Read every answer aloud" and Mika reads each answer once it is written; it is off by default. Replies are read to the end however long they are, and models that can stream start speaking while the rest is still being made.
 - Which model takes over when the read-aloud model fails is set under Settings › Model › Advanced settings › Backup models.
 
-## What Mika asks first
+## Autonomous / Ask
 
-- Only spending money (orders and payments that actually charge you), placing calls, and uninstalling or clearing app data are confirmed with you first; sending messages and SMS, submitting and deleting are done directly. See [What Mika asks first](modes.en.md).
+- By default Mika is **Autonomous**: it just finishes the job, without checking first even before paying, placing calls, or uninstalling or clearing app data. Turn off "Autonomous mode" under "While working" in Settings › Phone control for **Ask**: then only spending money (orders and payments that actually charge you), placing calls, and uninstalling or clearing app data are confirmed with you first; sending messages and SMS, submitting and deleting are still done directly. See [Autonomous and Ask](modes.en.md).
 
 ## Memory
 

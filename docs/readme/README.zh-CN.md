@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ d60b87d92489 -->
+<!-- translated-from: README.md @ 5d9a4462343b -->
 
 <div align="center">
 
@@ -137,7 +137,7 @@
 - **扩展**：MCP 服务（Notion、GitHub 等跟着引导就能接入）和插件；飞书机器人（[飞书](../feishu.md)）。
 - **过程可查**：每一步点了什么、输入了什么都能回看；Token 用量按天、按服务商统计。
 
-只有花钱（下单、付款）先问你，其他事直接做完（[哪些事先问你](../modes.md)）。每一项的细节见[功能详细说明](../features.md)。
+默认是**自主模式**，事情直接做完；在 设置 › 手机操作 里关掉它，付款、打电话、卸载或清空 App 会先问你（[哪些事先问你](../modes.md)）。每一项的细节见[功能详细说明](../features.md)。
 
 <details>
 <summary>已经写了使用知识的 App 和网站（没写到的照样能用）</summary>

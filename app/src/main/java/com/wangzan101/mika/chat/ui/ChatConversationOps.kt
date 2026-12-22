@@ -97,6 +97,9 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
             sharedDrafts?.clear(id)
             workspaceResolver?.setDraftProject(id, null)
             _deleted.update { it + id }
+            // 和删单条 / 批量一样:确认时就丢掉等回复的文字。删项目要先等项目里的任务收尾(最长 15 秒)才删到对话,
+            // 这段时间里排队的消息照旧会去请求模型、派任务。
+            vm.desking?.discardTextReplies(id)
             if (id == _ui.value.conversationId) startOver(id) else vm.live.unpark(id)
         }
         if (_ui.value.conversationId == null && _ui.value.projectId == projectId) {

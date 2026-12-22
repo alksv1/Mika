@@ -2,6 +2,7 @@ activity	com.wangzan101.mika.assist.MikaAssistActivity
 activity	com.wangzan101.mika.miniapp.MiniAppActivity
 activity	com.wangzan101.mika.miniapp.MiniAppImportActivity
 activity	com.wangzan101.mika.self.SelfNotificationActivity
+activity	com.wangzan101.mika.cap.phone.shell.ScreenOffFocusActivity
 activity	com.wangzan101.mika.selfcheck.SelfCheckTargetActivity
 activity	com.wangzan101.mika.takeover.TakeoverActivity
 activity	com.wangzan101.mika.ui.MainActivity
@@ -43,3 +44,4 @@ service	com.wangzan101.mika.task.TaskService
 service	com.wangzan101.mika.telegram.TelegramService
 service	com.wangzan101.mika.voicecall.VoiceCallService
 service	com.wangzan101.mika.wechat.WechatService
+activity	com.wangzan101.mika.skydive.SkydiveHomeActivity

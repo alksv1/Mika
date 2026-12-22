@@ -5,7 +5,6 @@ import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.WEB_VIEW
-import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.EventClock
 import com.wangzan101.mika.core.cap.phone.GesturePacing
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -57,9 +56,17 @@ internal fun AndroidScreen.clickNodeAt(x: Int, y: Int, clock: EventClock): Boole
 internal suspend fun AndroidScreen.click(node: AccessibilityNodeInfo): Boolean {
     val target = ancestorOrSelf(node) { isClickableTarget(it) }
     if (target != null && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
-    val rect = android.graphics.Rect().also { node.getBoundsInScreen(it) }
+    val rect = clearOfKeyboard(Rect().also(node::getBoundsInScreen)) ?: return false
     return touch(pacing.within(rect.left, rect.top, rect.right, rect.bottom))
 }
+
+private fun AndroidScreen.imePixels(): List<Int>? = textInput.imeBounds()?.let { listOf(it.left, it.top, it.right, it.bottom) }
+
+/** 控件上触摸得到的那部分(键盘盖住的去掉);整个在键盘下面时为 null,这时按坐标触摸会打到键上。 */
+internal fun AndroidScreen.clearOfKeyboard(rect: Rect): Rect? =
+    ClickFallback.clearOfKeyboard(imePixels(), listOf(rect.left, rect.top, rect.right, rect.bottom))?.let { (l, t, r, b) -> Rect(l, t, r, b) }
+
+internal fun AndroidScreen.underKeyboard(x: Int, y: Int): Boolean = ClickFallback.underKeyboard(imePixels(), x, y)
 
 internal suspend fun AndroidScreen.tapAt(x: Int, y: Int): Boolean = touch(pacing.near(x, y))
 

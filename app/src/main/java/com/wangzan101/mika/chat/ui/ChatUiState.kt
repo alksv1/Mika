@@ -15,6 +15,9 @@ import com.wangzan101.mika.core.learn.skills.SkillNote
 import com.wangzan101.mika.settings.Problem
 import com.wangzan101.mika.takeover.Takeover
 import com.wangzan101.mika.task.REMINDER_RUN_PREFIX
+import com.wangzan101.mika.task.RunRecovery
+import com.wangzan101.mika.task.SCHEDULE_FAILED_RUN_PREFIX
+import com.wangzan101.mika.task.SCHEDULE_UNCERTAIN_RUN_PREFIX
 import com.wangzan101.mika.task.SteerNote
 import com.wangzan101.mika.task.SteerState
 import com.wangzan101.mika.task.QueuedFollowUp
@@ -160,12 +163,14 @@ data class Exchange(
 )
 
 /**
- * 有运行记录可看的那次运行。通知提醒([NoticeTurn])和固定提醒都是 Mika 直接写进对话的,没跑过任务,它的编号只是用来认它的:
- * 界面上「查看过程」、来源、重新开始都按这个给,那一轮就都没有(不然点进去只会说「记录已过期」)。
+ * 有运行记录可看的那次运行。通知提醒([NoticeTurn])、固定提醒,以及定时任务「未能启动」「结果待确认」的说明轮,都是 Mika 直接写进对话的,
+ * 没跑过任务,它的编号只是用来认它的:界面上「查看过程」、来源、重新开始都按这个给,那一轮就都没有(不然点进去只会说「记录已过期」)。
+ * 「任务中断」那一轮是 RunRecovery 补写的,编号前面挂着真实运行的编号:记录在,给那一次的。
  * 认轮次、和存下的那份对上([ChatViewModel] 里按 [Exchange.runId])照旧用原来的编号。
  */
-val Exchange.recordedRun: String? get() = runId?.takeUnless {
-    it.startsWith(NoticeTurn.RUN_PREFIX) || it.startsWith(DeskChatOps.RUN_PREFIX) || it.startsWith(REMINDER_RUN_PREFIX)
+val Exchange.recordedRun: String? get() = runId?.removePrefix(RunRecovery.INTERRUPTED_RUN_PREFIX)?.takeUnless {
+    it.startsWith(NoticeTurn.RUN_PREFIX) || it.startsWith(DeskChatOps.RUN_PREFIX) || it.startsWith(REMINDER_RUN_PREFIX) ||
+        it.startsWith(SCHEDULE_FAILED_RUN_PREFIX) || it.startsWith(SCHEDULE_UNCERTAIN_RUN_PREFIX)
 }
 
 /**

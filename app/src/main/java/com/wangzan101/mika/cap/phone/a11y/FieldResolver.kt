@@ -61,10 +61,9 @@ internal suspend fun AndroidScreen.findField(ref: String?, snapshotId: String?, 
         }
         if (!tapToFocus || !looksLikeInputEntry(node)) return Field.Missing("not_editable")
         val focusedBefore = focusedEditable()
-        val clicked = withEventClock { clock ->
-            clock.mark()
-            click(node).also { if (it) clock.awaitQuiet(QUIET_MS, FOCUS_WAIT_MS) }
-        }
+        val clock = eventClock()
+        clock.mark()
+        val clicked = click(node).also { if (it) clock.awaitQuiet(QUIET_MS, FOCUS_WAIT_MS) }
         val now = focusedField()
         return when {
             clicked && now is Field.Found && now.node != focusedBefore ->

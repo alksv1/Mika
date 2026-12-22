@@ -31,6 +31,7 @@
         <exclude domain="file" path="telegram/account.enc" />
         <exclude domain="file" path="discord/account.enc" />
         <exclude domain="file" path="slack/account.enc" />
+        <exclude domain="file" path="settings/skydive.bin" />
         <!-- 通知原文,最多留两天,加密的缓存 -->
         <exclude domain="file" path="proactive/journal.bin" />
         <!-- 通话录音:加密、体积大 -->
@@ -80,6 +81,7 @@
         <exclude domain="file" path="telegram/account.enc" />
         <exclude domain="file" path="discord/account.enc" />
         <exclude domain="file" path="slack/account.enc" />
+        <exclude domain="file" path="settings/skydive.bin" />
         <!-- 通知原文,最多留两天,加密的缓存 -->
         <exclude domain="file" path="proactive/journal.bin" />
         <!-- 通话录音:加密、体积大 -->

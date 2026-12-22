@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonPrimitive
 fun voiceCallErrorText(error: VoiceCallError): String = tr(
     when (error) {
         VoiceCallError.Auth -> R.string.voicecall_error_auth
+        VoiceCallError.ModelUnavailable -> R.string.voicecall_error_model_unavailable
         VoiceCallError.ConnectTimeout -> R.string.voicecall_error_timeout
         VoiceCallError.Disconnected -> R.string.voicecall_error_disconnected
         VoiceCallError.RateLimited -> R.string.voicecall_error_rate_limited

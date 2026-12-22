@@ -31,6 +31,21 @@ class ChatRowsTest {
         assertEquals(listOf("u0", "s0", "r0"), chatItemKeys(listOf(task), null, null, false))
     }
 
+    /** 「未能启动」「结果待确认」是 App 直接写进对话的说明轮,编号下没有运行记录:和固定提醒一样不出「查看过程」。
+     *  「任务中断」那一轮的编号前面挂着真实运行的编号:记录在,给那个。 */
+    @Test
+    fun scheduleNoticesWithoutARecordHaveNoRunLinkAndTheInterruptedOnePointsAtItsRun() {
+        for ((id, status) in listOf("schedule-failed:p:1" to "failed", "schedule-uncertain:p:1" to "unverified")) {
+            val ex = ChatReduce.fromTurn(Turn("每天九点查天气", "没能启动", status, runId = id))
+            assertEquals(id, ex.runId)
+            assertNull(ex.recordedRun)
+            assertEquals(listOf("u0", "r0"), chatItemKeys(listOf(ex), null, null, false))
+        }
+        val interrupted = ChatReduce.fromTurn(Turn("查天气", "任务中断了", "failed", runId = "interrupted:run-7"))
+        assertEquals("run-7", interrupted.recordedRun)
+        assertEquals(listOf("u0", "s0", "r0"), chatItemKeys(listOf(interrupted), null, null, false))
+    }
+
     @Test
     fun emptyAndBlockedStatesHaveTheirActualRows() {
         assertEquals(1, count(emptyList()))

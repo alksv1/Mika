@@ -330,6 +330,10 @@ object MikaIcons {
     )
     /** 实心:播放(操作回放)。 */
     val Play = filled("play", "M8 5 v14 l11 -7 z")
+    /** 全屏:两个斜向往外的箭头。 */
+    val Expand = stroke("expand", "M14 4 h6 v6", "M10 20 h-6 v-6", "M20 4 l-7 7", "M4 20 l7 -7")
+    /** 退出全屏:两个斜向往里的箭头。 */
+    val Collapse = stroke("collapse", "M20 10 h-6 v-6", "M4 14 h6 v6", "M14 10 l7 -7", "M10 14 l-7 7")
     /** 区域截图:标记。圆角框加一枚箭头，线宽和圆角跟应用格子图标一致。 */
     val Mark = stroke(
         "mark",

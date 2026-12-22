@@ -1582,6 +1582,54 @@ class DeskChatOpsTest {
         }
     }
 
+    /** 删项目和删单条 / 批量一样:确认时就丢掉等回复的文字。项目里有任务在跑时要先等它们收尾(最长 15 秒)才删到对话,这段时间里排队的消息不该再去请求模型、派任务。 */
+    @Test fun deletingProjectDiscardsStreamingAndQueuedReplies() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val requests = mutableListOf<String>()
+        val model = object : StreamingChatModel {
+            override val name = "desk-model"
+            override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 64_000, reasoning = false)
+            override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>) = error("Unexpected follow-through check")
+            override suspend fun completeStreaming(
+                system: String, messages: List<Message>, tools: List<ToolSpec>, onText: (String) -> Unit,
+            ): ModelReply {
+                if (messages.last().role == Role.Tool) return ModelReply(emptyList(), StopReason.EndTurn, null)
+                val text = messages.last().parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
+                requests += text
+                if (text == "first") {
+                    onText("partial")
+                    gate.await()
+                    return ModelReply(emptyList(), StopReason.EndTurn, null)
+                }
+                return ModelReply(listOf(Part.ToolCall("queued-call", DeskTools.DISPATCH, dispatch(text, "queued task").toString())), StopReason.ToolUse, null)
+            }
+        }
+        val specs = DeskTools.specs(DeskToolSet.User).map(LlmBrain::toolSpec)
+        val h = harness(null, brains = { LlmBrain(model, "You are Mika", specs) })
+        h.store.append("other", Turn("prior", "ok", DeskTurn.STATUS))
+        h.vm.newConversation()
+        val id = requireNotNull(h.vm.ui.value.conversationId)
+        h.store.append(id, Turn("history A", "reply A", DeskTurn.STATUS))
+        assertTrue(h.store.setProject(id, "project"))
+        runCurrent()
+        assertTrue(h.vm.send("first", ok))
+        runCurrent()
+        assertTrue(h.vm.send("queued", ok))
+        assertEquals(listOf("first"), requests)
+
+        h.openDrawerConversation("other")
+        h.vm.deleteProject("project")
+        h.vm.openConversation(id)
+        assertEquals("other", h.vm.ui.value.conversationId)
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+
+        assertEquals("Model requests and task dispatches after deleting the project",
+            listOf("first") to emptyList<String>(), requests to h.port.dispatched)
+        assertTrue(h.drawer().running.isEmpty())
+    }
+
     @Test fun lateReplyDoesNotMixWithNewHistoryAndSwitchingAwayStillSaves() = runTest {
         val gate = CompletableDeferred<Unit>()
         val brain = ScriptBrain({ text, ctx ->

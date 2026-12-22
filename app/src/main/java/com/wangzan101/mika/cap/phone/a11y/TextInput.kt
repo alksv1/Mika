@@ -60,10 +60,9 @@ internal class TextInput(private val screen: AndroidScreen) {
             // ACTION_FOCUS 的返回值和焦点标志都可能不可靠:没确认拿到焦点时,再按普通输入框点一下。
             if (!field.isFocused) {
                 val focusedBefore = screen.focusedEditable()
-                screen.withEventClock { clock ->
-                    clock.mark()
-                    screen.click(field).also { if (it) clock.awaitQuiet(AndroidScreen.QUIET_MS, AndroidScreen.FOCUS_WAIT_MS) }
-                }
+                val clock = screen.eventClock()
+                clock.mark()
+                screen.click(field).also { if (it) clock.awaitQuiet(AndroidScreen.QUIET_MS, AndroidScreen.FOCUS_WAIT_MS) }
                 val now = screen.focusedEditable()
                 when {
                     now == null -> Unit
@@ -107,12 +106,14 @@ internal class TextInput(private val screen: AndroidScreen) {
                 return ScreenReader.fieldText(now, placeholder, text)
             }
             override fun write(text: String): Boolean {
+                screen.markEventClock()
                 if (!web || pasteUnavailable) return screen.setText(field, text)
                 return writeByInput(text)
             }
             override fun retry(text: String): Boolean {
                 if (web || pasteUnavailable) return write(text)
                 // 原生框第一次 SET_TEXT 没落地时,第二次改走选择加粘贴,让编辑器收到真实输入。
+                screen.markEventClock()
                 return writeByInput(text)
             }
         }
@@ -123,7 +124,8 @@ internal class TextInput(private val screen: AndroidScreen) {
         var frozen = false
         val verification = typeAndVerify(
             io, text, AndroidScreen.TYPE_ATTEMPTS,
-            settle = { screen.withEventClock { clock -> clock.awaitQuiet(AndroidScreen.READBACK_QUIET_MS, AndroidScreen.READBACK_CAP_MS) } },
+            // 写入和粘贴自己要花时间,写之前的那次标记可能早过了安静窗口:从写完这一刻起算,否则会读到还没落地的旧字
+            settle = { screen.eventClock().awaitQuiet(AndroidScreen.READBACK_QUIET_MS, AndroidScreen.READBACK_CAP_MS, fromNow = true) },
             // 读回一直不变时,看界面上有没有冒出含所输文字的新文字(联想词等)
             reacted = {
                 val typed = text.filterNot { it.isWhitespace() }
@@ -247,6 +249,7 @@ internal class TextInput(private val screen: AndroidScreen) {
             )
         }
         if (screen.blockedFocusedEditor()) return ActionResult.Failed(AndroidScreen.EDITOR_NOT_VISIBLE)
+        screen.markEventClock()
         val sent = runCatching { screen.shell.injectAsciiText(screen.displayId, taskId, pkg, text) }.getOrDefault(AsciiTextKeys.UNCONFIRMED)
             .also { if (it != AsciiTextKeys.DISPATCHED) screen.noteKeyFailure() }
         return when (sent) {
@@ -328,13 +331,11 @@ internal class TextInput(private val screen: AndroidScreen) {
         val before = screen.readVisibleText()?.let { UnseenField.outside(it, ime) }
         val beforeTree = screen.treeHash()
         val beforeFrame = screen.frameSignature()
-        var pasted: Int? = null
-        val changed = screen.withEventClock { clock ->
-            clock.mark()
-            if (screen.blockedFocusedEditor()) return@withEventClock null
-            pasted = pasteUnseen(text)
-            pasted != null && pasted != AsciiTextKeys.NOT_SENT && screen.awaitChange(clock, beforeTree, beforeFrame)
-        } ?: return ActionResult.Failed(AndroidScreen.EDITOR_NOT_VISIBLE)
+        val clock = screen.eventClock()
+        clock.mark()
+        if (screen.blockedFocusedEditor()) return ActionResult.Failed(AndroidScreen.EDITOR_NOT_VISIBLE)
+        val pasted = pasteUnseen(text)
+        val changed = pasted != null && pasted != AsciiTextKeys.NOT_SENT && screen.awaitChange(clock, beforeTree, beforeFrame)
         when (pasted) {
             null -> return ActionResult.Failed(AndroidScreen.PASTE_UNAVAILABLE, AndroidScreen.HINT_PASTE_BLOCKED)
             AsciiTextKeys.NOT_SENT -> return ActionResult.Failed(
@@ -489,6 +490,7 @@ internal class TextInput(private val screen: AndroidScreen) {
                         }
                         context.ensureActive()
                         // performAction=false 不能证明点击没落到菜单上;按不确定收尾,不补发别的输入。
+                        screen.markEventClock()
                         if (!paste.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return@withClipboardText AsciiTextKeys.UNCONFIRMED
                         Thread.sleep(AndroidScreen.PASTE_WAIT_MS)
                         return@withClipboardText AsciiTextKeys.DISPATCHED

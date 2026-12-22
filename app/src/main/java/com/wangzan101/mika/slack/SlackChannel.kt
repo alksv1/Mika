@@ -8,7 +8,11 @@ import com.wangzan101.mika.channel.PendingChannelMessage
 import com.wangzan101.mika.core.agent.AttachmentLines
 import com.wangzan101.mika.core.cap.slack.SLACK_MENTION
 import com.wangzan101.mika.core.cap.slack.SlackApi
+import com.wangzan101.mika.core.cap.slack.SlackApiException
+import com.wangzan101.mika.core.cap.slack.SlackAuthException
+import com.wangzan101.mika.core.cap.slack.SlackHistoryBatch
 import com.wangzan101.mika.core.cap.slack.SlackMessage
+import com.wangzan101.mika.core.cap.slack.slackTsAfter
 import com.wangzan101.mika.core.run.ChannelPairing
 import com.wangzan101.mika.core.run.Channel
 import com.wangzan101.mika.core.run.ChannelInputSink
@@ -33,7 +37,7 @@ class SlackChannel(
     private val images: SlackImages,
     private val imageDownloadLimit: () -> Long,
     private val imageFailureText: () -> String,
-    activeAsk: (String) -> Delivery.Ask? = { null },
+    private val activeAsk: (String) -> Delivery.Ask? = { null },
     reportImageFailure: (suspend (ChannelPeer, Delivery.Notice) -> Unit)? = null,
 ) : Channel {
 
@@ -81,7 +85,13 @@ class SlackChannel(
                     }
 
                     is Delivery.Result -> sendText(account, peer, delivery.text, threadTs)
-                    is Delivery.Ask -> sendText(account, peer, delivery.text, threadTs)
+                    is Delivery.Ask -> {
+                        val sentTs = sendText(account, peer, delivery.text, threadTs)
+                        if (peer.group == null) {
+                            val askThread = threadTs?.takeIf { it.isNotBlank() } ?: sentTs
+                            if (!askThread.isNullOrBlank()) store.recordDmAskThread(delivery.askId, askThread, account)
+                        }
+                    }
                     is Delivery.Progress -> sendText(account, peer, delivery.text, threadTs)
                     is Delivery.Notice -> placeholders.sent(delivery, sendText(account, peer, delivery.text, threadTs))
                 }
@@ -128,12 +138,113 @@ class SlackChannel(
     }
 
     /**
-     * 重连后补收离线期间漏掉的主人消息:取上次收过的那条之后的私信历史,走和实时消息同一个入口
-     * ([stageIncoming]),按 ts 去重。只有消息列外的消息(Slack 的历史接口不含列里的回复)。
+     * 重连后补收离线期间漏掉的主人私信和相关消息列回复:
+     * - 有顶层游标时先按游标取 `conversations.history`,收集顶层私信以及这段历史里已有回复的消息列;
+     * - 若当前有未结束的私信追问或最近一次私信本身在消息列里,且对应父消息未出现在本次历史里,
+     *   再补查该消息列的 `conversations.replies`(单次重连最多查 [MAX_CATCHUP_THREADS] 个消息列);
+     * - 顶层私信与消息列回复合并按 ts 去重并从旧到新交回 [stageIncoming],保持先后顺序与实时事件一致。
      */
-    internal suspend fun catchUp(account: SlackAccount, after: String? = store.catchUpCursor()) {
-        if (after == null) return
-        for (message in api.historyAfter(account.botToken, account.dmChannelId, after)) stageIncoming(message, account)
+    internal suspend fun catchUp(account: SlackAccount, state: SlackCatchUpState = store.catchUpState(account)) {
+        val after = state.dmCursor
+        val activeAskId = activeAsk(account.dmChannelId)
+            ?.takeIf { it.kind == Delivery.Ask.Kind.Input || it.kind == Delivery.Ask.Kind.Confirm }
+            ?.askId
+        val askThreadTs = store.askThread(activeAskId) ?: state.askThread(activeAskId)
+        val lastDmThread = state.lastDmThread
+        if (after == null && askThreadTs == null && lastDmThread == null) return
+
+        val collected = linkedMapOf<String, SlackMessage>()
+        val history = if (after != null) {
+            api.historyAfterWithThreads(account.botToken, account.dmChannelId, after)
+        } else {
+            SlackHistoryBatch(emptyList())
+        }
+        for (message in history.messages) {
+            if (message.ts.isNotBlank() && message.ts !in collected) collected[message.ts] = message
+        }
+
+        val threadsToFetch = linkedSetOf<String>()
+        fun addTrackedThread(threadTs: String?) {
+            if (threadTs.isNullOrBlank()) return
+            // 父消息已在本次 conversations.history 里返回时,直接按其回复元数据判断,没新回复不多发一次请求
+            if (threadTs in history.inspectedParentTs) {
+                val latestReply = history.activeThreads[threadTs] ?: return
+                if (hasNewerReply(threadTs, latestReply, state)) threadsToFetch += threadTs
+            } else {
+                threadsToFetch += threadTs
+            }
+        }
+
+        addTrackedThread(askThreadTs)
+        addTrackedThread(lastDmThread)
+        val historyThreads = history.activeThreads.entries
+            .filter { (threadTs, latestReply) -> hasNewerReply(threadTs, latestReply, state) }
+            .sortedByDescending { it.value.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO }
+        for ((threadTs, _) in historyThreads) {
+            if (threadsToFetch.size >= MAX_CATCHUP_THREADS) break
+            threadsToFetch += threadTs
+        }
+
+        val checkedThreads = hashSetOf<String>()
+        var foundAskThreadReply = false
+        for (threadTs in threadsToFetch) {
+            if (checkedThreads.size >= MAX_CATCHUP_THREADS) break
+            checkedThreads += threadTs
+            val added = fetchThreadReplies(account, threadTs, threadOldest(threadTs, state), collected)
+            if (threadTs == askThreadTs && added > 0) foundAskThreadReply = true
+        }
+
+        // 追问正开着且追问列本身没收到新回复:用户也可能直接点自己上一条顶层私信开了消息列回复(oldest 不含该条自身)
+        if (!foundAskThreadReply && activeAskId != null && after != null &&
+            checkedThreads.size < MAX_CATCHUP_THREADS &&
+            after !in checkedThreads && after !in history.inspectedParentTs
+        ) {
+            checkedThreads += after
+            fetchThreadReplies(account, after, threadOldest(after, state), collected)
+        }
+
+        for (message in collected.values.sortedBy { it.ts.toBigDecimalOrNull() }) {
+            stageIncoming(message, account)
+        }
+    }
+
+    private fun threadOldest(threadTs: String, state: SlackCatchUpState): String {
+        val base = state.threadCursor(threadTs) ?: state.dmCursor ?: threadTs
+        return if (slackTsAfter(threadTs, base)) threadTs else base
+    }
+
+    private fun hasNewerReply(threadTs: String, latestReply: String, state: SlackCatchUpState): Boolean {
+        if (latestReply.isBlank()) return true
+        return slackTsAfter(latestReply, threadOldest(threadTs, state))
+    }
+
+    private suspend fun fetchThreadReplies(
+        account: SlackAccount,
+        threadTs: String,
+        oldestTs: String,
+        collected: MutableMap<String, SlackMessage>,
+    ): Int {
+        return try {
+            var added = 0
+            for (reply in api.repliesAfter(account.botToken, account.dmChannelId, threadTs, oldestTs)) {
+                if (reply.ts.isNotBlank() && reply.ts !in collected) {
+                    collected[reply.ts] = reply
+                    added++
+                }
+            }
+            added
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SlackAuthException) {
+            throw e
+        } catch (e: SlackApiException) {
+            if (e.errorCode in MISSING_THREAD_ERRORS) store.clearStaleThread(threadTs, account)
+            MikaLog.w(TAG, "Slack thread catch-up failed for $threadTs: ${e.errorCode}", e)
+            0
+        } catch (e: Exception) {
+            MikaLog.w(TAG, "Slack thread catch-up failed for $threadTs", e)
+            0
+        }
     }
 
     /** 连上后先重投未确认的消息，再处理还没下载附件的事件；网络切换时两个收件协程串行。 */
@@ -206,5 +317,7 @@ class SlackChannel(
     companion object {
         const val ID = "slack"
         private const val TAG = "SlackChannel"
+        internal const val MAX_CATCHUP_THREADS = 16
+        private val MISSING_THREAD_ERRORS = setOf("thread_not_found", "message_not_found")
     }
 }

@@ -933,6 +933,23 @@ else:
             self.assertTrue(body["partial"])
             self.assertEqual([("GET", "/api/v1", None), ("GET", "/api/v1/tasks/t1/export", None)], server.calls)
 
+    def test_chunked_export_rejects_inconsistent_byte_counts(self):
+        cli = load_cli()
+        digest = hashlib.sha256(b"ab").hexdigest()
+        for first, last in [(1, 2), (2, 3), (3, 3), (2, 1)]:
+            with self.subTest(first=first, last=last):
+                def request(method, path):
+                    start = path.endswith("offset=0")
+                    return {"offset": 0 if start else 1, "size": first if start else last,
+                            "data": "YQ==" if start else "Yg==", "next_offset": 1 if start else None,
+                            "sha256": digest}
+
+                with patch.object(cli.Client, "request", side_effect=request) as read:
+                    with self.assertRaises(cli.CliError) as error:
+                        cli.export_chunks(cli.Client("", ""), "t1", False)
+                    self.assertEqual("protocol", error.exception.code)
+                    self.assertEqual(1 if first == 1 else 2, read.call_count)
+
     def test_export_larger_than_one_reply_is_read_in_chunks_and_reassembled(self):
         big = {**EXPORT, "events": [{"type": "note", "text": "中" * 4000} for _ in range(400)]}  # ~4.8 MB UTF-8
         whole = json.dumps(big, ensure_ascii=False).encode()

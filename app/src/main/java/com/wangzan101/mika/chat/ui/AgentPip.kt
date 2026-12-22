@@ -121,6 +121,16 @@ private const val DEFAULT_ASPECT = 2.2f
 private val Ease = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 private enum class PipControlAction { TakeOver, HandBack }
 private class PipControlNotice(val text: Int)
+
+/**
+ * 长按小窗的接管按钮时给的那句提示。小窗里点画面不是接管 / 交回的入口(未接管时只拖窗,接管后点画面是操作虚拟屏),
+ * 所以不用分屏那两句「点击接管 / 点击交回」——那边的这两句写在可以点的标题栏上。
+ */
+internal fun pipControlNotice(operate: Boolean, needsYou: Boolean): Int = when {
+    operate -> R.string.pip_control_active
+    needsYou -> R.string.screen_control_start
+    else -> R.string.pip_control_hint
+}
 private const val PIP_CONTROL_NOTICE_MS = 2_000L
 private const val PIP_CONTROL_WAIT_NOTICE_MS = 300L
 
@@ -375,7 +385,7 @@ private fun PipWindow(
         if (!canOperate || controlBusy) return@LaunchedEffect
         if (operate && !hadManualControl) {
             hadManualControl = true
-            notice = PipControlNotice(R.string.screen_control_active)
+            notice = PipControlNotice(R.string.pip_control_active)
         } else if (hadManualControl && controlState == ManualControl.State.Automatic) {
             hadManualControl = false
             // 聊天卡片的任务状态可能比控制权晚一帧更新。
@@ -610,13 +620,7 @@ private fun PipWindow(
                             active = operate || handingBack,
                             enabled = (canOperate || operate) && !controlBusy,
                             loading = controlBusy,
-                            onLongClick = {
-                                notice = PipControlNotice(when {
-                                    operate -> R.string.screen_control_active
-                                    pip.mode == PipMode.NeedsYou -> R.string.screen_control_start
-                                    else -> R.string.screen_control_hint
-                                })
-                            },
+                            onLongClick = { notice = PipControlNotice(pipControlNotice(operate, pip.mode == PipMode.NeedsYou)) },
                         )
                     }
                     PipButton(

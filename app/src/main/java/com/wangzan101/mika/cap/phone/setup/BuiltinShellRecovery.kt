@@ -73,6 +73,7 @@ class BuiltinShellRecovery(
         restart = { gap -> if (canWriteSecure()) restartDirectly(gap) else permissions.restartAccessibility(gap) },
         consent = { settings.consent.value },
         direct = ::canWriteSecure,
+        userOff = settings.accessibilityUserOff,
     )
 
     private fun canWriteSecure() =
